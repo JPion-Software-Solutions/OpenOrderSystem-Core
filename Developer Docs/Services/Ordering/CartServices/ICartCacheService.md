@@ -29,5 +29,5 @@ TTL settings are covered in [README → Configuration](README.md#configuration).
 
 ## Known issues
 
-See [README → Known issues](README.md#known-issues): the sweep isn't scheduled yet, and cache entries are
+See [README → Known issues](README.md#known-issues): sweeps run at most every 5 minutes, and cache entries are
 shared mutable instances.

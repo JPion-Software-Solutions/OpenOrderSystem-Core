@@ -1,8 +1,19 @@
 # IOrderStageService
 
-`Services/Ordering/Stages/`, implemented by `OrderStageService` (scoped). Driven by `Quartz/AutomatedTasks/OrderStageJob.cs`.
+`Services/Ordering/Stages/`, implemented by `OrderStageService` (scoped). Driven by `Services/Ordering/Jobs/OrderingTickJob.cs`.
 
-Moves orders out of the queue into their stage chain, then along it.
+Moves orders out of the queue into their stage chain, then along it, and lays chains out for stage-level views.
+
+## Chains
+
+Stages belong to a chain (`OrderStageHeader`). Orders only ever move along **main chains**. A **shadow chain** is a
+second, usually coarser, view of one main chain, such as a customer board that shows "In progress" and "Ready"
+instead of every prep stage. Each shadow stage covers a run of main-chain stages starting at its
+`ShadowAnchorStageId`. An order's shadow stage is worked out from its main-chain stage, never stored. Shadows of
+shadows aren't supported.
+
+Order-scoped flags (ticket, sound, notifications, terminal) act on orders and so only mean something on a main
+chain. View-scoped flags such as `IsCollapsed` are for views.
 
 ## Entering a stage
 
@@ -24,13 +35,22 @@ Stage effects (ticket printing, sounds, customer notifications) are **not implem
 | `AdvanceDueOrdersAsync()` | Advances every active order whose `StageAdvanceTime` has passed to its stage's `NextStage`. If the stage has no next stage, the advance time is cleared (and a warning logged) so it isn't retried every tick. Returns the count. |
 | `PromoteNowAsync(orderId)` | Staff early promotion. `NotQueued` if the order isn't in the queue. |
 | `AdvanceNowAsync(orderId)` | Staff manual advance. `NotActive` if still queued, `AtFinalStage` if the stage has no next stage. |
+| `GetChainViewAsync(headerId)` | An untracked `OrderStageChainView` of a main or shadow chain, or `null`. |
 
 The manual methods return `OrderStageResult` (`Status`, `OrderId`, `StageId` after the move, `Message`).
 
+`OrderStageChainView` is what every stage-level view builds on, including
+[`IOrderQueryService`](../Queries/README.md)'s boards. It has the chain's `Stages` in order from the `IsInitial`
+stage (unreachable stages are left out), and `Resolve(mainStageId)` gives the stage of this chain an order appears
+in, or `null`. On a main chain every stage resolves to itself.
+
 ## The job
 
-`OrderStageJob` runs both batch methods in turn, every 10 seconds, without overlapping itself
-(`[DisallowConcurrentExecution]`). It isn't registered yet; it moves onto the scheduling service once that exists.
+`OrderingTickJob` (`Services/Ordering/Jobs/`) is an always-enabled `IOosJob`, not listed in the schedule manifest.
+Each run promotes due orders, then advances due orders, then sweeps expired carts if 5 minutes have passed since the
+last sweep. Each step has its own try/catch, so one failing doesn't skip the others, and runs never overlap
+(`[DisallowConcurrentExecution]`). The interval comes from `oos:order_advance_interval_seconds` (default 20), read
+when the schedule is built, so a change applies on the next rebuild.
 
 If a batch collides with a staff action on the same order (for example the queue row was already removed by an
 early promotion), the whole batch is dropped and picked up again on the next run.

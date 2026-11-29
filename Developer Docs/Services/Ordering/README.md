@@ -1,7 +1,8 @@
 # Ordering
 
 Takes a customer from an empty cart to a fulfilled order: carts, order placement, the pickup-time
-queue, and stage advancement.
+queue, and stage advancement. Also reads orders back for live views and aggregates them into reports.
+Ordering processes every order, whatever channel it comes from.
 
 **Source:** `Services/Ordering/`  
 **Models:** `Data/DataModels/V2/Ordering/`  
@@ -15,14 +16,19 @@ queue, and stage advancement.
 | Timekeeping (slots, holds, ASAP, accepting orders) | **Built** | [Timekeeping](Timekeeping/README.md) |
 | Order placement (cart → order) | **Built** | [Placement](Placement/README.md) |
 | Order and confirmation numbers | **Built** | [OrderNumbers](OrderNumbers/README.md) |
-| Queue promotion, auto-advance, staff promote/advance | **Built**; job not yet scheduled | [Stages](Stages/README.md) |
+| Queue promotion, auto-advance, staff promote/advance, chain views | **Built**; run by `OrderingTickJob` | [Stages](Stages/README.md) |
+| Order queries (single orders, queue, stages, stage boards) | **Built** | [Queries](Queries/README.md) |
+| Order reports (sections built on demand through `OrderReportBob`) | **Built** | [Reporting](Reporting/README.md) |
 | Configuration keys | — | [Configuration.md](Configuration.md) |
 | Stage entry/exit effects (tickets, sounds, notifications) | **Not built** (deferred with stage rules) | — |
 | Stage setup | **Not built** (comes with initial setup) | — |
-| Cancel / comp / waste | **Not designed** | — |
+| Cancel / comp / waste | **Not designed**; the flags exist and reports count them, but nothing sets them | — |
+| End-of-day job (`business-day.closed`) | **In progress**; the event is defined, but nothing raises it yet | — |
 | V2 API | **Not built**; this slice stops at the service layer | — |
 
-None of the V2 services are registered in DI yet. They will be registered together through one extension method.
+Every built service above is registered by `AddOosOrderingServices` (`Services/__BuilderExtensions/OrderingBuilderExtensions.cs`),
+which also registers the catalog and scans for report sections. It needs the database, configuration and event bus
+groups, which the boot mode adds itself.
 
 ## Domain models
 
@@ -35,12 +41,12 @@ All live in `Data/DataModels/V2/Ordering/` and already have tables in the V2 mig
 | `OrderLine` | One line on an order, with its display data frozen: `ProductName`, `VariantName`, `UnitPrice`, `Quantity`, `SelectedOptionsJson` (`OrderLineOption` records), plus `ProductSnapshotId`. |
 | `CustomerRecord` | Customer contact and notification preferences captured at placement. |
 | `OrderQueue` | Orders waiting for their time slot: `OrderHeaderId`, `ScheduledFor` (the slot), `EntryStageId` (the stage it enters on promotion). |
-| `OrderStage` | A user-defined workflow stage. Stages form a doubly-linked list (`PreviousStageId`/`NextStageId`) with `OrderStageFlags` (`IsInitial`, `IsTerminal`, `PrintsOrderTicket`, `PlaysAudibleSound`, `NotifiesCustomerOn*`, visibility flags, `CollapseUp`, …) and an optional `AutoCompleteTime`. |
+| `OrderStageHeader` | A stage chain. A **main chain** (`ShadowOfHeaderId` null) is what orders move along. A **shadow chain** is a coarser view of one main chain, such as a customer board, and is never entered. |
+| `OrderStage` | A user-defined workflow stage in one chain (`HeaderId`). Stages form a doubly-linked list (`PreviousStageId`/`NextStageId`) with `OrderStageFlags` (`IsInitial`, `IsTerminal`, `IsOrderLocked`, `PrintsOrderTicket`, `PlaysAudibleSound`, `NotifiesCustomerOnStart`/`OnFinish`, `IsCollapsed`) and an optional `AutoCompleteTime`. A shadow stage's `ShadowAnchorStageId` is the first main-chain stage it covers. |
 | `OrderStageHistory` | Owned by `OrderHeader`: `StageId`, `EnteredAt`, `ExitedAt`. |
 
 `TimeSlot.cs` also exists in this folder but is **not** in `OosDbContext`, and it stores holds as rows
-(`HeldInCart`), which contradicts the design's in-memory holds. Treat it as dead code until
-timekeeping is built.
+(`HeldInCart`), which contradicts the in-memory holds [timekeeping](Timekeeping/README.md) uses. It is dead code.
 
 ## End-to-end flow
 
@@ -50,10 +56,21 @@ timekeeping is built.
    (or ASAP).
 3. **Place:** [`IOrderPlacementService.PlaceOrderAsync`](Placement/README.md) writes the order in one transaction,
    queues it for its slot, and closes the cart. The customer gets the confirmation number.
-4. **Promote:** the [order stage job](Stages/README.md) moves the order into its entry stage once its slot is within
+4. **Promote:** the [ordering tick job](Stages/README.md#the-job) moves the order into its entry stage once its slot is within
    the lead time (or staff pull it in early).
 5. **Advance:** stages advance on their timers or by staff, until the order enters a terminal stage and is
    marked fulfilled.
+6. **Read and report:** [`IOrderQueryService`](Queries/README.md) serves live views of the queue and stages, and
+   [`IOrderReportingService`](Reporting/README.md) aggregates a period's orders.
+
+## Events
+
+Declared in `Services/Ordering/Events/` and raised through `ISystemEventBus`.
+
+| Key | Record | Raised by |
+|---|---|---|
+| `order.placed` | `OrderPlaced` | Placement, in the same transaction as the order |
+| `business-day.closed` | `BusinessDayClosed(BusinessDate)` | Nothing yet; raise with `RaiseOnceAsync`, keyed by the ISO date |
 
 ## Ownership rules (from the design)
 

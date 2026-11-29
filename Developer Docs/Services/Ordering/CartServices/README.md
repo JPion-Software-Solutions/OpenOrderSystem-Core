@@ -53,16 +53,10 @@ from a short-lived scope created with `IServiceScopeFactory`:
 | `cart.disposedTtlMinutes` | 5 | Minutes a disposed cart is kept |
 | `cart.abandonedTtlMinutes` | 120 | Minutes of inactivity before an active cart is purged |
 
-## Registration status
+## Registration
 
-**Not registered yet, deliberately.** V2 services will be registered together through a single extension
-method once the end-to-end ordering flow is complete. (`RunOOS.cs` currently registers the *legacy*
-`Services/Legacy/CartService.cs`.) The registrations the cart needs:
-
-```csharp
-services.AddSingleton<ICartCacheService, CartCacheService>();
-services.AddScoped<ICartService, CartService>();   // needs IReadOnlyCatalog registered
-```
+Registered by `AddOosOrderingServices` with the rest of ordering: `ICartCacheService` as a singleton and
+`ICartService` as scoped. `CartService` needs `IReadOnlyCatalog`, which the same call registers.
 
 ## Known issues
 
@@ -72,5 +66,3 @@ services.AddScoped<ICartService, CartService>();   // needs IReadOnlyCatalog reg
   cart can race, and the last write wins. This is acceptable for one customer per cart, but worth knowing.
 - **A corrupt `DraftOrder` is replaced silently.** If the JSON doesn't deserialize, the service starts
   from an empty draft and overwrites it on the next save.
-- **Order number type mismatch:** `Cart.OrderConfirmation` and `SetOrderNumberAsync` use `int`,
-  but `OrderHeader.OrderNumber` is `long`.

@@ -91,5 +91,6 @@ is set, in which case `null` **clears** that field.
 await carts.UpdateCartMetadataAsync(cartId, resetFields: CartMetadataResetFlags.RequestedTimeSlot);
 ```
 
-`RequestedTimeSlot == null` means ASAP. The requested time is stored as given; it isn't checked
-against slot availability (that will be timekeeping's job).
+`RequestedTimeSlot == null` means ASAP. The requested time is stored as given and isn't checked against slot
+availability. The slot an order actually gets comes from the cart's hold
+([`ITimekeepingService.HoldSlotAsync`](../Timekeeping/README.md)), not from this field.
