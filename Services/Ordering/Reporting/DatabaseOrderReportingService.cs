@@ -5,6 +5,7 @@ using OpenOrderSystem.Core.Services.Config.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Reporting;
 
@@ -12,16 +13,16 @@ namespace OpenOrderSystem.Core.Services.Ordering.Reporting;
 /// Database implementation of <see cref="IOrderReportingService"/>.
 /// </summary>
 /// <remarks>
-/// The period's orders are found by order number range, which is indexed, and loaded once with their lines.
-/// Every section is then worked out in memory. A business day holds at most 999 orders, so this stays cheap.
+/// The period's orders are found by order number range, which is indexed, and loaded once. Line items and the
+/// local time zone are only read when a requested section needs them. Each section then works out its data in
+/// memory from the shared <see cref="OrderReportContext"/>.
 /// </remarks>
 public class DatabaseOrderReportingService : IOrderReportingService
 {
-    private const OrderHeaderFlags NOT_SALES = OrderHeaderFlags.IsWaste | OrderHeaderFlags.IsComp;
-
     private readonly IDbContextFactory<OosDbContext> _contextFactory;
     private readonly IConfigurationStore _config;
     private readonly ITimeNormalizationService _time;
+    private readonly IOrderReportSectionCatalog _sections;
 
     /// <summary>
     /// Initializes a new instance of <see cref="DatabaseOrderReportingService"/>.
@@ -29,11 +30,13 @@ public class DatabaseOrderReportingService : IOrderReportingService
     public DatabaseOrderReportingService(
         IDbContextFactory<OosDbContext> contextFactory,
         IConfigurationStore config,
-        ITimeNormalizationService time)
+        ITimeNormalizationService time,
+        IOrderReportSectionCatalog sections)
     {
         _contextFactory = contextFactory;
         _config = config;
         _time = time;
+        _sections = sections;
     }
 
     /// <inheritdoc/>
@@ -44,95 +47,73 @@ public class DatabaseOrderReportingService : IOrderReportingService
     }
 
     /// <inheritdoc/>
-    public async Task<OrderReport> GetOrderReportAsync(ReportPeriod period)
+    public async Task<OrderReport> GetOrderReportAsync(OrderReportBob bob)
     {
-        ArgumentNullException.ThrowIfNull(period);
+        ArgumentNullException.ThrowIfNull(bob);
+        var period = bob.Period;
         if (period.LastDay < period.FirstDay)
-            throw new ArgumentException("The period's last day is before its first day.", nameof(period));
+            throw new ArgumentException("The period's last day is before its first day.", nameof(bob));
 
         var first = OrderNumber.RangeFor(period.FirstDay).First;
         var last = OrderNumber.RangeFor(period.LastDay).Last;
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(await _time.GetLocalTimezoneId());
 
+        var sections = SectionsFor(bob);
+        var data = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (sections.Count > 0)
+        {
+            var needs = sections.Aggregate(OrderReportNeeds.None, (n, s) => n | s.Needs);
+            var context = await LoadAsync(period, first, last, needs);
+
+            foreach (var section in sections)
+            {
+                data[section.Key] = section.Build(context)
+                    ?? throw new InvalidOperationException($"Report section \"{section.Key}\" ({section.GetType().FullName}) returned null.");
+            }
+        }
+
+        return new OrderReport(period, DateTimeOffset.UtcNow, data);
+    }
+
+    /// <summary>
+    /// The builder's explicit sections, plus every catalog section without an explicit one when it asks for all.
+    /// </summary>
+    private List<IOrderReportSection> SectionsFor(OrderReportBob bob)
+    {
+        var sections = bob.Sections.ToList();
+        if (bob.IncludesAllSections)
+        {
+            var explicitKeys = sections.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
+            sections.AddRange(_sections.Sections.Where(s => !explicitKeys.Contains(s.Key)));
+        }
+
+        return sections;
+    }
+
+    /// <summary>Loads the period's orders and queue state, plus whatever else <paramref name="needs"/> asks for.</summary>
+    private async Task<OrderReportContext> LoadAsync(ReportPeriod period, int first, int last, OrderReportNeeds needs)
+    {
         List<OrderHeader> orders;
         HashSet<Guid> queued;
         await using (var db = await _contextFactory.CreateDbContextAsync())
         {
-            orders = await db.Orders.AsNoTracking()
-                .Include(o => o.LineItems)
-                .Where(o => o.OrderNumber >= first && o.OrderNumber <= last)
-                .ToListAsync();
+            var query = db.Orders.AsNoTracking()
+                .Where(o => o.OrderNumber >= first && o.OrderNumber <= last);
+            if (needs.HasFlag(OrderReportNeeds.LineItems))
+                query = query.Include(o => o.LineItems);
+            orders = await query.ToListAsync();
 
-            var ids = orders.Select(o => o.Id).ToList();
+            // Joined on the order number range rather than an id list, which would grow with the period.
             queued = (await db.OrderQueue.AsNoTracking()
-                    .Where(q => ids.Contains(q.OrderHeaderId))
+                    .Where(q => q.OrderHeader!.OrderNumber >= first && q.OrderHeader.OrderNumber <= last)
                     .Select(q => q.OrderHeaderId)
                     .ToListAsync())
                 .ToHashSet();
         }
 
-        bool IsCanceled(OrderHeader o) =>
-            o.Flags.HasFlag(OrderHeaderFlags.IsCanceled) || (o.CurrentStageId is null && !queued.Contains(o.Id));
+        var timeZone = needs.HasFlag(OrderReportNeeds.LocalTimeZone)
+            ? TimeZoneInfo.FindSystemTimeZoneById(await _time.GetLocalTimezoneId())
+            : null;
 
-        var canceled = orders.Where(IsCanceled).ToList();
-        var live = orders.Where(o => !IsCanceled(o)).ToList();
-        var sales = live.Where(o => (o.Flags & NOT_SALES) == 0).ToList();
-
-        return new OrderReport
-        {
-            Period = period,
-            GeneratedAt = DateTimeOffset.UtcNow,
-            Status = new OrderStatusCounts(
-                Placed: orders.Count,
-                Queued: live.Count(o => queued.Contains(o.Id)),
-                InProgress: live.Count(o => !queued.Contains(o.Id) && !o.Flags.HasFlag(OrderHeaderFlags.IsFulfilled)),
-                Fulfilled: live.Count(o => !queued.Contains(o.Id) && o.Flags.HasFlag(OrderHeaderFlags.IsFulfilled)),
-                Canceled: canceled.Count),
-            Sales = Figures(sales),
-            Waste = Figures(live.Where(o => o.Flags.HasFlag(OrderHeaderFlags.IsWaste))),
-            Comp = Figures(live.Where(o => o.Flags.HasFlag(OrderHeaderFlags.IsComp))),
-            Canceled = Figures(canceled),
-            ByOrigin = sales
-                .GroupBy(o => o.OrderOrigin, StringComparer.OrdinalIgnoreCase)
-                .Select(g => new OriginSales(g.Key, Figures(g)))
-                .OrderByDescending(o => o.Figures.Subtotal).ThenBy(o => o.Origin, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            ByHour = sales
-                .GroupBy(o => TimeZoneInfo.ConvertTime(o.OrderDate, timeZone).Hour)
-                .Select(g => new HourlySales(g.Key, Figures(g)))
-                .OrderBy(h => h.Hour)
-                .ToList(),
-            Products = ProductSalesOf(sales)
-        };
+        return new OrderReportContext(period, orders, queued, needs, timeZone);
     }
-
-    private static SalesFigures Figures(IEnumerable<OrderHeader> orders)
-    {
-        var list = orders as IReadOnlyCollection<OrderHeader> ?? orders.ToList();
-        var subtotal = list.Sum(Subtotal);
-        return new SalesFigures(
-            list.Count,
-            list.Sum(o => o.LineItems.Sum(l => l.Quantity)),
-            subtotal,
-            list.Count == 0 ? 0m : Math.Round(subtotal / list.Count, 2, MidpointRounding.AwayFromZero));
-    }
-
-    private static decimal Subtotal(OrderHeader order) => order.LineItems.Sum(l => l.UnitPrice * l.Quantity);
-
-    private static List<ProductSales> ProductSalesOf(IEnumerable<OrderHeader> sales) =>
-        sales
-            .SelectMany(o => o.LineItems.Select(l => (Order: o, Line: l)))
-            .GroupBy(x => x.Line.ProductId is { } id ? id.ToString() : "name:" + x.Line.ProductName.ToUpperInvariant())
-            .Select(g =>
-            {
-                var latest = g.MaxBy(x => x.Order.OrderDate).Line;
-                return new ProductSales(
-                    latest.ProductId,
-                    latest.ProductName,
-                    g.Sum(x => x.Line.Quantity),
-                    g.Sum(x => x.Line.UnitPrice * x.Line.Quantity),
-                    g.Select(x => x.Order.Id).Distinct().Count());
-            })
-            .OrderByDescending(p => p.Quantity).ThenByDescending(p => p.Revenue).ThenBy(p => p.ProductName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
 }

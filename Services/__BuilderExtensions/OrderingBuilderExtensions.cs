@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Interfaces;
@@ -11,6 +12,7 @@ using OpenOrderSystem.Core.Services.Ordering.Queries;
 using OpenOrderSystem.Core.Services.Ordering.Queries.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Reporting;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
 using OpenOrderSystem.Core.Services.Ordering.Stages;
 using OpenOrderSystem.Core.Services.Ordering.Stages.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping;
@@ -45,8 +47,17 @@ public static class OrderingBuilderExtensions
     }
 
     /// <summary>Registers carts, pickup timekeeping, order placement, order stages, order queries and reporting, plus the catalog.</summary>
+    /// <remarks>
+    /// Report sections are found by scanning the loaded assemblies (see <see cref="AddOrderReportSections"/>), so
+    /// load plugin assemblies before calling this.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Thrown if report section registration fails. See <see cref="AddOrderReportSections"/>.</exception>
     public static WebApplicationBuilder AddOosOrderingServices(this WebApplicationBuilder bob)
     {
+        ArgumentNullException.ThrowIfNull(bob);
+
+        AddOrderReportSections(bob.Services);
+
         bob.AddOosCatalogServices();
 
         // Singletons: in-memory state shared across requests (cart cache, pickup slot holds).
@@ -62,5 +73,72 @@ public static class OrderingBuilderExtensions
         bob.Services.AddScoped<IOrderReportingService, DatabaseOrderReportingService>();
 
         return bob;
+    }
+
+    /// <summary>
+    /// Scans every loaded assembly that can contain report sections and registers the singleton
+    /// <see cref="IOrderReportSectionCatalog"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every non-abstract class with <see cref="ReportSectionAttribute"/> is created once with its public
+    /// parameterless constructor and added to the catalog, which is what
+    /// <see cref="OrderReportBob.WithAllSections"/> expands to. Sections are not registered in DI themselves; the
+    /// builder's extension methods create them.
+    /// </para>
+    /// <para>
+    /// Only this assembly and assemblies that reference it are scanned (see
+    /// <see cref="AttributedTypeScanner.FindAttributed{TAttribute}"/>). Does nothing if the catalog is already
+    /// registered.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown, listing every problem and the types and assemblies involved, if an assembly's types cannot be
+    /// loaded, two sections share a key, a key is blank, or a class with the attribute does not implement
+    /// <see cref="IOrderReportSection"/>, is an open generic type, has no public parameterless constructor, throws
+    /// from it, or reports a <see cref="IOrderReportSection.Key"/> different from its attribute's. Nothing is
+    /// registered when this is thrown.
+    /// </exception>
+    private static void AddOrderReportSections(IServiceCollection services)
+    {
+        if (services.Any(d => d.ServiceType == typeof(IOrderReportSectionCatalog))) return;
+
+        var errors = new List<string>();
+        var found = AttributedTypeScanner.FindAttributed<ReportSectionAttribute>(
+            typeof(IOrderReportSection), a => a.Key, "Report section", errors);
+
+        var sections = new List<IOrderReportSection>(found.Count);
+        foreach (var (type, attribute) in found)
+        {
+            // Already reported by the scan.
+            if (!typeof(IOrderReportSection).IsAssignableFrom(type) || type.IsGenericTypeDefinition) continue;
+
+            var name = AttributedTypeScanner.Describe(type);
+            if (type.GetConstructor(Type.EmptyTypes) is null)
+            {
+                errors.Add($"{name} has [ReportSection(\"{attribute.Key}\")] but no public parameterless constructor, which {nameof(OrderReportBob.WithAllSections)} needs to create it with its defaults.");
+                continue;
+            }
+
+            IOrderReportSection section;
+            try
+            {
+                section = (IOrderReportSection)Activator.CreateInstance(type)!;
+            }
+            catch (TargetInvocationException ex)
+            {
+                errors.Add($"{name} threw from its parameterless constructor: {ex.InnerException?.Message ?? ex.Message}");
+                continue;
+            }
+
+            if (!string.Equals(section.Key, attribute.Key, StringComparison.Ordinal))
+                errors.Add($"{name} has [ReportSection(\"{attribute.Key}\")] but its {nameof(IOrderReportSection.Key)} is \"{section.Key}\". They must match.");
+            else
+                sections.Add(section);
+        }
+
+        AttributedTypeScanner.ThrowIfAny(errors, "Report section registration failed:");
+
+        services.AddSingleton<IOrderReportSectionCatalog>(new OrderReportSectionCatalog(sections));
     }
 }

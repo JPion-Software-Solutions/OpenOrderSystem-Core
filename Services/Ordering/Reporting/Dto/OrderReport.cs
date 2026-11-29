@@ -1,57 +1,91 @@
+using System.Diagnostics.CodeAnalysis;
+using OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
+
 namespace OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 
 /// <summary>
-/// Aggregate figures for the orders placed in a <see cref="ReportPeriod"/>.
+/// An order report: the sections asked for in its <see cref="OrderReportBob"/>, keyed by section.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every order placed in the period has exactly one status in <see cref="Status"/>. "Sales" are the orders that
-/// are not canceled, waste or comp: they are what <see cref="Sales"/>, <see cref="ByOrigin"/>,
-/// <see cref="ByHour"/> and <see cref="Products"/> are worked out from. Waste and comp orders are counted on
-/// their own in <see cref="Waste"/> and <see cref="Comp"/>, because they were made but not paid for.
+/// Read a section with its typed key, such as <c>report.Get(SalesSection.ReportKey)</c>. Only the sections that
+/// were asked for are present; use <see cref="TryGet{T}"/> when a report may not have one.
 /// </para>
 /// <para>
-/// Money is the sum of line totals, options included, before order-level adjustments such as promotions.
-/// </para>
-/// <para>
-/// To report something new, add a section here and build it in the reporting service from the orders it has
-/// already loaded.
+/// To report something new, write a new <see cref="IOrderReportSection"/> in <c>Reporting/ReportBob</c>, with its
+/// <see cref="OrderReportBob"/> extension method. Nothing here changes.
 /// </para>
 /// </remarks>
-public sealed record OrderReport
+public sealed class OrderReport
 {
+    /// <summary>Creates a report.</summary>
+    /// <param name="period">The business days covered.</param>
+    /// <param name="generatedAt">When the report was built.</param>
+    /// <param name="data">Each section's data, keyed by <see cref="IOrderReportSection.Key"/>. Copied.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="period"/> or <paramref name="data"/> is <see langword="null"/>.</exception>
+    public OrderReport(ReportPeriod period, DateTimeOffset generatedAt, IReadOnlyDictionary<string, object> data)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+        ArgumentNullException.ThrowIfNull(data);
+        Period = period;
+        GeneratedAt = generatedAt;
+        Data = new Dictionary<string, object>(data, StringComparer.Ordinal).AsReadOnly();
+    }
+
     /// <summary>The business days covered.</summary>
-    public required ReportPeriod Period { get; init; }
+    public ReportPeriod Period { get; }
 
     /// <summary>When the report was built. Orders still in progress can change afterwards.</summary>
-    public required DateTimeOffset GeneratedAt { get; init; }
-
-    /// <summary>How many of the period's orders are in each status.</summary>
-    public required OrderStatusCounts Status { get; init; }
-
-    /// <summary>Count and value of the sales.</summary>
-    public required SalesFigures Sales { get; init; }
-
-    /// <summary>Orders flagged as waste: made, then thrown away.</summary>
-    public required SalesFigures Waste { get; init; }
-
-    /// <summary>Orders flagged as comp: given away.</summary>
-    public required SalesFigures Comp { get; init; }
-
-    /// <summary>Canceled or abandoned orders, with the value they would have had.</summary>
-    public required SalesFigures Canceled { get; init; }
-
-    /// <summary>Sales by order origin, largest subtotal first.</summary>
-    public required IReadOnlyList<OriginSales> ByOrigin { get; init; }
+    public DateTimeOffset GeneratedAt { get; }
 
     /// <summary>
-    /// Sales by the store-local hour the order was placed, for every hour that had any, earliest first. The
-    /// hour is that of the placement time, not the pickup time slot.
+    /// Each section's data, keyed by <see cref="IOrderReportSection.Key"/>. Prefer <see cref="Get{T}"/>, which
+    /// types it; this is for code that handles sections generically, such as a serializer.
     /// </summary>
-    public required IReadOnlyList<HourlySales> ByHour { get; init; }
+    public IReadOnlyDictionary<string, object> Data { get; }
 
-    /// <summary>Every product sold, most items sold first. Take the first few for a "top products" list.</summary>
-    public required IReadOnlyList<ProductSales> Products { get; init; }
+    /// <summary>Whether the report has the section.</summary>
+    /// <param name="key">The section's key, such as <see cref="SalesSection.KeyName"/>.</param>
+    public bool Contains(string key) => Data.ContainsKey(key);
+
+    /// <summary>
+    /// A section's data.
+    /// </summary>
+    /// <typeparam name="T">The data the section produces.</typeparam>
+    /// <param name="key">The section's key, such as <see cref="SalesSection.ReportKey"/>.</param>
+    /// <returns>The section's data.</returns>
+    /// <exception cref="KeyNotFoundException">The section was not asked for.</exception>
+    /// <exception cref="InvalidCastException">The section's data is not a <typeparamref name="T"/>.</exception>
+    public T Get<T>(ReportKey<T> key) where T : notnull
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!Data.TryGetValue(key.Name, out var value))
+            throw new KeyNotFoundException($"The report has no \"{key.Name}\" section. Add it to the {nameof(OrderReportBob)} the report was built from.");
+
+        return value is T typed
+            ? typed
+            : throw new InvalidCastException($"The report's \"{key.Name}\" section is a {value.GetType().Name}, not a {typeof(T).Name}.");
+    }
+
+    /// <summary>
+    /// A section's data, if the report has it.
+    /// </summary>
+    /// <typeparam name="T">The data the section produces.</typeparam>
+    /// <param name="key">The section's key, such as <see cref="SalesSection.ReportKey"/>.</param>
+    /// <param name="value">The section's data, when present.</param>
+    /// <returns><see langword="true"/> if the report has the section and its data is a <typeparamref name="T"/>.</returns>
+    public bool TryGet<T>(ReportKey<T> key, [MaybeNullWhen(false)] out T value) where T : notnull
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (Data.TryGetValue(key.Name, out var found) && found is T typed)
+        {
+            value = typed;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
 }
 
 /// <summary>
@@ -64,10 +98,16 @@ public sealed record OrderReport
 public sealed record ReportPeriod(DateOnly FirstDay, DateOnly LastDay)
 {
     /// <summary>A period of one business day.</summary>
+    /// <param name="day">The business day.</param>
     public static ReportPeriod Day(DateOnly day) => new(day, day);
 
-    public static ReportPeriod Week(DateOnly starting) => new(starting, starting.AddDays(7));
-    
+    /// <summary>A period of seven business days.</summary>
+    /// <param name="starting">The first business day. The last is six days after it.</param>
+    public static ReportPeriod Week(DateOnly starting) => new(starting, starting.AddDays(6));
+
+    /// <summary>A period from one business day to another, both included.</summary>
+    /// <param name="startDate">The first business day.</param>
+    /// <param name="endDate">The last business day. Not checked here; the reporting service rejects one before <paramref name="startDate"/>.</param>
     public static ReportPeriod Create(DateOnly startDate, DateOnly endDate) => new(startDate, endDate);
 }
 

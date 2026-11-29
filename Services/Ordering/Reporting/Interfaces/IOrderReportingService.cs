@@ -1,4 +1,5 @@
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
+using OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
 
@@ -16,11 +17,20 @@ public interface IOrderReportingService
     Task<DateOnly> GetCurrentBusinessDayAsync();
 
     /// <summary>
-    /// Builds the report for every order placed in <paramref name="period"/>.
+    /// Builds a report of the orders placed in a period, with only the sections <paramref name="bob"/> asks for.
     /// </summary>
-    /// <param name="period">The business days to cover.</param>
-    /// <returns>The report. A period with no orders gives a report of zeros and empty lists.</returns>
+    /// <remarks>
+    /// The period's orders are loaded once, with only the data the requested sections need, and every section is
+    /// worked out from them. A builder with no sections gives a report with no data, without reading the database.
+    /// </remarks>
+    /// <param name="bob">The period and the sections to include.</param>
+    /// <returns>The report. A period with no orders gives sections of zeros and empty lists.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="bob"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><see cref="ReportPeriod.LastDay"/> is before <see cref="ReportPeriod.FirstDay"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A day is outside the order number range.</exception>
-    Task<OrderReport> GetOrderReportAsync(ReportPeriod period);
+    /// <exception cref="InvalidOperationException">
+    /// A section read data it did not declare in <see cref="IOrderReportSection.Needs"/>, or returned
+    /// <see langword="null"/>.
+    /// </exception>
+    Task<OrderReport> GetOrderReportAsync(OrderReportBob bob);
 }
