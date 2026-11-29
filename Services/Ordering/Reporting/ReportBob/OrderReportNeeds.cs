@@ -23,5 +23,11 @@ public enum OrderReportNeeds
     LineItems = 1 << 0,
 
     /// <summary>The store's local time zone, read through <see cref="OrderReportContext.LocalTimeZone"/>.</summary>
-    LocalTimeZone = 1 << 1
+    LocalTimeZone = 1 << 1,
+
+    /// <summary>
+    /// The site schedule and the end of day, read through <see cref="OrderReportContext.SiteSchedule"/> and
+    /// <see cref="OrderReportContext.EndOfDay"/>.
+    /// </summary>
+    Schedule = 1 << 2
 }

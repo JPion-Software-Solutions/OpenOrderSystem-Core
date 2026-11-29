@@ -6,6 +6,7 @@ using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
+using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Reporting;
 
@@ -13,8 +14,8 @@ namespace OpenOrderSystem.Core.Services.Ordering.Reporting;
 /// Database implementation of <see cref="IOrderReportingService"/>.
 /// </summary>
 /// <remarks>
-/// The period's orders are found by order number range, which is indexed, and loaded once. Line items and the
-/// local time zone are only read when a requested section needs them. Each section then works out its data in
+/// The period's orders are found by order number range, which is indexed, and loaded once. Line items, the
+/// local time zone and the site schedule are only read when a requested section needs them. Each section then works out its data in
 /// memory from the shared <see cref="OrderReportContext"/>.
 /// </remarks>
 public class DatabaseOrderReportingService : IOrderReportingService
@@ -114,6 +115,14 @@ public class DatabaseOrderReportingService : IOrderReportingService
             ? TimeZoneInfo.FindSystemTimeZoneById(await _time.GetLocalTimezoneId())
             : null;
 
-        return new OrderReportContext(period, orders, queued, needs, timeZone);
+        Schedule? siteSchedule = null;
+        TimeOnly endOfDay = default;
+        if (needs.HasFlag(OrderReportNeeds.Schedule))
+        {
+            siteSchedule = (await _config.GetConfigurationAsync<ScheduleSet>(OrderingConfigKeys.Schedules))?.Resolve(null);
+            endOfDay = await _config.GetConfigurationAsync(OrderingConfigKeys.EndOfDay, OrderingConfigKeys.DefaultEndOfDay);
+        }
+
+        return new OrderReportContext(period, orders, queued, needs, timeZone, siteSchedule, endOfDay);
     }
 }

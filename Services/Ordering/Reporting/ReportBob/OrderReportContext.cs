@@ -1,6 +1,7 @@
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Reporting.ReportBob;
 
@@ -26,6 +27,8 @@ public sealed class OrderReportContext
 
     private readonly IReadOnlySet<Guid> _queued;
     private readonly TimeZoneInfo? _timeZone;
+    private readonly Schedule? _siteSchedule;
+    private readonly TimeOnly _endOfDay;
     private IReadOnlyList<OrderHeader>? _canceled;
     private IReadOnlyList<OrderHeader>? _live;
     private IReadOnlyList<OrderHeader>? _sales;
@@ -36,18 +39,24 @@ public sealed class OrderReportContext
     /// <param name="queued">The ids of the period's orders that are in the queue.</param>
     /// <param name="loaded">What was loaded beyond headers and queue state.</param>
     /// <param name="timeZone">The store's local time zone, when <paramref name="loaded"/> includes it.</param>
+    /// <param name="siteSchedule">The site schedule, when <paramref name="loaded"/> includes <see cref="OrderReportNeeds.Schedule"/> and one exists.</param>
+    /// <param name="endOfDay">The end of day, when <paramref name="loaded"/> includes <see cref="OrderReportNeeds.Schedule"/>.</param>
     internal OrderReportContext(
         ReportPeriod period,
         IReadOnlyList<OrderHeader> orders,
         IReadOnlySet<Guid> queued,
         OrderReportNeeds loaded,
-        TimeZoneInfo? timeZone)
+        TimeZoneInfo? timeZone,
+        Schedule? siteSchedule = null,
+        TimeOnly endOfDay = default)
     {
         Period = period;
         Orders = orders;
         _queued = queued;
         Loaded = loaded;
         _timeZone = timeZone;
+        _siteSchedule = siteSchedule;
+        _endOfDay = endOfDay;
     }
 
     /// <summary>The business days covered.</summary>
@@ -74,6 +83,20 @@ public sealed class OrderReportContext
     /// <exception cref="InvalidOperationException">No section in the report asked for <see cref="OrderReportNeeds.LocalTimeZone"/>.</exception>
     public TimeZoneInfo LocalTimeZone =>
         _timeZone ?? throw NotLoaded(OrderReportNeeds.LocalTimeZone);
+
+    /// <summary>
+    /// The site schedule, the one with no channels, which gives the business hours. Reports always use it, whatever
+    /// channel an order came from.
+    /// </summary>
+    /// <returns>The schedule, or <see langword="null"/> when there isn't one, which means closed every day.</returns>
+    /// <exception cref="InvalidOperationException">No section in the report asked for <see cref="OrderReportNeeds.Schedule"/>.</exception>
+    public Schedule? SiteSchedule =>
+        Loaded.HasFlag(OrderReportNeeds.Schedule) ? _siteSchedule : throw NotLoaded(OrderReportNeeds.Schedule);
+
+    /// <summary>The local time the business day rolls over.</summary>
+    /// <exception cref="InvalidOperationException">No section in the report asked for <see cref="OrderReportNeeds.Schedule"/>.</exception>
+    public TimeOnly EndOfDay =>
+        Loaded.HasFlag(OrderReportNeeds.Schedule) ? _endOfDay : throw NotLoaded(OrderReportNeeds.Schedule);
 
     /// <summary>Whether the order is waiting in the queue.</summary>
     public bool IsQueued(OrderHeader order) => _queued.Contains(order.Id);

@@ -76,24 +76,36 @@ totals, options included, before order-level adjustments such as promotions.
 | `comp` | `WithComp()` | `SalesFigures` for live orders flagged comp | Line items |
 | `canceled` | `WithCanceled()` | `SalesFigures` for canceled orders, at the value they would have had | Line items |
 | `sales.by-origin` | `WithSalesByOrigin()` | `IReadOnlyList<OriginSales>`, largest subtotal first; origins grouped ignoring case | Line items |
-| `sales.by-hour` | `WithSalesByHour()` | `IReadOnlyList<HourlySales>`, by store-local hour of **placement** (not pickup slot), earliest first | Line items, time zone |
+| `sales.by-hour` | `WithSalesByHour()` | `SalesByHour`: `Hours` (`HourlySales` by store-local hour of **placement**, not pickup slot) across business hours, plus `OutOfHours` only when there are orders outside them. See below | Line items, time zone, schedule |
 | `products` | `WithProducts(top)` | `IReadOnlyList<ProductSales>`, most items sold first, then revenue, then name; `top` keeps only the best sellers (default: all) | Line items |
 
 `SalesFigures` is `Orders`, `Items` (the sum of line quantities), `Subtotal` and `AverageOrder` (rounded to the
 cent, zero when there are no orders). Lines whose product has been deleted are grouped by name in `products`,
 with `ProductId` null.
 
+### Sales by hour
+
+- **Business hours always come from the site schedule** (the one with no channels in `site:schedules`), whatever
+  channel the order came from. Each business day in the period uses its own hours, overrides included.
+- **`Hours`** lists every clock hour the site is open on any day of the period, including hours with no sales, in
+  business-day order. With hours of 11:00 to 01:30 and a 02:00 end of day, that's 11 through 23, then 0 and 1.
+- **In hours** means placed between that business day's exact open and close times. An order at 21:45 on a day
+  closing at 21:30 is out of hours even though hour 21 is listed. The business day is the one in the order number.
+- **`OutOfHours`** is `null` unless some orders fall outside business hours. A production site shouldn't have any;
+  they come from a channel scheduled longer than the site, or from hours changed after the fact. With no site
+  schedule, or on a closed day, every order is out of hours.
+
 ## How it works
 
 1. The service collects the builder's sections, expanding `WithAllSections()` from the `IOrderReportSectionCatalog`.
-2. It combines every section's `Needs` (`OrderReportNeeds.LineItems`, `LocalTimeZone`).
+2. It combines every section's `Needs` (`OrderReportNeeds.LineItems`, `LocalTimeZone`, `Schedule`).
 3. It loads the period's orders by order number range (indexed), with line items only if needed, and the queue
    state, filtered on the same range.
 4. Each section builds its data from the shared `OrderReportContext`.
 
 `OrderReportContext` holds the orders and the shared logic: `Canceled`, `Live`, `Sales`, `IsQueued`, `IsCanceled`,
-`LinesOf`, `Subtotal`, `Figures` and `LocalTimeZone`. Reading line items or the time zone when no section declared
-them throws `InvalidOperationException`, so a section with a missing `Needs` flag fails loudly instead of
+`LinesOf`, `Subtotal`, `Figures`, `LocalTimeZone`, `SiteSchedule` and `EndOfDay`. Reading line items, the time zone
+or the schedule when no section declared them throws `InvalidOperationException`, so a section with a missing `Needs` flag fails loudly instead of
 reporting zeros.
 
 Orders are worked out in memory. A business day holds at most 999 orders, so a month is about 30,000 headers,

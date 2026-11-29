@@ -140,6 +140,20 @@ public sealed record OriginSales(string Origin, SalesFigures Figures);
 public sealed record HourlySales(int Hour, SalesFigures Figures);
 
 /// <summary>
+/// Sales by the store-local hour they were placed in, across the site's business hours.
+/// </summary>
+/// <param name="Hours">
+/// Every hour the site schedule has open on any day of the period, in business-day order: from the earliest
+/// opening, with hours after midnight last. Hours with no sales are included, with zero figures. Only orders
+/// placed within business hours are counted here.
+/// </param>
+/// <param name="OutOfHours">
+/// The orders placed outside business hours, or <see langword="null"/> when there are none. A production site
+/// shouldn't have any; they come from a channel open longer than the site, or from hours changed after the fact.
+/// </param>
+public sealed record SalesByHour(IReadOnlyList<HourlySales> Hours, SalesFigures? OutOfHours);
+
+/// <summary>
 /// Sales of one product.
 /// </summary>
 /// <param name="ProductId">The product, or <see langword="null"/> for lines whose product has been deleted, grouped by name.</param>
