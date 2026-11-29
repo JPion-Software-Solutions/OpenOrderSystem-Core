@@ -1,5 +1,4 @@
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
-using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
 
@@ -77,7 +76,7 @@ public sealed class SalesByHourSection : OrderReportSection<SalesByHour>
         foreach (var order in context.Sales)
         {
             var local = TimeZoneInfo.ConvertTime(order.OrderDate, timeZone);
-            var businessDay = OrderNumber.BusinessDayOf(order.OrderNumber);
+            var businessDay = context.BusinessDayOf(order);
             var offset = local.DateTime - businessDay.ToDateTime(context.EndOfDay);
             var window = schedule?.GetDay(businessDay).GetWindow(context.EndOfDay);
 

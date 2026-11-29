@@ -140,7 +140,7 @@ public class OrderPlacementService : IOrderPlacementService
 
         var settings = await OrderingSettings.LoadAsync(_config, _time);
         var now = DateTimeOffset.UtcNow;
-        var (first, last) = OrderNumber.RangeFor(settings.BusinessDayOf(now));
+        var (first, last) = settings.Numbering.RangeFor(settings.BusinessDayOf(now));
 
         for (var attempt = 1; ; attempt++)
         {

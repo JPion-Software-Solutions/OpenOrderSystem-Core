@@ -1,4 +1,5 @@
 using OpenOrderSystem.Core.Services.Config.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 
 namespace OpenOrderSystem.Core.Services.Ordering;
@@ -15,7 +16,8 @@ internal sealed record OrderingSettings(
     int SlotPeriodMinutes,
     int LeadMinutes,
     int HoldMinutes,
-    TimeOnly EndOfDay)
+    TimeOnly EndOfDay,
+    OrderNumbering Numbering)
 {
     public TimeSpan LeadTime => TimeSpan.FromMinutes(LeadMinutes);
 
@@ -30,7 +32,8 @@ internal sealed record OrderingSettings(
             await config.GetConfigurationAsync(OrderingConfigKeys.SlotPeriodMinutes, OrderingConfigKeys.DefaultSlotPeriodMinutes),
             await config.GetConfigurationAsync(OrderingConfigKeys.LeadMinutes, OrderingConfigKeys.DefaultLeadMinutes),
             await config.GetConfigurationAsync(OrderingConfigKeys.HoldMinutes, OrderingConfigKeys.DefaultHoldMinutes),
-            await config.GetConfigurationAsync(OrderingConfigKeys.EndOfDay, OrderingConfigKeys.DefaultEndOfDay));
+            await config.GetConfigurationAsync(OrderingConfigKeys.EndOfDay, OrderingConfigKeys.DefaultEndOfDay),
+            await OrderNumbering.LoadAsync(config));
     }
 
     /// <summary>

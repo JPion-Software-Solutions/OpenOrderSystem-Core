@@ -1,4 +1,5 @@
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
+using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Reporting.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
@@ -35,6 +36,7 @@ public sealed class OrderReportContext
 
     /// <summary>Creates the context for one report.</summary>
     /// <param name="period">The business days covered.</param>
+    /// <param name="numbering">How the site's order numbers encode business days.</param>
     /// <param name="orders">Every order placed in the period, with line items when <paramref name="loaded"/> includes them.</param>
     /// <param name="queued">The ids of the period's orders that are in the queue.</param>
     /// <param name="loaded">What was loaded beyond headers and queue state.</param>
@@ -43,6 +45,7 @@ public sealed class OrderReportContext
     /// <param name="endOfDay">The end of day, when <paramref name="loaded"/> includes <see cref="OrderReportNeeds.Schedule"/>.</param>
     internal OrderReportContext(
         ReportPeriod period,
+        OrderNumbering numbering,
         IReadOnlyList<OrderHeader> orders,
         IReadOnlySet<Guid> queued,
         OrderReportNeeds loaded,
@@ -51,6 +54,7 @@ public sealed class OrderReportContext
         TimeOnly endOfDay = default)
     {
         Period = period;
+        Numbering = numbering;
         Orders = orders;
         _queued = queued;
         Loaded = loaded;
@@ -61,6 +65,12 @@ public sealed class OrderReportContext
 
     /// <summary>The business days covered.</summary>
     public ReportPeriod Period { get; }
+
+    /// <summary>How the site's order numbers encode business days. Always loaded.</summary>
+    public OrderNumbering Numbering { get; }
+
+    /// <summary>The business day an order belongs to: the one in its order number.</summary>
+    public DateOnly BusinessDayOf(OrderHeader order) => Numbering.BusinessDayOf(order.OrderNumber);
 
     /// <summary>What was loaded beyond order headers and queue state.</summary>
     public OrderReportNeeds Loaded { get; }

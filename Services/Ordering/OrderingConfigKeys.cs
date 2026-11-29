@@ -43,6 +43,15 @@ public static class OrderingConfigKeys
     public const string EndOfDay = "site:ordering.endOfDay";
     public static readonly TimeOnly DefaultEndOfDay = TimeOnly.MinValue;
 
+    /// <summary>
+    /// Business day zero (a <see cref="DateOnly"/>): the site's first business day, which order numbers count days
+    /// from. Initial setup should write it once, locked, as the day the site was set up. It must never change once an
+    /// order exists, or every stored order number would mean a different day. Until it's set,
+    /// <see cref="DefaultBusinessDayZero"/> is used.
+    /// </summary>
+    public const string BusinessDayZero = "site:ordering.businessDayZero";
+    public static readonly DateOnly DefaultBusinessDayZero = new(2026, 1, 1);
+
     /// <summary>Base64 key for the confirmation number scramble. Generated and locked on first use.</summary>
     public const string ConfirmationKey = "site:ordering.confirmation.key";
 }

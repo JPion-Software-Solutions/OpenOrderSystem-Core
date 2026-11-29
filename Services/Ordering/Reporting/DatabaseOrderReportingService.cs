@@ -55,15 +55,17 @@ public class DatabaseOrderReportingService : IOrderReportingService
         if (period.LastDay < period.FirstDay)
             throw new ArgumentException("The period's last day is before its first day.", nameof(bob));
 
-        var first = OrderNumber.RangeFor(period.FirstDay).First;
-        var last = OrderNumber.RangeFor(period.LastDay).Last;
-
         var sections = SectionsFor(bob);
         var data = new Dictionary<string, object>(StringComparer.Ordinal);
         if (sections.Count > 0)
         {
+            // Read only when there's something to build, so a report with no sections never touches the database.
+            var numbering = await OrderNumbering.LoadAsync(_config);
+            var first = numbering.RangeFor(period.FirstDay).First;
+            var last = numbering.RangeFor(period.LastDay).Last;
+
             var needs = sections.Aggregate(OrderReportNeeds.None, (n, s) => n | s.Needs);
-            var context = await LoadAsync(period, first, last, needs);
+            var context = await LoadAsync(period, numbering, first, last, needs);
 
             foreach (var section in sections)
             {
@@ -91,7 +93,7 @@ public class DatabaseOrderReportingService : IOrderReportingService
     }
 
     /// <summary>Loads the period's orders and queue state, plus whatever else <paramref name="needs"/> asks for.</summary>
-    private async Task<OrderReportContext> LoadAsync(ReportPeriod period, int first, int last, OrderReportNeeds needs)
+    private async Task<OrderReportContext> LoadAsync(ReportPeriod period, OrderNumbering numbering, int first, int last, OrderReportNeeds needs)
     {
         List<OrderHeader> orders;
         HashSet<Guid> queued;
@@ -123,6 +125,6 @@ public class DatabaseOrderReportingService : IOrderReportingService
             endOfDay = await _config.GetConfigurationAsync(OrderingConfigKeys.EndOfDay, OrderingConfigKeys.DefaultEndOfDay);
         }
 
-        return new OrderReportContext(period, orders, queued, needs, timeZone, siteSchedule, endOfDay);
+        return new OrderReportContext(period, numbering, orders, queued, needs, timeZone, siteSchedule, endOfDay);
     }
 }

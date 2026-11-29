@@ -27,7 +27,10 @@ public interface IOrderReportingService
     /// <returns>The report. A period with no orders gives sections of zeros and empty lists.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="bob"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><see cref="ReportPeriod.LastDay"/> is before <see cref="ReportPeriod.FirstDay"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A day is outside the order number range.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// A day is outside the order number range: before business day zero, or too far after it. Only checked when the
+    /// report has sections.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A section read data it did not declare in <see cref="IOrderReportSection.Needs"/>, or returned
     /// <see langword="null"/>.

@@ -147,7 +147,7 @@ public class DatabaseOrderQueryService : IOrderQueryService
 
         if (filter.BusinessDay is { } day)
         {
-            var (first, last) = OrderNumber.RangeFor(day);
+            var (first, last) = (await OrderNumbering.LoadAsync(_config)).RangeFor(day);
             query = filter.BusinessDayLimitsCompletedOnly
                 ? query.Where(o => (o.Flags & OrderHeaderFlags.IsFulfilled) == 0
                                    || (o.OrderNumber >= first && o.OrderNumber <= last))

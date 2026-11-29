@@ -16,6 +16,7 @@ The config store caches values for 2 minutes, so changes can take up to that lon
 | `site:ordering.slots.leadMinutes` | int | `20` | Minimum time between placement and pickup (z). Also how early a queued order is promoted into its stage |
 | `site:ordering.slots.holdMinutes` | int | `10` | How long a slot hold lasts before it expires |
 | `site:ordering.endOfDay` | `TimeOnly` (`"HH:mm:ss"`) | `00:00:00` | Local time the business day rolls over. Affects order numbering, and how schedule hours are read |
+| `site:ordering.businessDayZero` | `DateOnly` (`"yyyy-MM-dd"`) | `2026-01-01` | The site's first business day, which order numbers count from. Initial setup should write it once, locked. **Never change it once an order exists** (see [OrderNumbers](OrderNumbers/README.md)) |
 | `site:ordering.confirmation.key` | base64 string | generated | Confirmation number scramble key. Generated and **locked** on first use; never change it (see [OrderNumbers](OrderNumbers/README.md)) |
 
 Local time comes from `ITimeNormalizationService` (the `local_time_zone` key, default UTC).
