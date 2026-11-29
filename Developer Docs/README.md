@@ -13,6 +13,7 @@ that area and links to its topic files.
 |---|---|
 | Catalog (products, variants, options, media, groups, snapshots) | [Services/Catalog](Services/Catalog/README.md) |
 | Ordering (carts, order placement, queue, stages, queries, reports) | [Services/Ordering](Services/Ordering/README.md) |
+| Event bus (system events, raising them, rules and actions) | [Services/EventBus](Services/EventBus/README.md) |
 | Email (sending, SMTP security, templates, email settings and the keyring) | [Services/EmailService](Services/EmailService/README.md) |
 | Icons (icon keys, icon packs, the Default Pack) | [Services/UI/Theme/Icons](Services/UI/Theme/Icons/README.md) |
 | Navigation (nav menu model, targets, policies) | [Services/UI/Nav](Services/UI/Nav/README.md) |

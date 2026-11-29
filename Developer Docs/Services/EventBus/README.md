@@ -1,0 +1,57 @@
+# Event Bus
+
+Turns things that happen in OOS into actions, such as printing a ticket or sending an email, through rules that are
+stored as data. Code that changes state raises an **event** describing what happened. **Rules** decide what to do
+about it, and **action handlers** do the work.
+
+**Source:** `Services/EventBus/`  
+**Models:** `Data/DataModels/V2/EventBus/` (`OutboxEvent`, `EventRule`)  
+**Registration:** `AddOosEventBusServices` (`Services/__BuilderExtensions/EventBusBuilderExtensions.cs`)
+
+## Pipeline
+
+```
+state change + event ──(same transaction)──▶ outbox ──▶ dispatcher ──(matches rules)──▶ action queue ──▶ worker ──▶ handler
+```
+
+1. **Raise:** code adds the event to the outbox in the same `OosDbContext` as its change and saves both together.
+   See [Raising events](Raising-Events.md).
+2. **Dispatch:** the dispatcher reads unprocessed outbox rows in `OccurredAt` order, matches each against the
+   enabled `EventRule`s for its key in `Priority` order, and queues the matching rules' actions.
+3. **Run:** a worker runs each queued action through its `IRuleActionHandler`.
+
+## Implementation status
+
+| Component | Status | Notes |
+|---|---|---|
+| Event definitions and `ISystemEventCatalog` | **Built** | Found by scanning for `[SystemEvent]` at startup |
+| `ISystemEventBus` (`OutboxSystemEventBus`) | **Built** | `Raise` and `RaiseOnceAsync`. See [Raising events](Raising-Events.md) |
+| `EventRule` model, parser and `IEventRuleValidationService` | **Built** | Save-time validation of a rule's fields, trigger, actions and target devices |
+| Rule action handlers and `IRuleActionCatalog` | **Built** | Found by scanning for `[RuleAction]`, registered as keyed scoped services |
+| Dispatcher | **Not built** | Raised events sit in the outbox unprocessed until it exists |
+| Action queue and worker | **Not built** | |
+
+## Events today
+
+| Key | Record | Raised by |
+|---|---|---|
+| `order.placed` | `Services/Ordering/Events/OrderPlaced.cs` | `OrderPlacementService`, in the transaction that saves the order |
+| `business-day.closed` | `Services/Ordering/Events/BusinessDayClosed.cs` | `EndBusinessDayJob`, at the configured end of day. See [Ordering jobs → End of day](../Ordering/Jobs/README.md#end-of-day) |
+
+## Rules and actions
+
+- An **`EventRule`** names an event key and has a priority, flags (`Disabled`, flow mode) and a versioned JSON body
+  holding a trigger condition and a list of actions with their settings. Rules are data, so routing can change
+  without a restart.
+- An **action handler** is a class with `[RuleAction("key", kind)]` that implements `IRuleActionHandler`.
+  `Device` actions queue a job for a target device type. `Service` actions do server-side work directly.
+- **Handlers must be idempotent.** Execution is at least once, so use `RuleActionContext.ActionId` as the
+  idempotency key for anything a handler produces.
+- **Validation** (`IEventRuleValidationService`) reports every problem in a rule in one list, with paths such as
+  `trigger.all[0].op` or `actions[1].target`. It never throws for an invalid rule.
+
+## Known issues
+
+- **Nothing processes the outbox yet.** Events are written but no rule runs until the dispatcher is built.
+- **`RaiseOnceAsync` dedupe isn't race-proof across app instances.** OOS runs one instance per store, so this is
+  accepted. With several instances, the primary key still blocks a duplicate row, at the cost of a failed save.
