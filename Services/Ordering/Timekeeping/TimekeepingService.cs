@@ -23,6 +23,7 @@ public class TimekeepingService : ITimekeepingService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDbContextFactory<OosDbContext> _contextFactory;
     private readonly ILogger<TimekeepingService> _logger;
+    private readonly TimeProvider _time;
 
     /// <summary>
     /// Initializes a new instance of <see cref="TimekeepingService"/>.
@@ -30,25 +31,31 @@ public class TimekeepingService : ITimekeepingService
     /// <remarks>
     /// The config store is scoped, so it is resolved from a short-lived scope rather than captured.
     /// </remarks>
+    /// <param name="scopeFactory">Creates the short-lived scopes the config store is read from.</param>
+    /// <param name="contextFactory">Creates contexts for counting placed orders.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="timeProvider">The clock; defaults to <see cref="TimeProvider.System"/>. Tests pass a fake one.</param>
     public TimekeepingService(
         IServiceScopeFactory scopeFactory,
         IDbContextFactory<OosDbContext> contextFactory,
-        ILogger<TimekeepingService> logger)
+        ILogger<TimekeepingService> logger,
+        TimeProvider? timeProvider = null)
     {
         _scopeFactory = scopeFactory;
         _contextFactory = contextFactory;
         _logger = logger;
+        _time = timeProvider ?? TimeProvider.System;
     }
 
     /// <inheritdoc/>
     public async Task<bool> IsAcceptingOrdersAsync(string? channel = null)
-        => IsAcceptingOrders(await LoadSettingsAsync(), DateTimeOffset.UtcNow, channel);
+        => IsAcceptingOrders(await LoadSettingsAsync(), _time.GetUtcNow(), channel);
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ChannelOrderingStatus>> GetChannelStatusesAsync()
     {
         var settings = await LoadSettingsAsync();
-        var now = DateTimeOffset.UtcNow;
+        var now = _time.GetUtcNow();
         var businessDay = settings.BusinessDayOf(now);
 
         var channels = new List<string?> { null };
@@ -90,13 +97,13 @@ public class TimekeepingService : ITimekeepingService
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<SlotAvailability>> GetSlotsAsync(DateOnly businessDay, string? channel = null)
-        => await BuildSlotsAsync(await LoadSettingsAsync(), businessDay, DateTimeOffset.UtcNow, excludeCartId: null, channel);
+        => await BuildSlotsAsync(await LoadSettingsAsync(), businessDay, _time.GetUtcNow(), excludeCartId: null, channel);
 
     /// <inheritdoc/>
     public async Task<SlotHoldResult> HoldSlotAsync(Guid cartId, DateTimeOffset? requested, string? channel = null)
     {
         var settings = await LoadSettingsAsync();
-        var now = DateTimeOffset.UtcNow;
+        var now = _time.GetUtcNow();
 
         if (!IsAcceptingOrders(settings, now, channel))
             return new SlotHoldResult(SlotHoldStatus.NotAcceptingOrders, Message: "We aren't accepting orders right now.");
@@ -136,12 +143,12 @@ public class TimekeepingService : ITimekeepingService
 
     /// <inheritdoc/>
     public SlotHold? GetHold(Guid cartId)
-        => _holds.TryGetValue(cartId, out var entry) && IsLive(entry, DateTimeOffset.UtcNow) ? entry.Hold : null;
+        => _holds.TryGetValue(cartId, out var entry) && IsLive(entry, _time.GetUtcNow()) ? entry.Hold : null;
 
     /// <inheritdoc/>
     public SlotHold? ClaimHold(Guid cartId)
     {
-        if (!_holds.TryGetValue(cartId, out var entry) || entry.IsClaimed || !IsLive(entry, DateTimeOffset.UtcNow))
+        if (!_holds.TryGetValue(cartId, out var entry) || entry.IsClaimed || !IsLive(entry, _time.GetUtcNow()))
             return null;
         // Compare-and-swap: only one caller can move this exact entry to claimed.
         return _holds.TryUpdate(cartId, entry with { IsClaimed = true }, entry) ? entry.Hold : null;
@@ -155,7 +162,7 @@ public class TimekeepingService : ITimekeepingService
     {
         if (_holds.TryGetValue(cartId, out var entry) && entry.IsClaimed)
         {
-            var renewed = entry.Hold with { ExpiresAt = DateTimeOffset.UtcNow + entry.Duration };
+            var renewed = entry.Hold with { ExpiresAt = _time.GetUtcNow() + entry.Duration };
             _holds.TryUpdate(cartId, entry with { Hold = renewed, IsClaimed = false }, entry);
         }
     }
