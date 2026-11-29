@@ -9,6 +9,7 @@ The config store caches values for 2 minutes, so changes can take up to that lon
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `site:schedules` | `ScheduleSet` | *none* | The site's opening hours, per channel. **Until a schedule applies, ordering is closed.** See below |
+| `site:schedules.overrideRetentionDays` | int | `90` | Days the end-of-day job keeps a schedule override after its date before pruning it. Zero or less keeps only the day just closed. See [Jobs](Jobs/README.md#pruning-schedule-overrides) |
 | `site:ordering.acceptingOrders` | bool | `true` | Manual switch that stops all ordering |
 | `site:ordering.slots.perPeriod` | int | `4` | Maximum orders per slot (x) |
 | `site:ordering.slots.periodMinutes` | int | `15` | Slot length (y) |
@@ -54,7 +55,8 @@ Models: `Services/Ordering/Timekeeping/Scheduling/` (`ScheduleSet`, `Schedule`, 
   No match means closed. Duplicates aren't rejected; the first one wins.
 - **`days`** is keyed by weekday name. A missing weekday is closed, and so is a day whose `start` equals its `end`.
 - **`overrides`** replace a date's weekday hours: shortened, extended, or closed (`start` equals `end`). `date` is a
-  business day. If a date has more than one override, the last one wins.
+  business day. If a date has more than one override, the last one wins. Old ones are pruned by the end-of-day job
+  after `site:schedules.overrideRetentionDays`.
 - **Times are read in business-day order, starting at `site:ordering.endOfDay`.** With a 02:00 end of day, `11:00`
   to `01:30` closes at 01:30 the next calendar morning, and it still counts as the day it opened. A day whose `end`
   doesn't come after its `start` in that order is closed. With the default midnight end of day, `11:00` to `01:30` is

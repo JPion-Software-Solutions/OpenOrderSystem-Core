@@ -8,7 +8,7 @@ namespace OpenOrderSystem.Core.Services.Ordering.Events;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Defined ahead of its producer: no v2 end-of-day job raises it yet.
+/// Raised by <see cref="Jobs.EndBusinessDayJob"/> at the configured end of day.
 /// </para>
 /// <para>
 /// Raise it with <see cref="ISystemEventBus.RaiseOnceAsync{TEvent}"/>, using the business date in ISO

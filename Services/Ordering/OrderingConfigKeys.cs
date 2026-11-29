@@ -11,6 +11,14 @@ public static class OrderingConfigKeys
     /// </summary>
     public const string Schedules = "site:schedules";
 
+    /// <summary>
+    /// Days to keep a schedule override after its date before the end-of-day job prunes it. Reports read overrides
+    /// for their period, so a pruned one changes a re-run of that period's report. Zero or less keeps only the day
+    /// just closed.
+    /// </summary>
+    public const string OverrideRetentionDays = "site:schedules.overrideRetentionDays";
+    public const int DefaultOverrideRetentionDays = 90;
+
     /// <summary>Manual switch that stops all ordering when <see langword="false"/>.</summary>
     public const string AcceptingOrders = "site:ordering.acceptingOrders";
     public const bool DefaultAcceptingOrders = true;

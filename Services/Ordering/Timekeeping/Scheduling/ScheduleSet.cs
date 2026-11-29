@@ -44,4 +44,12 @@ public sealed record ScheduleSet
 
         return Schedules.FirstOrDefault(s => s.Channels is null);
     }
+
+    /// <summary>
+    /// Removes every override dated before <paramref name="cutoff"/>, from every schedule.
+    /// </summary>
+    /// <param name="cutoff">The earliest date kept.</param>
+    /// <returns>How many overrides were removed.</returns>
+    public int PruneOverrides(DateOnly cutoff) =>
+        Schedules.Sum(s => s.Overrides.RemoveAll(o => o.Date < cutoff));
 }

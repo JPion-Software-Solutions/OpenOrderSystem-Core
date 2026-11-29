@@ -23,7 +23,7 @@ Ordering processes every order, whatever channel it comes from.
 | Stage entry/exit effects (tickets, sounds, notifications) | **Not built** (deferred with stage rules) | — |
 | Stage setup | **Not built** (comes with initial setup) | — |
 | Cancel / comp / waste | **Not designed**; the flags exist and reports count them, but nothing sets them | — |
-| End-of-day job (`business-day.closed`) | **In progress**; the event is defined, but nothing raises it yet | — |
+| End-of-day job (raises `business-day.closed`) | **Built**; nothing processes the event until the event bus dispatcher exists | [Jobs](Jobs/README.md) |
 | V2 API | **Not built**; this slice stops at the service layer | — |
 
 Every built service above is registered by `AddOosOrderingServices` (`Services/__BuilderExtensions/OrderingBuilderExtensions.cs`),
