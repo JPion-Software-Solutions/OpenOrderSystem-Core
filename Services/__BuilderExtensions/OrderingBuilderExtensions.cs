@@ -48,8 +48,14 @@ public static class OrderingBuilderExtensions
 
     /// <summary>Registers carts, pickup timekeeping, order placement, order stages, order queries and reporting, plus the catalog.</summary>
     /// <remarks>
+    /// <para>
     /// Report sections are found by scanning the loaded assemblies (see <see cref="AddOrderReportSections"/>), so
     /// load plugin assemblies before calling this.
+    /// </para>
+    /// <para>
+    /// Also adds timekeeping's <c>Accepting_Orders</c> entry to the ping response, so call this before the app is
+    /// built. Ping data is locked after that.
+    /// </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">Thrown if report section registration fails. See <see cref="AddOrderReportSections"/>.</exception>
     public static WebApplicationBuilder AddOosOrderingServices(this WebApplicationBuilder bob)
@@ -63,6 +69,7 @@ public static class OrderingBuilderExtensions
         // Singletons: in-memory state shared across requests (cart cache, pickup slot holds).
         bob.Services.AddSingleton<ICartCacheService, CartCacheService>();
         bob.Services.AddSingleton<ITimekeepingService, TimekeepingService>();
+        TimekeepingService.RegisterPing();
 
         // Scoped: per-request business logic.
         bob.Services.AddScoped<ICartService, CartService>();

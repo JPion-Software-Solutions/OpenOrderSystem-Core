@@ -14,15 +14,28 @@ namespace OpenOrderSystem.Core.Services.Ordering.Timekeeping.Interfaces;
 public interface ITimekeepingService
 {
     /// <summary>
-    /// Whether orders are accepted right now: within today's configured hours, the accepting-orders switch
-    /// is on, and a staff terminal is online.
+    /// Whether orders are accepted right now: within the current business day's hours for the channel, the
+    /// accepting-orders switch is on, and a staff terminal is online.
     /// </summary>
-    Task<bool> IsAcceptingOrdersAsync();
+    /// <param name="channel">The order channel, such as an order origin, whose schedule applies. <see langword="null"/> for the site schedule.</param>
+    Task<bool> IsAcceptingOrdersAsync(string? channel = null);
 
     /// <summary>
-    /// Every slot on a business day with its remaining capacity. Empty if the day is closed or hours aren't configured.
+    /// Every channel the schedules know about, with its hours for the current business day and whether it is
+    /// accepting orders right now.
     /// </summary>
-    Task<IReadOnlyList<SlotAvailability>> GetSlotsAsync(DateOnly businessDay);
+    /// <returns>
+    /// The site schedule first (<see cref="ChannelOrderingStatus.Channel"/> <see langword="null"/>), then each
+    /// channel listed by any schedule, once, in the order they first appear. Present even with no schedules.
+    /// </returns>
+    Task<IReadOnlyList<ChannelOrderingStatus>> GetChannelStatusesAsync();
+
+    /// <summary>
+    /// Every slot on a business day with its remaining capacity. Empty if the day is closed or no schedule applies.
+    /// </summary>
+    /// <param name="businessDay">The business day.</param>
+    /// <param name="channel">The order channel whose schedule applies. <see langword="null"/> for the site schedule.</param>
+    Task<IReadOnlyList<SlotAvailability>> GetSlotsAsync(DateOnly businessDay, string? channel = null);
 
     /// <summary>
     /// Holds a slot for a cart, replacing any hold the cart already has.
@@ -30,7 +43,8 @@ public interface ITimekeepingService
     /// <param name="cartId">The cart the hold belongs to.</param>
     /// <param name="requested">A slot start from <see cref="GetSlotsAsync"/>, or <see langword="null"/> for ASAP
     /// (the first selectable slot today).</param>
-    Task<SlotHoldResult> HoldSlotAsync(Guid cartId, DateTimeOffset? requested);
+    /// <param name="channel">The order channel whose schedule applies. <see langword="null"/> for the site schedule.</param>
+    Task<SlotHoldResult> HoldSlotAsync(Guid cartId, DateTimeOffset? requested, string? channel = null);
 
     /// <summary>The cart's hold, or <see langword="null"/> if it has none or it expired.</summary>
     SlotHold? GetHold(Guid cartId);

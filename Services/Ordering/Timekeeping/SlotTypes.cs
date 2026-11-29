@@ -36,3 +36,18 @@ public enum SlotHoldStatus
     /// <summary>The slot is full, or (for ASAP) no slot is left today.</summary>
     Unavailable
 }
+
+/// <summary>
+/// Whether one channel is taking orders right now, with its hours for the current business day.
+/// </summary>
+/// <param name="Channel">The channel, or <see langword="null"/> for the site schedule, which covers every channel without one of its own.</param>
+/// <param name="Schedule">The name of the schedule that applies, or <see langword="null"/> when none does.</param>
+/// <param name="Opens">When the channel opens today (UTC), or <see langword="null"/> when closed all day.</param>
+/// <param name="Closes">When the channel closes today (UTC), not included, or <see langword="null"/> when closed all day.</param>
+/// <param name="IsAcceptingOrders">The same answer as <see cref="Interfaces.ITimekeepingService.IsAcceptingOrdersAsync"/> for the channel.</param>
+public record ChannelOrderingStatus(
+    string? Channel,
+    string? Schedule,
+    DateTimeOffset? Opens,
+    DateTimeOffset? Closes,
+    bool IsAcceptingOrders);

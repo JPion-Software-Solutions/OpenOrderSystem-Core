@@ -18,7 +18,7 @@ Turns a cart into a queued order. The only writer of new `OrderHeader`, `OrderLi
 1. **Cart:** must be active. A disposed cart with a confirmation number returns `AlreadyPlaced` with the
    existing numbers (duplicate submit); a cancelled one returns `CartNotFound`.
 2. **Draft:** needs customer details with a name, and at least one line (`CartIncomplete`).
-3. **Open:** `ITimekeepingService.IsAcceptingOrdersAsync()` (`NotAcceptingOrders`).
+3. **Open:** `ITimekeepingService.IsAcceptingOrdersAsync(orderOrigin)`, so the origin's schedule applies (`NotAcceptingOrders`).
 4. **Claim the slot hold** (`SlotUnavailable` if missing, expired, or already being used by another submission).
 5. **Entry stage** must exist (`StageNotFound`).
 6. **Snapshot IDs:** each product's current snapshot via `FindProduct(IncludeSnapshot | IncludeArchived)`.

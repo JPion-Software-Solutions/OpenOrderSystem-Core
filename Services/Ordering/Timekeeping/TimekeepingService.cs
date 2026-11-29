@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenOrderSystem.Core.API.V2.System;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 using OpenOrderSystem.Core.Services.Config.Interfaces;
@@ -40,27 +41,71 @@ public class TimekeepingService : ITimekeepingService
     }
 
     /// <inheritdoc/>
-    public async Task<bool> IsAcceptingOrdersAsync()
-        => IsAcceptingOrders(await LoadSettingsAsync(), DateTimeOffset.UtcNow);
+    public async Task<bool> IsAcceptingOrdersAsync(string? channel = null)
+        => IsAcceptingOrders(await LoadSettingsAsync(), DateTimeOffset.UtcNow, channel);
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<SlotAvailability>> GetSlotsAsync(DateOnly businessDay)
-        => await BuildSlotsAsync(await LoadSettingsAsync(), businessDay, DateTimeOffset.UtcNow, excludeCartId: null);
+    public async Task<IReadOnlyList<ChannelOrderingStatus>> GetChannelStatusesAsync()
+    {
+        var settings = await LoadSettingsAsync();
+        var now = DateTimeOffset.UtcNow;
+        var businessDay = settings.BusinessDayOf(now);
+
+        var channels = new List<string?> { null };
+        channels.AddRange(settings.Schedules.Schedules
+            .SelectMany(s => s.Channels ?? [])
+            .Distinct(StringComparer.OrdinalIgnoreCase));
+
+        return channels.Select(channel =>
+        {
+            var window = settings.WindowFor(businessDay, channel);
+            return new ChannelOrderingStatus(
+                channel,
+                settings.Schedules.Resolve(channel)?.Name,
+                window is { } w ? settings.BusinessToInstant(businessDay, w.Open) : null,
+                window is { } c ? settings.BusinessToInstant(businessDay, c.Close) : null,
+                IsAcceptingOrders(settings, now, channel));
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Adds <c>Accepting_Orders</c> to the ping response: each channel's hours today and whether it is taking
+    /// orders, from <see cref="GetChannelStatusesAsync"/>. The site schedule is listed as <c>*</c>.
+    /// </summary>
+    /// <remarks>
+    /// Ping data has to be registered before <see cref="PingUtility.Lock"/>, which runs once the app is built and
+    /// before this singleton is first created, so the ordering builder extension calls this while registering
+    /// the service. The service is resolved from each ping request.
+    /// </remarks>
+    internal static void RegisterPing() =>
+        PingUtility.RegisterData("Accepting_Orders", async services =>
+        {
+            if (services.GetService<ITimekeepingService>() is not { } timekeeping)
+                return "unavailable";
+
+            return (await timekeeping.GetChannelStatusesAsync()).ToDictionary(
+                s => s.Channel ?? "*",
+                s => (object)new { s.Schedule, s.Opens, s.Closes, s.IsAcceptingOrders });
+        });
 
     /// <inheritdoc/>
-    public async Task<SlotHoldResult> HoldSlotAsync(Guid cartId, DateTimeOffset? requested)
+    public async Task<IReadOnlyList<SlotAvailability>> GetSlotsAsync(DateOnly businessDay, string? channel = null)
+        => await BuildSlotsAsync(await LoadSettingsAsync(), businessDay, DateTimeOffset.UtcNow, excludeCartId: null, channel);
+
+    /// <inheritdoc/>
+    public async Task<SlotHoldResult> HoldSlotAsync(Guid cartId, DateTimeOffset? requested, string? channel = null)
     {
         var settings = await LoadSettingsAsync();
         var now = DateTimeOffset.UtcNow;
 
-        if (!IsAcceptingOrders(settings, now))
+        if (!IsAcceptingOrders(settings, now, channel))
             return new SlotHoldResult(SlotHoldStatus.NotAcceptingOrders, Message: "We aren't accepting orders right now.");
 
         await _holdGate.WaitAsync();
         try
         {
             // The cart's existing hold is excluded so it doesn't count against the slot it's replacing.
-            var slots = await BuildSlotsAsync(settings, settings.BusinessDayOf(now), now, excludeCartId: cartId);
+            var slots = await BuildSlotsAsync(settings, settings.BusinessDayOf(now), now, excludeCartId: cartId, channel);
 
             SlotAvailability? slot;
             if (requested is null)
@@ -129,15 +174,15 @@ public class TimekeepingService : ITimekeepingService
             scope.ServiceProvider.GetRequiredService<ITimeNormalizationService>());
     }
 
-    private bool IsAcceptingOrders(OrderingSettings settings, DateTimeOffset now)
+    private bool IsAcceptingOrders(OrderingSettings settings, DateTimeOffset now, string? channel)
     {
         if (!settings.AcceptingOrders || !IsStaffTerminalOnline())
             return false;
 
-        var local = TimeZoneInfo.ConvertTime(now, settings.TimeZone);
-        var hours = settings.HoursFor(local.DayOfWeek);
-        var time = TimeOnly.FromDateTime(local.DateTime);
-        return hours is not null && time >= hours.Open && time < hours.Close;
+        // Compared by business day, so hours that run past midnight still count as the day they started on.
+        var window = settings.WindowFor(settings.BusinessDayOf(now), channel);
+        var time = settings.BusinessTimeOf(now);
+        return window is { } w && time >= w.Open && time < w.Close;
     }
 
     /// <summary>
@@ -146,17 +191,16 @@ public class TimekeepingService : ITimekeepingService
     private static bool IsStaffTerminalOnline() => true;
 
     private async Task<IReadOnlyList<SlotAvailability>> BuildSlotsAsync(
-        OrderingSettings settings, DateOnly businessDay, DateTimeOffset now, Guid? excludeCartId)
+        OrderingSettings settings, DateOnly businessDay, DateTimeOffset now, Guid? excludeCartId, string? channel)
     {
-        var hours = settings.HoursFor(businessDay.DayOfWeek);
-        if (hours is null || settings.SlotPeriodMinutes <= 0)
+        if (settings.WindowFor(businessDay, channel) is not { } window || settings.SlotPeriodMinutes <= 0)
             return [];
 
         var period = TimeSpan.FromMinutes(settings.SlotPeriodMinutes);
         var starts = new List<DateTimeOffset>();
-        for (var t = hours.Open.ToTimeSpan(); t < hours.Close.ToTimeSpan(); t += period)
+        for (var t = window.Open; t < window.Close; t += period)
         {
-            if (settings.LocalToInstant(businessDay, TimeOnly.FromTimeSpan(t)) is { } instant)
+            if (settings.BusinessToInstant(businessDay, t) is { } instant)
                 starts.Add(instant);
         }
         if (starts.Count == 0)

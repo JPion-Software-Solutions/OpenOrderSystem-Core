@@ -85,7 +85,7 @@ public class OrderPlacementService : IOrderPlacementService
         if (draft.Lines.Count == 0)
             return Fail(OrderPlacementStatus.CartIncomplete, "Your cart is empty.");
 
-        if (!await _timekeeping.IsAcceptingOrdersAsync())
+        if (!await _timekeeping.IsAcceptingOrdersAsync(orderOrigin))
             return Fail(OrderPlacementStatus.NotAcceptingOrders, "We aren't accepting orders right now.");
 
         // Claiming is atomic, so a double-submit can't place two orders from one hold.

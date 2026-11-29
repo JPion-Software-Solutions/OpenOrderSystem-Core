@@ -1,5 +1,5 @@
 using OpenOrderSystem.Core.Services.Config.Interfaces;
-using OpenOrderSystem.Core.Services.Ordering.Timekeeping;
+using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 
 namespace OpenOrderSystem.Core.Services.Ordering;
 
@@ -9,7 +9,7 @@ namespace OpenOrderSystem.Core.Services.Ordering;
 /// </summary>
 internal sealed record OrderingSettings(
     TimeZoneInfo TimeZone,
-    IReadOnlyList<OrderingDayHours> WeeklyHours,
+    ScheduleSet Schedules,
     bool AcceptingOrders,
     int SlotsPerPeriod,
     int SlotPeriodMinutes,
@@ -24,7 +24,7 @@ internal sealed record OrderingSettings(
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(await time.GetLocalTimezoneId());
         return new OrderingSettings(
             timeZone,
-            await config.GetConfigurationAsync<List<OrderingDayHours>>(OrderingConfigKeys.WeeklyHours) ?? [],
+            await config.GetConfigurationAsync<ScheduleSet>(OrderingConfigKeys.Schedules) ?? new ScheduleSet(),
             await config.GetConfigurationAsync(OrderingConfigKeys.AcceptingOrders, OrderingConfigKeys.DefaultAcceptingOrders),
             await config.GetConfigurationAsync(OrderingConfigKeys.SlotsPerPeriod, OrderingConfigKeys.DefaultSlotsPerPeriod),
             await config.GetConfigurationAsync(OrderingConfigKeys.SlotPeriodMinutes, OrderingConfigKeys.DefaultSlotPeriodMinutes),
@@ -37,28 +37,38 @@ internal sealed record OrderingSettings(
     /// The business day an instant belongs to: its local date, shifted back by <see cref="EndOfDay"/>
     /// (with a 03:00 end of day, 01:00 Tuesday still belongs to Monday).
     /// </summary>
-    public DateOnly BusinessDayOf(DateTimeOffset instant)
-    {
-        var local = TimeZoneInfo.ConvertTime(instant, TimeZone);
-        return DateOnly.FromDateTime(local.DateTime - EndOfDay.ToTimeSpan());
-    }
+    public DateOnly BusinessDayOf(DateTimeOffset instant) => DateOnly.FromDateTime(ShiftedLocal(instant));
 
     /// <summary>
-    /// Converts a local wall-clock time to an instant, or <see langword="null"/> if that time doesn't exist
+    /// How far into its business day an instant is, by the local clock: 0 at <see cref="EndOfDay"/>.
+    /// </summary>
+    public TimeSpan BusinessTimeOf(DateTimeOffset instant) => ShiftedLocal(instant).TimeOfDay;
+
+    /// <summary>
+    /// The hours a channel is open on a business day, as time since the day began at <see cref="EndOfDay"/>.
+    /// </summary>
+    /// <param name="businessDay">The business day.</param>
+    /// <param name="channel">The channel, such as an order origin, or <see langword="null"/> for the site schedule.</param>
+    /// <returns>The open and close offsets, close not included, or <see langword="null"/> when closed or no schedule applies.</returns>
+    public (TimeSpan Open, TimeSpan Close)? WindowFor(DateOnly businessDay, string? channel) =>
+        Schedules.Resolve(channel)?.GetDay(businessDay).GetWindow(EndOfDay);
+
+    /// <summary>
+    /// Converts a time into a business day to an instant, or <see langword="null"/> if that local time doesn't exist
     /// (skipped by a daylight-saving transition).
     /// </summary>
-    public DateTimeOffset? LocalToInstant(DateOnly date, TimeOnly time)
+    /// <param name="businessDay">The business day.</param>
+    /// <param name="offset">Time since the day began at <see cref="EndOfDay"/>.</param>
+    public DateTimeOffset? BusinessToInstant(DateOnly businessDay, TimeSpan offset) =>
+        LocalToInstant(businessDay.ToDateTime(EndOfDay, DateTimeKind.Unspecified) + offset);
+
+    private DateTimeOffset? LocalToInstant(DateTime local)
     {
-        var local = date.ToDateTime(time, DateTimeKind.Unspecified);
         if (TimeZone.IsInvalidTime(local))
             return null;
         return new DateTimeOffset(local, TimeZone.GetUtcOffset(local)).ToUniversalTime();
     }
 
-    /// <summary>The configured hours for a weekday, or <see langword="null"/> when closed or unconfigured.</summary>
-    public OrderingDayHours? HoursFor(DayOfWeek day)
-    {
-        var hours = WeeklyHours.FirstOrDefault(h => h.Day == day);
-        return hours is null || hours.IsClosed || hours.Close <= hours.Open ? null : hours;
-    }
+    private DateTime ShiftedLocal(DateTimeOffset instant) =>
+        TimeZoneInfo.ConvertTime(instant, TimeZone).DateTime - EndOfDay.ToTimeSpan();
 }
