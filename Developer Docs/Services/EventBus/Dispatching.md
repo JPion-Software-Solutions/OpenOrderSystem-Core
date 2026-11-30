@@ -31,6 +31,7 @@ It never runs twice at once.
      `StopAfterRule` stops now, `StopAfterPriority` finishes that priority, then stops
    - writes the actions and sets `ProcessedAt` (UTC) and `AttemptCount` in **one save**
 3. Rules and devices are read once per run, and only when there are events.
+4. If the run queued any actions, the job wakes the action worker. See [Running actions](Running-Actions.md).
 
 ## Queued actions
 
@@ -45,7 +46,7 @@ Each `QueuedRuleAction` holds what the worker needs to build a `RuleActionContex
 | `ActionKey` | The handler to run |
 | `TargetDeviceId` | The target device's `DeviceHead.Id`, resolved from the rule's device key at dispatch. Null for service actions |
 | `Input` | `{ "event": <payload>, "settings": <rule settings> }`, copied at dispatch time |
-| `Status`, `AttemptCount`, `LastError`, `CompletedAt` | The worker's bookkeeping. Rows start `Pending` with 0 attempts |
+| `Status`, `AttemptCount`, `NextAttemptAt`, `LastError`, `ErrorType`, `CompletedAt`, `JobId` | The worker's bookkeeping. Rows start `Pending` with 0 attempts |
 
 A unique index on (`EventId`, `RuleId`, `ActionIndex`) means an event's actions can never be queued twice.
 

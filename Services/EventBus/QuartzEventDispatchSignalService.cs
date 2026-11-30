@@ -20,9 +20,7 @@ namespace OpenOrderSystem.Core.Services.EventBus;
 /// </remarks>
 public sealed class QuartzEventDispatchSignalService : IEventDispatchSignalService
 {
-    private readonly ISchedulerFactory _schedulerFactory;
-    private readonly ILogger<QuartzEventDispatchSignalService> _logger;
-    private int _requested;
+    private readonly QuartzJobWake _wake;
 
     /// <summary>
     /// Initializes a new instance of <see cref="QuartzEventDispatchSignalService"/>.
@@ -31,34 +29,12 @@ public sealed class QuartzEventDispatchSignalService : IEventDispatchSignalServi
         ISchedulerFactory schedulerFactory,
         ILogger<QuartzEventDispatchSignalService> logger)
     {
-        _schedulerFactory = schedulerFactory;
-        _logger = logger;
+        _wake = new QuartzJobWake(schedulerFactory, EventDispatchJob.Key, logger, "event dispatcher");
     }
 
     /// <inheritdoc />
-    public void RequestDispatch()
-    {
-        if (Interlocked.Exchange(ref _requested, 1) == 1)
-            return;
-
-        _ = FireAsync();
-    }
+    public void RequestDispatch() => _wake.Request();
 
     /// <inheritdoc />
-    public void DispatchStarted() => Volatile.Write(ref _requested, 0);
-
-    private async Task FireAsync()
-    {
-        try
-        {
-            var scheduler = await _schedulerFactory.GetScheduler();
-            await scheduler.TriggerJob(EventDispatchJob.Key);
-        }
-        catch (Exception ex)
-        {
-            Volatile.Write(ref _requested, 0);
-            _logger.LogWarning(ex,
-                "Could not wake the event dispatcher. Waiting events will be dispatched on its next timed run.");
-        }
-    }
+    public void DispatchStarted() => _wake.Started();
 }

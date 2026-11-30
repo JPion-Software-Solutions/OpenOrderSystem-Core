@@ -56,4 +56,16 @@ public sealed record RuleActionDescriptor(
     string? Description,
     Type? TargetDeviceType,
     string? TargetDeviceTypeKey,
-    Type? SettingsType);
+    Type? SettingsType)
+{
+    /// <summary>
+    /// How long one run of an action may take when its <see cref="RuleActionAttribute"/> sets no
+    /// <see cref="RuleActionAttribute.TimeoutSeconds"/>.
+    /// </summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How long one run of the action may take before the worker cuts it off and counts it as a timeout.
+    /// </summary>
+    public TimeSpan Timeout { get; init; } = DefaultTimeout;
+}

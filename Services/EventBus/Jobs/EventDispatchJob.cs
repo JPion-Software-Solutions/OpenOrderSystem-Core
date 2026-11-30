@@ -35,6 +35,7 @@ public sealed class EventDispatchJob : IJob
 
     private readonly IEventDispatchService _dispatcher;
     private readonly IEventDispatchSignalService _signal;
+    private readonly IRuleActionWorkerSignalService _workerSignal;
     private readonly ILogger<EventDispatchJob> _logger;
 
     /// <summary>
@@ -43,15 +44,18 @@ public sealed class EventDispatchJob : IJob
     public EventDispatchJob(
         IEventDispatchService dispatcher,
         IEventDispatchSignalService signal,
+        IRuleActionWorkerSignalService workerSignal,
         ILogger<EventDispatchJob> logger)
     {
         _dispatcher = dispatcher;
         _signal = signal;
+        _workerSignal = workerSignal;
         _logger = logger;
     }
 
     /// <summary>
-    /// Dispatches every waiting event. Failures are logged; the next run tries again.
+    /// Dispatches every waiting event, then wakes the rule action worker if any actions were queued.
+    /// Failures are logged; the next run tries again.
     /// </summary>
     public async Task Execute(IJobExecutionContext context)
     {
@@ -61,6 +65,9 @@ public sealed class EventDispatchJob : IJob
         try
         {
             var result = await _dispatcher.DispatchPendingAsync(context.CancellationToken);
+
+            if (result.ActionsQueued > 0)
+                _workerSignal.RequestRun();
 
             if (result.Failed > 0)
                 _logger.LogWarning(

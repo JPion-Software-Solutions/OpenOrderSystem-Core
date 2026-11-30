@@ -31,6 +31,11 @@ public class QueuedRuleAction
     public const int ActionKeyMaxLength = 100;
 
     /// <summary>
+    /// The longest exception type name <see cref="ErrorType"/> holds. Longer names are cut to fit.
+    /// </summary>
+    public const int ErrorTypeMaxLength = 256;
+
+    /// <summary>
     /// Unique identifier for the queued action, passed to its handler as
     /// <see cref="RuleActionContext.ActionId"/> and used by handlers as their idempotency key. A version 7
     /// GUID.
@@ -102,6 +107,12 @@ public class QueuedRuleAction
     public DateTimeOffset QueuedAt { get; set; }
 
     /// <summary>
+    /// The earliest time the worker may run the action again after a retryable failure, or
+    /// <see langword="null"/> when it may run now.
+    /// </summary>
+    public DateTimeOffset? NextAttemptAt { get; set; }
+
+    /// <summary>
     /// When the action finished, successfully or for good, or <see langword="null"/> while it is pending.
     /// </summary>
     public DateTimeOffset? CompletedAt { get; set; }
@@ -115,6 +126,18 @@ public class QueuedRuleAction
     /// Why the most recent try failed, or <see langword="null"/> if it has not failed.
     /// </summary>
     public string? LastError { get; set; }
+
+    /// <summary>
+    /// The full type name of the exception behind the most recent failure, when there was one.
+    /// </summary>
+    [MaxLength(ErrorTypeMaxLength)]
+    public string? ErrorType { get; set; }
+
+    /// <summary>
+    /// The device job a successful device action enqueued (<see cref="RuleActionResult.JobId"/>), so an
+    /// event can be traced through its action to the job. <see langword="null"/> otherwise.
+    /// </summary>
+    public Guid? JobId { get; set; }
 }
 
 /// <summary>
@@ -133,7 +156,8 @@ public enum QueuedRuleActionStatus
     Succeeded = 1,
 
     /// <summary>
-    /// The action failed for good and will not run again on its own.
+    /// The action failed for good (dead-lettered) and will not run again on its own: a permanent failure,
+    /// retries used up, or no handler for its key. Setting it back to <see cref="Pending"/> runs it again.
     /// </summary>
     Failed = 2,
 }

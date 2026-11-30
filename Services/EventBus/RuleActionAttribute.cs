@@ -110,4 +110,15 @@ public sealed class RuleActionAttribute(string key, RuleActionKind kind) : Attri
     /// </para>
     /// </remarks>
     public Type? SettingsType { get; set; }
+
+    /// <summary>
+    /// How many seconds one run of the action may take before the worker cuts it off and counts it as a
+    /// timeout, which is retried. <c>0</c>, the default, means
+    /// <see cref="RuleActionDescriptor.DefaultTimeout"/> (30 seconds).
+    /// </summary>
+    /// <remarks>
+    /// Set it only for handlers that legitimately need longer, or should give up sooner. A negative value
+    /// fails startup.
+    /// </remarks>
+    public int TimeoutSeconds { get; set; }
 }

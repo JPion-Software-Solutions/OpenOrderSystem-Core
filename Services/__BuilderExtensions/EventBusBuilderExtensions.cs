@@ -22,8 +22,10 @@ namespace OpenOrderSystem.Core.Services.__BuilderExtensions;
 /// </para>
 /// <para>
 /// Also needs Quartz itself: <see cref="IEventDispatchSignalService"/> fires the dispatcher job through
-/// <c>ISchedulerFactory</c>. The boot mode registers Quartz and adds <see cref="Services.EventBus.Jobs.EventDispatchJob"/>
-/// to it with its fallback trigger, as it does the post-boot task runner.
+/// <c>ISchedulerFactory</c>, and so does <see cref="IRuleActionWorkerSignalService"/>. The boot mode registers
+/// Quartz and adds <see cref="Services.EventBus.Jobs.EventDispatchJob"/> and
+/// <see cref="Services.EventBus.Jobs.RuleActionWorkerJob"/> to it with their fallback triggers, as it does the
+/// post-boot task runner.
 /// </para>
 /// <para>
 /// The ordering group (<see cref="OrderingBuilderExtensions.AddOosOrderingServices"/>) depends on this
@@ -59,10 +61,11 @@ public static class EventBusBuilderExtensions
     /// <item>
     /// The singleton <see cref="IEventDispatchSignalService"/>, which wakes the dispatcher job.
     /// </item>
+    /// <item>
+    /// The scoped <see cref="IRuleActionWorkerService"/>, which runs queued actions through their handlers,
+    /// and the singleton <see cref="IRuleActionWorkerSignalService"/>, which wakes the worker job.
+    /// </item>
     /// </list>
-    /// <para>
-    /// The rest of the group (the action worker) joins it here as it is built.
-    /// </para>
     /// <para>
     /// Only assemblies already loaded into the app domain are scanned, so load plugin assemblies before
     /// calling this. Each scan reports its own problems in one exception, and the event scan runs first. Handlers resolve their own dependencies (device actions need the device job queue),
@@ -86,6 +89,9 @@ public static class EventBusBuilderExtensions
         bob.Services.TryAddScoped<IEventDispatchService, DbEventDispatchService>();
         // Singleton: the instance holds the flag that combines wake requests.
         bob.Services.TryAddSingleton<IEventDispatchSignalService, QuartzEventDispatchSignalService>();
+        bob.Services.TryAddScoped<IRuleActionWorkerService, DbRuleActionWorkerService>();
+        // Singleton for the same reason as the dispatch signal.
+        bob.Services.TryAddSingleton<IRuleActionWorkerSignalService, QuartzRuleActionWorkerSignalService>();
 
         return bob;
     }
@@ -160,7 +166,8 @@ public static class EventBusBuilderExtensions
     /// cannot be loaded, two handlers share a key, a class with the attribute does not implement
     /// <see cref="IRuleActionHandler"/> or is an open generic type, a key is blank, a device action does
     /// not set <see cref="RuleActionAttribute.TargetDeviceType"/>, a service action does set it, a
-    /// <see cref="RuleActionAttribute.TargetDeviceType"/> is not a device type definition, or a
+    /// <see cref="RuleActionAttribute.TargetDeviceType"/> is not a device type definition, a
+    /// <see cref="RuleActionAttribute.TimeoutSeconds"/> is negative, or a
     /// <see cref="RuleActionAttribute.SettingsType"/> is not a non-abstract class or record or cannot be
     /// deserialized with <see cref="RuleActionSettings.SettingsOptions"/>. Nothing is registered when this
     /// is thrown.
@@ -180,6 +187,9 @@ public static class EventBusBuilderExtensions
             var targetKey = CheckTargetDeviceType(name, attribute, errors);
             CheckSettingsType(name, attribute, errors);
 
+            if (attribute.TimeoutSeconds < 0)
+                errors.Add($"{name} has [RuleAction] with {nameof(RuleActionAttribute.TimeoutSeconds)} = {attribute.TimeoutSeconds}, which must be 0 (the default timeout) or more.");
+
             descriptors.Add(new RuleActionDescriptor(
                 attribute.Key,
                 attribute.Kind,
@@ -187,7 +197,12 @@ public static class EventBusBuilderExtensions
                 attribute.Description,
                 attribute.TargetDeviceType,
                 targetKey,
-                attribute.SettingsType));
+                attribute.SettingsType)
+            {
+                Timeout = attribute.TimeoutSeconds > 0
+                    ? TimeSpan.FromSeconds(attribute.TimeoutSeconds)
+                    : RuleActionDescriptor.DefaultTimeout,
+            });
         }
 
         AttributedTypeScanner.ThrowIfAny(errors, "Rule action registration failed:");

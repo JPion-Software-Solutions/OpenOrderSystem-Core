@@ -759,6 +759,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ErrorType")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<Guid>("EventId")
                         .HasColumnType("uuid");
 
@@ -771,8 +775,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("LastError")
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("QueuedAt")
                         .HasColumnType("timestamp with time zone");

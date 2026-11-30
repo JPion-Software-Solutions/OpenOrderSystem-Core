@@ -19,7 +19,8 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 2. **Dispatch:** the dispatcher reads unprocessed outbox rows in `OccurredAt` order, matches each against the
    enabled `EventRule`s for its key in `Priority` order, and queues the matching rules' actions as
    `QueuedRuleAction` rows. The save that raised an event wakes it. See [Dispatching](Dispatching.md).
-3. **Run:** a worker runs each queued action through its `IRuleActionHandler`.
+3. **Run:** the action worker runs each queued action through its `IRuleActionHandler`, retrying transient
+   failures and dead-lettering the rest. The dispatcher wakes it. See [Running actions](Running-Actions.md).
 
 ## Implementation status
 
@@ -31,7 +32,7 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 | Rule action handlers and `IRuleActionCatalog` | **Built** | Found by scanning for `[RuleAction]`, registered as keyed scoped services |
 | Dispatcher (`IEventDispatchService`, `EventDispatchJob`) | **Built** | Woken after every save that raised an event, with a 15 second fallback. See [Dispatching](Dispatching.md) |
 | Action queue (`QueuedRuleAction`) | **Built** | Written by the dispatcher |
-| Action worker | **Not built** | Queued actions sit `Pending` until it exists |
+| Action worker (`IRuleActionWorkerService`, `RuleActionWorkerJob`) | **Built** | Up to 4 at once, 5 tries 30 s apart, 30 s timeout per run. See [Running actions](Running-Actions.md) |
 
 ## Events today
 
@@ -54,7 +55,10 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 
 ## Known issues
 
-- **Nothing runs queued actions yet.** The dispatcher queues them, but no handler runs until the action worker
-  is built.
+- **The handlers are still stubs.** `print.ticket`, the terminal actions and the email actions check their
+  settings and return success without printing, notifying or sending. They need the real device job queue and
+  the email rendering to land first.
+- **Nothing cleans up.** Processed outbox events and finished actions stay in their tables; retention isn't
+  built.
 - **`RaiseOnceAsync` dedupe isn't race-proof across app instances.** OOS runs one instance per store, so this is
   accepted. With several instances, the primary key still blocks a duplicate row, at the cost of a failed save.

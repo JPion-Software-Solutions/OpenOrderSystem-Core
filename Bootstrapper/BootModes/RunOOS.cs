@@ -251,6 +251,22 @@ public class RunOosBootstrap : IBootMode
                         .RepeatForever()
                         .WithMisfireHandlingInstructionNextWithRemainingCount())
                 );
+
+            // Rule action worker: woken by the dispatcher after it queues actions, with a timed fallback that
+            // also runs retries once their wait has passed.
+            q.AddJob<RuleActionWorkerJob>(j =>
+                {
+                    j.WithIdentity(RuleActionWorkerJob.Key);
+                })
+                .AddTrigger(t => t
+                    .ForJob(RuleActionWorkerJob.Key)
+                    .WithIdentity($"{nameof(RuleActionWorkerJob)}-trigger", PostBootTaskRunnerJob.Group)
+                    .StartNow()
+                    .WithSimpleSchedule(x => x
+                        .WithInterval(RuleActionWorkerJob.FallbackInterval)
+                        .RepeatForever()
+                        .WithMisfireHandlingInstructionNextWithRemainingCount())
+                );
         });
 
         _bob.Services.AddQuartzHostedService();
