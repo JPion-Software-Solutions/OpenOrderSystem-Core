@@ -1,7 +1,7 @@
 # Running actions
 
 The action worker runs queued rule actions through their handlers. Source:
-`Services/EventBus/DbRuleActionWorkerService.cs` (`IRuleActionWorkerService`) and
+`Services/EventBus/Worker/DbRuleActionWorkerService.cs` (`IRuleActionWorkerService`) and
 `Services/EventBus/Jobs/RuleActionWorkerJob.cs`.
 
 ## When it runs

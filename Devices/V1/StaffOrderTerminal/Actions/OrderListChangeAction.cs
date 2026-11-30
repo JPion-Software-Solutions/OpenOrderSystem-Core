@@ -1,6 +1,6 @@
 using OpenOrderSystem.Core.Services.Devices.JobQueue.Interfaces;
-using OpenOrderSystem.Core.Services.EventBus;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Actions;
+using OpenOrderSystem.Core.Services.EventBus.Actions.Interfaces;
 
 namespace OpenOrderSystem.Core.Devices.V1.StaffOrderTerminal.Actions;
 

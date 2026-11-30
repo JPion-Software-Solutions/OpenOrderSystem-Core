@@ -7,6 +7,7 @@ using OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 using OpenOrderSystem.Core.Data.Interfaces;
 using OpenOrderSystem.Core.Services.Catalog.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2;
 
@@ -90,7 +91,7 @@ public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICata
 
     /// <summary>
     /// The transactional outbox: system events raised through
-    /// <see cref="Services.EventBus.Interfaces.ISystemEventBus"/>, saved in the same transaction as the
+    /// <see cref="Services.EventBus.Events.Interfaces.ISystemEventBus"/>, saved in the same transaction as the
     /// change that raised them, waiting for or already handled by the dispatcher.
     /// </summary>
     public DbSet<OutboxEvent> OutboxEvents { get; set; }

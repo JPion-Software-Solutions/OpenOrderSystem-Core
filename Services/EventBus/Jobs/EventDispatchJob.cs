@@ -1,4 +1,5 @@
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Dispatch.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Worker.Interfaces;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Jobs;
 using Quartz;
 

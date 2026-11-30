@@ -1,7 +1,7 @@
 # Dispatching
 
 The dispatcher turns events waiting in the outbox into queued rule actions. Source:
-`Services/EventBus/DbEventDispatchService.cs` (`IEventDispatchService`) and `Services/EventBus/Jobs/EventDispatchJob.cs`.
+`Services/EventBus/Dispatch/DbEventDispatchService.cs` (`IEventDispatchService`) and `Services/EventBus/Jobs/EventDispatchJob.cs`.
 
 ## When it runs
 

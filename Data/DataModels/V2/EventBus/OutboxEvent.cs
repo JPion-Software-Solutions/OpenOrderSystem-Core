@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using OpenOrderSystem.Core.Services.EventBus;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Actions;
+using OpenOrderSystem.Core.Services.EventBus.Events;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
 

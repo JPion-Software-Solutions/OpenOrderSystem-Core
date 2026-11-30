@@ -1,6 +1,6 @@
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
-using OpenOrderSystem.Core.Services.EventBus;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Events;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Placement;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Events;

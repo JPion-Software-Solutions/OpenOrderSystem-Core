@@ -4,8 +4,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
 using OpenOrderSystem.Core.Services.Devices.Types;
 using OpenOrderSystem.Core.Services.Devices.Types.Interfaces;
-using OpenOrderSystem.Core.Services.EventBus;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Actions;
+using OpenOrderSystem.Core.Services.EventBus.Actions.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Dispatch;
+using OpenOrderSystem.Core.Services.EventBus.Dispatch.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.EventRules;
+using OpenOrderSystem.Core.Services.EventBus.EventRules.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Events;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Jobs;
+using OpenOrderSystem.Core.Services.EventBus.Retention;
+using OpenOrderSystem.Core.Services.EventBus.Retention.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Worker;
+using OpenOrderSystem.Core.Services.EventBus.Worker.Interfaces;
 
 namespace OpenOrderSystem.Core.Services.__BuilderExtensions;
 

@@ -1,7 +1,7 @@
 # Raising events
 
 `ISystemEventBus` (`OutboxSystemEventBus`, a **singleton**) adds events to the transactional outbox. Source:
-`Services/EventBus/Interfaces/ISystemEventBus.cs`.
+`Services/EventBus/Events/Interfaces/ISystemEventBus.cs`.
 
 ## The rules
 

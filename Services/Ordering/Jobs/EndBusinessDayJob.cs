@@ -1,7 +1,7 @@
 using System.Globalization;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Services.Config.Interfaces;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Events;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Interfaces;

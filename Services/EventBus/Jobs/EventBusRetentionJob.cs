@@ -1,5 +1,5 @@
 using OpenOrderSystem.Core.Services.Config.Interfaces;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Retention.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Interfaces;

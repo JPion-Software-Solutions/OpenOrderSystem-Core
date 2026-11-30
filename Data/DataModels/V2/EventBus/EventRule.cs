@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
 
@@ -30,7 +31,7 @@ public class EventRule
     /// The key of the system event this rule responds to, such as <c>order.placed</c>.
     /// </summary>
     /// <remarks>
-    /// Must be the key of an event in the <see cref="Services.EventBus.Interfaces.ISystemEventCatalog"/>, and
+    /// Must be the key of an event in the <see cref="Services.EventBus.Events.Interfaces.ISystemEventCatalog"/>, and
     /// not blank. At most <see cref="OutboxEvent.EventKeyMaxLength"/> characters, like the event keys
     /// themselves.
     /// </remarks>

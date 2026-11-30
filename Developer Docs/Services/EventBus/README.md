@@ -8,6 +8,24 @@ about it, and **action handlers** do the work.
 **Models:** `Data/DataModels/V2/EventBus/` (`OutboxEvent`, `EventRule`, `QueuedRuleAction`)  
 **Registration:** `AddOosEventBusServices` (`Services/__BuilderExtensions/EventBusBuilderExtensions.cs`)
 
+## Layout
+
+Each folder is its own namespace (`OpenOrderSystem.Core.Services.EventBus.<Folder>`), with its interfaces in an
+`Interfaces/` subfolder and namespace.
+
+| Folder | Holds |
+|---|---|
+| `Events/` | Defining and raising events: `ISystemEvent`, `[SystemEvent]`, `ISystemEventBus` (`OutboxSystemEventBus`), the event catalog |
+| `EventRules/` | Reading and validating rules: `EventRuleParser`, `IEventRuleValidationService` |
+| `Actions/` | Writing action handlers: `IRuleActionHandler`, `[RuleAction]`, `RuleActionContext`, `RuleActionResult`, `RuleActionSettings`, the action catalog |
+| `Dispatch/` | Outbox → queued actions: `IEventDispatchService`, its wake signal |
+| `Worker/` | Queued actions → handlers: `IRuleActionWorkerService`, its wake signal |
+| `Retention/` | Deleting finished records: `IEventBusRetentionService` |
+| `Jobs/` | The Quartz jobs: `EventDispatchJob`, `RuleActionWorkerJob`, `EventBusRetentionJob` |
+| *(root)* | `EventBusConfigKeys`, and `QuartzJobWake` (internal), which both wake signals share |
+
+A handler author usually needs only `Actions` and `Actions.Interfaces`; code raising events needs `Events.Interfaces`.
+
 ## Pipeline
 
 ```

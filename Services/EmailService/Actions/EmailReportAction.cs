@@ -1,5 +1,5 @@
-using OpenOrderSystem.Core.Services.EventBus;
-using OpenOrderSystem.Core.Services.EventBus.Interfaces;
+using OpenOrderSystem.Core.Services.EventBus.Actions;
+using OpenOrderSystem.Core.Services.EventBus.Actions.Interfaces;
 
 namespace OpenOrderSystem.Core.Services.EmailService.Actions;
 
