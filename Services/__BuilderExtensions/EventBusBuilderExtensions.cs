@@ -132,9 +132,10 @@ public static class EventBusBuilderExtensions
     /// <exception cref="InvalidOperationException">
     /// Thrown, listing every problem and the types and assemblies involved, if an assembly's types
     /// cannot be loaded, two events share a key, a key is blank or longer than
-    /// <see cref="OutboxEvent.EventKeyMaxLength"/> characters, or a class with the attribute does not
-    /// implement <see cref="ISystemEvent"/> or is an open generic type. Nothing is registered when this
-    /// is thrown.
+    /// <see cref="OutboxEvent.EventKeyMaxLength"/> characters, a class with the attribute does not
+    /// implement <see cref="ISystemEvent"/> or is an open generic type, or an event type cannot be read back
+    /// from its payload with <see cref="RuleActionSettings.EventOptions"/> (see <see cref="CheckEventType"/>).
+    /// Nothing is registered when this is thrown.
     /// </exception>
     private static void AddSystemEvents(IServiceCollection services)
     {
@@ -148,6 +149,8 @@ public static class EventBusBuilderExtensions
         {
             if (attribute.Key is { Length: > OutboxEvent.EventKeyMaxLength })
                 errors.Add($"{AttributedTypeScanner.Describe(type)} has [SystemEvent] with a key of {attribute.Key.Length} characters, but keys may be at most {OutboxEvent.EventKeyMaxLength} to fit {nameof(OutboxEvent)}.{nameof(OutboxEvent.EventKey)}.");
+
+            CheckEventType(type, attribute, errors);
         }
 
         AttributedTypeScanner.ThrowIfAny(errors, "System event registration failed:");
@@ -159,6 +162,34 @@ public static class EventBusBuilderExtensions
             f.Attribute.Description));
 
         services.AddSingleton<ISystemEventCatalog>(new SystemEventCatalog(descriptors));
+    }
+
+    /// <summary>
+    /// Checks that an event type can be read back from its payload, the way handlers read it with
+    /// <see cref="RuleActionSettings.TryReadEvent{TEvent}"/>.
+    /// </summary>
+    /// <remarks>
+    /// The same check as <see cref="CheckSettingsType"/>, with <see cref="RuleActionSettings.EventOptions"/>:
+    /// deserializes <c>{}</c> into the type. A <see cref="JsonException"/> only means required properties are
+    /// missing, which is fine. Any other exception means the type can never be read, for example
+    /// <see cref="NotSupportedException"/> for a record with two constructors and no <c>[JsonConstructor]</c>,
+    /// or <see cref="InvalidOperationException"/> for a constructor parameter that matches no property.
+    /// Without this, such an event would raise and dispatch fine and only fail in every handler that reads it.
+    /// </remarks>
+    private static void CheckEventType(Type type, SystemEventAttribute attribute, List<string> errors)
+    {
+        try
+        {
+            JsonSerializer.Deserialize("{}", type, RuleActionSettings.EventOptions);
+        }
+        catch (JsonException)
+        {
+            // Required properties are missing from {}; the type itself is readable.
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Event \"{attribute.Key}\" ({AttributedTypeScanner.Describe(type)}) cannot be read back from its payload: {ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     /// <summary>

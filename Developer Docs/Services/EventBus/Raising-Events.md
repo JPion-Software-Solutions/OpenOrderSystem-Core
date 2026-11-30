@@ -64,6 +64,9 @@ public sealed record OrderPlaced(Guid OrderId, int OrderNumber) : ISystemEvent;
 - **Keep the payload thin:** the Ids of what changed, plus the facts rules route on. Handlers load the rest.
 - **Adding fields is safe. Renaming or removing one breaks** the rules and handlers that use it.
 - The attribute isn't inherited, so a record derived from an event needs its own `[SystemEvent]`.
+- **It must be readable back from JSON**, because handlers deserialize it from the payload. A positional record
+  is always fine. Startup fails for a type that can't be read at all, such as a class with two constructors and
+  no `[JsonConstructor]`, rather than letting every handler that reads it fail later.
 - Nothing needs registering. `AddOosEventBusServices` finds every `[SystemEvent]` class in the loaded assemblies
   at startup, so load plugin assemblies before calling it.
 
