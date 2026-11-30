@@ -30,6 +30,7 @@ using OpenOrderSystem.Core.Services.EmailService.Interfaces;
 using OpenOrderSystem.Core.Services.Keyring;
 using OpenOrderSystem.Core.Services.Keyring.Interfaces;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Jobs;
+using OpenOrderSystem.Core.Services.EventBus.Diagnostics;
 using OpenOrderSystem.Core.Services.EventBus.Jobs;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
@@ -219,6 +220,16 @@ public class RunOosBootstrap : IBootMode
             Name = "Build Schedule",
             Callback = PostBootTaskRunnerJob.InitializeQuartzTaskSchedule
         });
+
+        // Development only: ping-pong check that the event bus works end to end (look for "PONG:" in the log).
+        if (IsDevelopment)
+        {
+            PostBootTaskRunnerJob.QueueTask(new PostBootTask
+            {
+                Name = BootPingTask.Name,
+                Callback = BootPingTask.RunAsync
+            });
+        }
         
         _bob.Services.AddQuartz(q =>
         {

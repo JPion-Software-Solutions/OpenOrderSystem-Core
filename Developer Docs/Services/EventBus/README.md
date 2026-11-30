@@ -21,6 +21,7 @@ Each folder is its own namespace (`OpenOrderSystem.Core.Services.EventBus.<Folde
 | `Dispatch/` | Outbox → queued actions: `IEventDispatchService`, its wake signal |
 | `Worker/` | Queued actions → handlers: `IRuleActionWorkerService`, its wake signal |
 | `Retention/` | Deleting finished records: `IEventBusRetentionService` |
+| `Diagnostics/` | The ping-pong test: `debug.ping`, `debug.pong`, `BootPingTask` |
 | `Jobs/` | The Quartz jobs: `EventDispatchJob`, `RuleActionWorkerJob`, `EventBusRetentionJob` |
 | *(root)* | `EventBusConfigKeys`, and `QuartzJobWake` (internal), which both wake signals share |
 
@@ -59,6 +60,7 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 |---|---|---|
 | `order.placed` | `Services/Ordering/Events/OrderPlaced.cs` | `OrderPlacementService`, in the transaction that saves the order |
 | `business-day.closed` | `Services/Ordering/Events/BusinessDayClosed.cs` | `EndBusinessDayJob`, at the configured end of day. See [Ordering jobs → End of day](../Ordering/Jobs/README.md#end-of-day) |
+| `debug.ping` | `Services/EventBus/Diagnostics/DebugPing.cs` | The "Event Bus Ping" post-boot task, in Development only. See [Ping-pong check](#ping-pong-check) |
 
 ## Rules and actions
 
@@ -97,3 +99,20 @@ time zone) and deletes finished records in batches of 500:
 - **Never deleted:** unprocessed events (including ones parked after too many tries) and `Pending` actions.
   They're work still to do, or problems someone needs to see.
 - An action can outlive its event, because its `Input` is a copy of the event.
+
+## Ping-pong check
+
+In Development, every boot runs the **Event Bus Ping** post-boot task (`Diagnostics/BootPingTask.cs`). It raises
+`debug.ping`, and a rule runs the `debug.pong` action, which logs:
+
+```
+PONG: pong (event debug.ping <id>, rule <id>, action <id>, attempt 1) {"bootedAt":"...","machineName":"..."}
+```
+
+Seeing that line means raising, waking, dispatch, the action queue and the worker all work.
+
+- **The rule is data.** The task creates it only when no `debug.ping` rule exists. Edit the message or disable the
+  rule like any other; a deleted one comes back on the next boot.
+- **`debug.pong` works with any event.** Point a rule at a real event (for example `order.placed`) with
+  `{ "action": "debug.pong", "settings": { "message": "..." } }` to watch that event go through the bus.
+- Outside Development nothing raises `debug.ping`, but the event and action stay registered.
