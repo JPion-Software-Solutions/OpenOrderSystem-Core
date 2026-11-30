@@ -1,9 +1,11 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
 using OpenOrderSystem.Core.Services.__BuilderExtensions;
+using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Services.EventBus.Interfaces;
 
 namespace OpenOrderSystem.Core.Services.EventBus;
@@ -13,9 +15,19 @@ namespace OpenOrderSystem.Core.Services.EventBus;
 /// caller's own context. Registered as a singleton by
 /// <see cref="EventBusBuilderExtensions.AddOosEventBusServices"/>.
 /// </summary>
-public sealed class OutboxSystemEventBus(ISystemEventCatalog catalog) : ISystemEventBus
+/// <remarks>
+/// Raising an event also arms a one-shot hook on the context's <see cref="DbContext.SavedChanges"/>: the next
+/// successful save wakes the dispatcher through <see cref="IEventDispatchSignalService"/>, so every event is
+/// dispatched as soon as it is committed. A failed save leaves the hook armed for the save that is retried.
+/// Inside an explicit transaction the wake comes at <c>SaveChanges</c>, before the commit; the dispatcher
+/// then finds nothing yet, and its fallback timer picks the event up.
+/// </remarks>
+public sealed class OutboxSystemEventBus(ISystemEventCatalog catalog, IEventDispatchSignalService signal)
+    : ISystemEventBus
 {
     private readonly ISystemEventCatalog _catalog = catalog;
+    private readonly IEventDispatchSignalService _signal = signal;
+    private readonly ConditionalWeakTable<OosDbContext, WakeOnSave> _hooks = new();
 
     /// <inheritdoc />
     public Guid Raise<TEvent>(OosDbContext db, TEvent evt) where TEvent : ISystemEvent
@@ -26,6 +38,7 @@ public sealed class OutboxSystemEventBus(ISystemEventCatalog catalog) : ISystemE
         var descriptor = Describe(evt);
         var row = CreateRow(Guid.CreateVersion7(), descriptor, evt);
         db.OutboxEvents.Add(row);
+        ArmWake(db);
         return row.Id;
     }
 
@@ -46,6 +59,7 @@ public sealed class OutboxSystemEventBus(ISystemEventCatalog catalog) : ISystemE
             return new RaiseOnceResult(id, Raised: false);
 
         db.OutboxEvents.Add(CreateRow(id, descriptor, evt));
+        ArmWake(db);
         return new RaiseOnceResult(id, Raised: true);
     }
 
@@ -78,6 +92,38 @@ public sealed class OutboxSystemEventBus(ISystemEventCatalog catalog) : ISystemE
             ? descriptor
             : throw new InvalidOperationException(
                 $"{type.FullName} is not a registered system event. Event types need [SystemEvent(\"key\")], must implement {nameof(ISystemEvent)}, and their assembly must be loaded before {nameof(EventBusBuilderExtensions.AddOosEventBusServices)} runs.");
+    }
+
+    /// <summary>
+    /// Arms the context's wake hook, subscribing it to <see cref="DbContext.SavedChanges"/> the first time.
+    /// </summary>
+    private void ArmWake(OosDbContext db)
+    {
+        var hook = _hooks.GetValue(db, context =>
+        {
+            var created = new WakeOnSave(_signal);
+            context.SavedChanges += created.OnSavedChanges;
+            return created;
+        });
+        hook.Armed = true;
+    }
+
+    /// <summary>
+    /// Wakes the dispatcher on the first successful save after an event was raised on a context.
+    /// </summary>
+    /// <remarks>
+    /// Holds no reference to its context, so the weak table lets both be collected together.
+    /// </remarks>
+    private sealed class WakeOnSave(IEventDispatchSignalService signal)
+    {
+        public bool Armed { get; set; }
+
+        public void OnSavedChanges(object? sender, SavedChangesEventArgs e)
+        {
+            if (!Armed) return;
+            Armed = false;
+            signal.RequestDispatch();
+        }
     }
 
     private static OutboxEvent CreateRow(Guid id, SystemEventDescriptor descriptor, ISystemEvent evt) => new()

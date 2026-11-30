@@ -99,7 +99,13 @@ public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICata
     /// Data-driven rules that decide which actions run when a system event is dispatched.
     /// </summary>
     public DbSet<EventRule> EventRules { get; set; }
-    
+
+    /// <summary>
+    /// Rule actions the dispatcher queued for events that matched rules, waiting for or already run by the
+    /// action worker.
+    /// </summary>
+    public DbSet<QueuedRuleAction> QueuedRuleActions { get; set; }
+
     
     // -----------------------------
     // Ordering (V2)
@@ -182,6 +188,17 @@ public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICata
         modelBuilder.Entity<EventRule>()
             .HasIndex(r => new { r.EventKey, r.Priority })
             .HasDatabaseName("IX_EventRule_EventKey_Priority");
+
+        // One row per action of a matched rule, per event: an event is never queued twice.
+        modelBuilder.Entity<QueuedRuleAction>()
+            .HasIndex(a => new { a.EventId, a.RuleId, a.ActionIndex })
+            .IsUnique()
+            .HasDatabaseName("UIX_QueuedRuleAction_EventId_RuleId_ActionIndex");
+
+        // The worker reads pending actions in QueuedAt, Sequence order.
+        modelBuilder.Entity<QueuedRuleAction>()
+            .HasIndex(a => new { a.Status, a.QueuedAt, a.Sequence })
+            .HasDatabaseName("IX_QueuedRuleAction_Status_QueuedAt_Sequence");
 
         // OrderHeader indexes
         modelBuilder.Entity<OrderHeader>()

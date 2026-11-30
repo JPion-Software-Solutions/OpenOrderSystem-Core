@@ -30,6 +30,7 @@ using OpenOrderSystem.Core.Services.EmailService.Interfaces;
 using OpenOrderSystem.Core.Services.Keyring;
 using OpenOrderSystem.Core.Services.Keyring.Interfaces;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Jobs;
+using OpenOrderSystem.Core.Services.EventBus.Jobs;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
@@ -231,6 +232,22 @@ public class RunOosBootstrap : IBootMode
                     .StartNow()
                     .WithSimpleSchedule(x => x
                         .WithInterval(TimeSpan.FromSeconds(30))
+                        .RepeatForever()
+                        .WithMisfireHandlingInstructionNextWithRemainingCount())
+                );
+
+            // Event dispatcher: woken by the event bus after each save that raised an event, with a timed
+            // fallback that picks up anything a wake missed.
+            q.AddJob<EventDispatchJob>(j =>
+                {
+                    j.WithIdentity(EventDispatchJob.Key);
+                })
+                .AddTrigger(t => t
+                    .ForJob(EventDispatchJob.Key)
+                    .WithIdentity($"{nameof(EventDispatchJob)}-trigger", PostBootTaskRunnerJob.Group)
+                    .StartNow()
+                    .WithSimpleSchedule(x => x
+                        .WithInterval(EventDispatchJob.FallbackInterval)
                         .RepeatForever()
                         .WithMisfireHandlingInstructionNextWithRemainingCount())
                 );

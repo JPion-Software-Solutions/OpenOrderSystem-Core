@@ -15,8 +15,15 @@ namespace OpenOrderSystem.Core.Services.__BuilderExtensions;
 /// <remarks>
 /// <para>
 /// Depends on the database group (<see cref="DatabaseBuilderExtensions.AddOosDatabaseServices"/>):
-/// <see cref="IEventRuleValidationService"/> reads devices through <see cref="Data.DataModels.V2.OosDbContext"/>.
-/// It does not depend on the device group and can be added before or after it.
+/// <see cref="IEventRuleValidationService"/> reads devices through <see cref="Data.DataModels.V2.OosDbContext"/>,
+/// and <see cref="IEventDispatchService"/> reads and writes through
+/// <c>IDbContextFactory&lt;OosDbContext&gt;</c>. It does not depend on the device group and can be added
+/// before or after it.
+/// </para>
+/// <para>
+/// Also needs Quartz itself: <see cref="IEventDispatchSignalService"/> fires the dispatcher job through
+/// <c>ISchedulerFactory</c>. The boot mode registers Quartz and adds <see cref="Services.EventBus.Jobs.EventDispatchJob"/>
+/// to it with its fallback trigger, as it does the post-boot task runner.
 /// </para>
 /// <para>
 /// The ordering group (<see cref="OrderingBuilderExtensions.AddOosOrderingServices"/>) depends on this
@@ -46,10 +53,15 @@ public static class EventBusBuilderExtensions
     /// same way (see <see cref="AddRuleActionHandlers"/>).
     /// </item>
     /// <item>The scoped <see cref="IEventRuleValidationService"/>.</item>
+    /// <item>
+    /// The scoped <see cref="IEventDispatchService"/>, which turns outbox events into queued rule actions.
+    /// </item>
+    /// <item>
+    /// The singleton <see cref="IEventDispatchSignalService"/>, which wakes the dispatcher job.
+    /// </item>
     /// </list>
     /// <para>
-    /// The rest of the group (the dispatcher, the action queue and its worker) joins it here as it is
-    /// built.
+    /// The rest of the group (the action worker) joins it here as it is built.
     /// </para>
     /// <para>
     /// Only assemblies already loaded into the app domain are scanned, so load plugin assemblies before
@@ -71,6 +83,9 @@ public static class EventBusBuilderExtensions
         bob.Services.TryAddSingleton<ISystemEventBus, OutboxSystemEventBus>();
         AddRuleActionHandlers(bob.Services);
         bob.Services.TryAddScoped<IEventRuleValidationService, DbEventRuleValidationService>();
+        bob.Services.TryAddScoped<IEventDispatchService, DbEventDispatchService>();
+        // Singleton: the instance holds the flag that combines wake requests.
+        bob.Services.TryAddSingleton<IEventDispatchSignalService, QuartzEventDispatchSignalService>();
 
         return bob;
     }

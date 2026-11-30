@@ -5,7 +5,7 @@ stored as data. Code that changes state raises an **event** describing what happ
 about it, and **action handlers** do the work.
 
 **Source:** `Services/EventBus/`  
-**Models:** `Data/DataModels/V2/EventBus/` (`OutboxEvent`, `EventRule`)  
+**Models:** `Data/DataModels/V2/EventBus/` (`OutboxEvent`, `EventRule`, `QueuedRuleAction`)  
 **Registration:** `AddOosEventBusServices` (`Services/__BuilderExtensions/EventBusBuilderExtensions.cs`)
 
 ## Pipeline
@@ -17,7 +17,8 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 1. **Raise:** code adds the event to the outbox in the same `OosDbContext` as its change and saves both together.
    See [Raising events](Raising-Events.md).
 2. **Dispatch:** the dispatcher reads unprocessed outbox rows in `OccurredAt` order, matches each against the
-   enabled `EventRule`s for its key in `Priority` order, and queues the matching rules' actions.
+   enabled `EventRule`s for its key in `Priority` order, and queues the matching rules' actions as
+   `QueuedRuleAction` rows. The save that raised an event wakes it. See [Dispatching](Dispatching.md).
 3. **Run:** a worker runs each queued action through its `IRuleActionHandler`.
 
 ## Implementation status
@@ -28,8 +29,9 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 | `ISystemEventBus` (`OutboxSystemEventBus`) | **Built** | `Raise` and `RaiseOnceAsync`. See [Raising events](Raising-Events.md) |
 | `EventRule` model, parser and `IEventRuleValidationService` | **Built** | Save-time validation of a rule's fields, trigger, actions and target devices |
 | Rule action handlers and `IRuleActionCatalog` | **Built** | Found by scanning for `[RuleAction]`, registered as keyed scoped services |
-| Dispatcher | **Not built** | Raised events sit in the outbox unprocessed until it exists |
-| Action queue and worker | **Not built** | |
+| Dispatcher (`IEventDispatchService`, `EventDispatchJob`) | **Built** | Woken after every save that raised an event, with a 15 second fallback. See [Dispatching](Dispatching.md) |
+| Action queue (`QueuedRuleAction`) | **Built** | Written by the dispatcher |
+| Action worker | **Not built** | Queued actions sit `Pending` until it exists |
 
 ## Events today
 
@@ -52,6 +54,7 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 
 ## Known issues
 
-- **Nothing processes the outbox yet.** Events are written but no rule runs until the dispatcher is built.
+- **Nothing runs queued actions yet.** The dispatcher queues them, but no handler runs until the action worker
+  is built.
 - **`RaiseOnceAsync` dedupe isn't race-proof across app instances.** OOS runs one instance per store, so this is
   accepted. With several instances, the primary key still blocks a duplicate row, at the cost of a failed save.

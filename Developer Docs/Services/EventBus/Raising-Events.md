@@ -11,6 +11,8 @@
   state change and call `SaveChangesAsync` yourself, so the change and its event commit together or not at all.
 - **No save means no event.** If you never save, or the save fails, the event is discarded with your change.
 - **An event with no state change still needs a save.** Raise it on a context and save that context.
+- **Saving wakes the dispatcher.** The first successful save after a raise wakes it, so the event is handled at
+  once. A save that fails doesn't wake it. See [Dispatching](Dispatching.md).
 - An unregistered event type throws `InvalidOperationException`. That's a programming error, not bad input.
 
 ## `Raise` or `RaiseOnceAsync`
