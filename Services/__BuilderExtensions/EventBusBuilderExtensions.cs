@@ -65,6 +65,11 @@ public static class EventBusBuilderExtensions
     /// The scoped <see cref="IRuleActionWorkerService"/>, which runs queued actions through their handlers,
     /// and the singleton <see cref="IRuleActionWorkerSignalService"/>, which wakes the worker job.
     /// </item>
+    /// <item>
+    /// The scoped <see cref="IEventBusRetentionService"/>, which deletes finished records. Its job,
+    /// <see cref="Services.EventBus.Jobs.EventBusRetentionJob"/>, is an <c>IOosJob</c> found by the schedule
+    /// rebuild, so it needs no registration; it reads the configuration store and the site's time zone.
+    /// </item>
     /// </list>
     /// <para>
     /// Only assemblies already loaded into the app domain are scanned, so load plugin assemblies before
@@ -92,6 +97,7 @@ public static class EventBusBuilderExtensions
         bob.Services.TryAddScoped<IRuleActionWorkerService, DbRuleActionWorkerService>();
         // Singleton for the same reason as the dispatch signal.
         bob.Services.TryAddSingleton<IRuleActionWorkerSignalService, QuartzRuleActionWorkerSignalService>();
+        bob.Services.TryAddScoped<IEventBusRetentionService, DbEventBusRetentionService>();
 
         return bob;
     }

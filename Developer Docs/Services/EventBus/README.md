@@ -33,6 +33,7 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 | Dispatcher (`IEventDispatchService`, `EventDispatchJob`) | **Built** | Woken after every save that raised an event, with a 15 second fallback. See [Dispatching](Dispatching.md) |
 | Action queue (`QueuedRuleAction`) | **Built** | Written by the dispatcher |
 | Action worker (`IRuleActionWorkerService`, `RuleActionWorkerJob`) | **Built** | Up to 4 at once, 5 tries 30 s apart, 30 s timeout per run. See [Running actions](Running-Actions.md) |
+| Retention (`IEventBusRetentionService`, `EventBusRetentionJob`) | **Built** | Daily at end of day. See [Retention](#retention) |
 
 ## Events today
 
@@ -58,7 +59,23 @@ state change + event ──(same transaction)──▶ outbox ──▶ dispatch
 - **The handlers are still stubs.** `print.ticket`, the terminal actions and the email actions check their
   settings and return success without printing, notifying or sending. They need the real device job queue and
   the email rendering to land first.
-- **Nothing cleans up.** Processed outbox events and finished actions stay in their tables; retention isn't
-  built.
+
 - **`RaiseOnceAsync` dedupe isn't race-proof across app instances.** OOS runs one instance per store, so this is
   accepted. With several instances, the primary key still blocks a duplicate row, at the cost of a failed save.
+
+## Retention
+
+`EventBusRetentionJob` (an `IOosJob`) runs daily at the site's end of day (`site:ordering.endOfDay`, in the site's
+time zone) and deletes finished records in batches of 500:
+
+| Record | Kept for | Config key |
+|---|---|---|
+| Processed outbox events, succeeded actions | 30 days after they finished | `oos:eventbus.retentionDays` |
+| Dead-lettered (`Failed`) actions | 90 days after they failed | `oos:eventbus.deadLetterRetentionDays` |
+
+- **Zero or less keeps that kind of record forever.**
+- The periods are read on every run, so a change applies at the next end of day. A change to the end of day itself
+  applies at the next schedule rebuild.
+- **Never deleted:** unprocessed events (including ones parked after too many tries) and `Pending` actions.
+  They're work still to do, or problems someone needs to see.
+- An action can outlive its event, because its `Input` is a copy of the event.
