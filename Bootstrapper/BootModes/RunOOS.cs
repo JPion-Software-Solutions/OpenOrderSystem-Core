@@ -129,21 +129,6 @@ public class RunOosBootstrap : IBootMode
         var legacyComponents = Configuration!.GetConfig<string[]>("LEGACY_COMPONENTS");
         if (legacyComponents != null && legacyComponents.Contains("API/ALL"))
             _app.MapLegacyApiRoutes();
-        
-        
-        
-        // _app.MapAreaControllerRoute(
-        //     name: "identity",
-        //     areaName: "Identity",
-        //     pattern: "Identity/{controller}/{action=Index}/{id?}");
-        // _app.MapAreaControllerRoute(
-        //     name: "staff",
-        //     areaName: "Staff",
-        //     pattern: "Staff/{controller}/{action=Index}/{id?}");
-        //
-        // _app.MapControllerRoute(
-        //     name: "default",
-        //     pattern: "{controller=Home}/{action=Index}/{id?}");
 
         PingUtility.RegisterData("Boot_Mode", _ => PingUtility.Value("Default"));
         
@@ -206,14 +191,21 @@ public class RunOosBootstrap : IBootMode
 
         _bob.Services.AddHttpClient();
         _bob.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+            {
+                options.SignIn.RequireConfirmedAccount = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequiredLength = 8;
+            })
+            .AddEntityFrameworkStores<OosDbContext>()
+            .AddDefaultTokenProviders();
+
+        _bob.Services.ConfigureApplicationCookie(options =>
         {
-            options.SignIn.RequireConfirmedAccount = false;
-            options.Password.RequireUppercase = false;
-            options.Password.RequireLowercase = false;
-            options.Password.RequiredLength = 8;
-        })
-        .AddEntityFrameworkStores<OosDbContext>()
-        .AddDefaultTokenProviders();
+            options.LoginPath = "/auth/login";
+            options.LogoutPath = "/auth/logout";
+            options.AccessDeniedPath = "/auth/accessdenied";
+        });
 
         PostBootTaskRunnerJob.QueueTask(new PostBootTask
         {
