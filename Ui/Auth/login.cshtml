@@ -3,6 +3,8 @@
 
 @{
     Layout = "_HtmlBaseLayout";
+    var storeName = await _config.GetConfigurationAsync("site:store_name");
+    ViewData["Title"] = string.IsNullOrWhiteSpace(storeName) ? "OOS Login" : $"{storeName} OOS Login";
 }
 
 @section AppendHead
@@ -13,17 +15,17 @@
 <div class="auth-card">
     <div class="auth-head">
         <h1>OOS Login</h1>
-        <h2>@(await _config.GetConfigurationAsync("site:store_name"))</h2>
+        <h2>@storeName</h2>
     </div>
     <form method="post">
         <div asp-validation-summary="All"></div>
         <div class="form-group">
             <label class="form-label" asp-for="UserName"></label>
-            <input class="form-control" asp-for="UserName"/>
+            <input class="form-control" asp-for="UserName" autocomplete="username" autofocus />
         </div>
         <div class="form-group">
             <label class="form-label" asp-for="Password"></label>
-            <input class="form-control" asp-for="Password"/>
+            <input class="form-control" asp-for="Password" autocomplete="current-password" />
         </div>
         <div class="form-group">
             <label class="form-label" asp-for="RememberMe"></label>
