@@ -1,0 +1,47 @@
+@inject OpenOrderSystem.Core.Services.Config.Interfaces.IConfigurationStore _config
+
+@*
+    Floating card layout for the auth pages. The page sets ViewData["Title"] to its heading (e.g. "OOS Login");
+    the layout shows it on the card and prefixes the store name for the window title. The page body goes inside
+    the card, under the heading.
+*@
+
+@{
+    Layout = "_HtmlBaseLayout";
+    var storeName = await _config.GetConfigurationAsync("site:store_name");
+    var logoUrl = await _config.GetConfigurationAsync("site:logo_url");
+    var logoAlt = string.IsNullOrWhiteSpace(storeName) ? "Store Logo" : $"{storeName} Logo";
+    var heading = ViewData["Title"] as string ?? "OOS";
+    ViewData["Title"] = string.IsNullOrWhiteSpace(storeName) ? heading : $"{storeName} {heading}";
+}
+
+@section AppendHead
+{
+    <link href="~/css/auth.css" rel="stylesheet" asp-append-version="true" />
+    @await RenderSectionAsync("AppendHead", required: false)
+}
+
+@section Scripts
+{
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+<div class="auth-card">
+    @if (!string.IsNullOrWhiteSpace(logoUrl))
+    {
+        <div class="logo-container">
+            <img class="img-fluid logo" src="@logoUrl" alt="@logoAlt" title="@logoAlt" />
+        </div>
+    }
+
+    <div class="auth-head">
+        <h1>@heading</h1>
+        <h2>@storeName</h2>
+    </div>
+
+    @RenderBody()
+</div>
+
+<footer class="auth-footer">
+    &copy; 2025&ndash;@DateTime.Now.Year JPion Software Solutions, LLC &middot; Open Order System is licensed under the GNU GPL v3
+</footer>
