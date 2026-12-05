@@ -11,6 +11,10 @@ body {
 }
 
 .auth-card {
+    --auth-accent: oklch(from steelblue .72 .11 h);
+    --auth-field-bg: oklch(from steelblue .12 c h / .45);
+    --auth-field-border: oklch(from steelblue .6 c h / .35);
+
     color: whitesmoke;
     width: min(95vw, 700px);
     min-height: 400px;
@@ -65,11 +69,8 @@ body {
     height: 100%;
 }
 
-.auth-card form {
-    --auth-accent: oklch(from steelblue .72 .11 h);
-    --auth-field-bg: oklch(from steelblue .12 c h / .45);
-    --auth-field-border: oklch(from steelblue .6 c h / .35);
-
+/* The page body under the heading: a form, or .auth-body for pages without one */
+.auth-card :is(form, .auth-body) {
     display: flex;
     flex-direction: column;
     gap: 1.1rem;
@@ -215,6 +216,45 @@ body {
         &:focus-visible {
             outline: 2px solid whitesmoke;
             outline-offset: 3px;
+        }
+    }
+
+    /* A lesser action next to the main button, e.g. "Sign out" */
+    button[type="submit"].auth-secondary {
+        margin-top: 0;
+        color: whitesmoke;
+        background: transparent;
+        border: 1px solid var(--auth-field-border);
+        box-shadow: none;
+
+        &:hover {
+            filter: none;
+            border-color: var(--auth-accent);
+            background-color: oklch(from var(--auth-accent) l c h / .1);
+        }
+    }
+
+    .auth-note {
+        margin: 0;
+        text-align: center;
+        color: oklch(from whitesmoke l c h / .8);
+    }
+
+    .auth-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .4rem 1.5rem;
+        margin: 0;
+        font-size: .9rem;
+
+        a {
+            color: var(--auth-accent);
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
         }
     }
 }

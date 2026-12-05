@@ -91,11 +91,13 @@ public class AuthController : Controller
 
     public class LoginWith2faModel
     {
+        [Display(Name = "Authenticator code")]
         public string Code { get; set; } = string.Empty;
         public string? ReturnUrl { get; set; }
         public bool RememberMe { get; set; } = false;
 
         /// <summary>Skip the second factor on this browser next time (Identity's two-factor remember cookie).</summary>
+        [Display(Name = "Remember this device")]
         public bool RememberMachine { get; set; } = false;
     }
 
@@ -143,6 +145,7 @@ public class AuthController : Controller
 
     public class LoginWithRecoveryCodeModel
     {
+        [Display(Name = "Recovery code")]
         public string RecoveryCode { get; set; } = string.Empty;
         public string? ReturnUrl { get; set; }
     }
@@ -192,10 +195,16 @@ public class AuthController : Controller
     private static string NormalizeCode(string code) =>
         code.Replace(" ", string.Empty).Replace("-", string.Empty);
 
-    [HttpGet]
-    public IActionResult AccessDenied()
+    public class AccessDeniedModel
     {
-        return View();
+        /// <summary>The local page the user was refused, so they can sign in as someone else and go back to it.</summary>
+        public string? ReturnUrl { get; set; }
+    }
+
+    [HttpGet]
+    public IActionResult AccessDenied(string? returnUrl)
+    {
+        return View(new AccessDeniedModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
     
     [HttpPost]

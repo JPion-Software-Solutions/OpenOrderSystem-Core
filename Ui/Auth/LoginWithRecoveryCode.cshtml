@@ -1,0 +1,23 @@
+@model OpenOrderSystem.Core.Ui.Auth.AuthController.LoginWithRecoveryCodeModel
+
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Recovery Code";
+}
+
+<form method="post">
+    <p class="auth-note">Enter one of the recovery codes you saved when you set up two-factor login. Each code works once.</p>
+    <div asp-validation-summary="All"></div>
+    <div class="form-group">
+        <label class="form-label" asp-for="RecoveryCode"></label>
+        <input class="form-control" asp-for="RecoveryCode" autocomplete="off" spellcheck="false" autofocus/>
+    </div>
+
+    <input type="hidden" asp-for="ReturnUrl"/>
+
+    <button type="submit">Verify</button>
+
+    <p class="auth-links">
+        <a asp-action="LoginWith2fa" asp-route-returnUrl="@Model.ReturnUrl">Use your authenticator app instead</a>
+    </p>
+</form>

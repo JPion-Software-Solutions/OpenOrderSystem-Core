@@ -1,0 +1,28 @@
+@model OpenOrderSystem.Core.Ui.Auth.AuthController.LoginWith2faModel
+
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Two-Factor Login";
+}
+
+<form method="post">
+    <p class="auth-note">Enter the code from your authenticator app.</p>
+    <div asp-validation-summary="All"></div>
+    <div class="form-group">
+        <label class="form-label" asp-for="Code"></label>
+        <input class="form-control" asp-for="Code" autocomplete="one-time-code" inputmode="numeric" autofocus/>
+    </div>
+    <div class="form-group">
+        <label class="form-label" asp-for="RememberMachine"></label>
+        <input class="form-control" asp-for="RememberMachine"/>
+    </div>
+
+    <input type="hidden" asp-for="ReturnUrl"/>
+    <input type="hidden" asp-for="RememberMe"/>
+
+    <button type="submit">Verify</button>
+
+    <p class="auth-links">
+        <a asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl">Can't use your app? Use a recovery code</a>
+    </p>
+</form>
