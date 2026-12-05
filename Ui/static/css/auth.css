@@ -36,7 +36,7 @@ body {
 }
 
 .auth-head {
-    margin-top: 2.5rem;
+    margin-top: 3rem;
     margin-bottom: 1.5rem;
 
     * {
@@ -49,6 +49,20 @@ body {
         font-weight: bolder;
     }
     
+}
+
+.logo-container {
+    height: 4rem;
+    position: absolute;
+    top: -2rem;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logo {
+    height: 100%;
 }
 
 .auth-card form {

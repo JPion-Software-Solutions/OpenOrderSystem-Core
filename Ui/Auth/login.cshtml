@@ -4,6 +4,8 @@
 @{
     Layout = "_HtmlBaseLayout";
     var storeName = await _config.GetConfigurationAsync("site:store_name");
+    var logoUrl = await _config.GetConfigurationAsync("site:logo_url");
+    var logoAlt = string.IsNullOrWhiteSpace(storeName) ? "Store Logo" : $"{storeName} Logo";
     ViewData["Title"] = string.IsNullOrWhiteSpace(storeName) ? "OOS Login" : $"{storeName} OOS Login";
 }
 
@@ -13,6 +15,13 @@
 }
 
 <div class="auth-card">
+    @if (!string.IsNullOrWhiteSpace(logoUrl))
+    {
+        <div class="logo-container">
+            <img class="img-fluid logo" src="@logoUrl" alt="@logoAlt" title="@logoAlt" />
+        </div>
+    }
+
     <div class="auth-head">
         <h1>OOS Login</h1>
         <h2>@storeName</h2>
@@ -21,19 +30,19 @@
         <div asp-validation-summary="All"></div>
         <div class="form-group">
             <label class="form-label" asp-for="UserName"></label>
-            <input class="form-control" asp-for="UserName" autocomplete="username" autofocus />
+            <input class="form-control" asp-for="UserName" autocomplete="username" autofocus/>
         </div>
         <div class="form-group">
             <label class="form-label" asp-for="Password"></label>
-            <input class="form-control" asp-for="Password" autocomplete="current-password" />
+            <input class="form-control" asp-for="Password" autocomplete="current-password"/>
         </div>
         <div class="form-group">
             <label class="form-label" asp-for="RememberMe"></label>
             <input class="form-control" asp-for="RememberMe"/>
         </div>
-        
-        <input asp-for="ReturnUrl" hidden />
-        
+
+        <input asp-for="ReturnUrl" hidden/>
+
         <button type="submit">Login</button>
     </form>
 </div>
