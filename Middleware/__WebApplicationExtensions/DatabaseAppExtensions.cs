@@ -37,7 +37,7 @@ public static class DatabaseAppExtensions
         }
 
         // Roles live in the Identity tables, so they can only be seeded once migrations have run.
-        app.EnsureCoreUserRolesCreated().Wait();
+        app.EnsureCoreUserRolesCreated(config).Wait();
 
         if (app.Environment.IsDevelopment())
             app.UseMigrationsEndPoint();

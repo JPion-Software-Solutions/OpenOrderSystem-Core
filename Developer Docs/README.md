@@ -15,6 +15,7 @@ that area and links to its topic files.
 | Ordering (carts, order placement, queue, stages, queries, reports) | [Services/Ordering](Services/Ordering/README.md) |
 | Event bus (system events, raising them, rules and actions) | [Services/EventBus](Services/EventBus/README.md) |
 | Email (sending, SMTP security, templates, email settings and the keyring) | [Services/EmailService](Services/EmailService/README.md) |
+| Permissions (declaring, checking, grants, roles, default roles) | [Services/Permissions](Services/Permissions/README.md) |
 | Icons (icon keys, icon packs, the Default Pack) | [Services/UI/Theme/Icons](Services/UI/Theme/Icons/README.md) |
 | Navigation (nav menu model, targets, policies) | [Services/UI/Nav](Services/UI/Nav/README.md) |
 
@@ -23,7 +24,7 @@ that area and links to its topic files.
 | Folder | Namespace | Contains |
 |---|---|---|
 | `Services/Legacy/` | `Services.Legacy` | Services from the original system (`ApplicationDbContext`, `SiteConfig`). Kept running until their V2 replacements are finished; don't build new features on them. |
-| `Services/<Domain>/` | `Services.<Domain>` | V2 services grouped by domain: `Catalog`, `Config`, `Devices`, `EmailService`, `Keyring`, `Ordering`, `Sms`, `UI` |
+| `Services/<Domain>/` | `Services.<Domain>` | V2 services grouped by domain: `Catalog`, `Config`, `Devices`, `EmailService`, `Keyring`, `Ordering`, `Permissions`, `Sms`, `UI` |
 
 Within a domain, interfaces live in an `Interfaces/` subfolder and namespace. `Services/Sms/` predates V2 but is
 carried forward and will be improved, so it's a domain rather than legacy.

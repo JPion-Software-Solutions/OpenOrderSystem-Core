@@ -4,6 +4,7 @@ using Microsoft.Identity.Client;
 using OpenOrderSystem.Core.Bootstrapper;
 using OpenOrderSystem.Core.Data;
 using OpenOrderSystem.Core.DevelopmentTools;
+using OpenOrderSystem.Core.Services.Permissions;
 using Quartz.Xml.JobSchedulingData20;
 
 namespace OpenOrderSystem.Core.Extensions.Development;
@@ -77,8 +78,8 @@ public static class PrefabDevelopmentEnvironmentExtensions
                 ? new AccountCredentials(devEnv.StandardUserCredentials.Split('/')[0], devEnv.StandardUserCredentials.Split('/')[1])
                 : new AccountCredentials("user", "password"); //fallback;
 
-            await CreateDevUser(userManger, adminCred, ["admin","default_admin","manager","terminal_user"]);
-            await CreateDevUser(userManger, userCred, ["terminal_user"]);
+            await CreateDevUser(userManger, adminCred, [OosRoles.SystemAdmin, OosRoles.Admin, OosRoles.Manager]);
+            await CreateDevUser(userManger, userCred, [OosRoles.Staff]);
 
             logger.LogInformation("User accounts created successfully!");
         }
