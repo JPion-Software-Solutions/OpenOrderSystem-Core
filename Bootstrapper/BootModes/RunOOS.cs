@@ -36,6 +36,7 @@ using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface;
+using OpenOrderSystem.Core.Services.UI.Terminal;
 using OpenOrderSystem.Core.Ui;
 using OpenOrderSystem.Core.Utilities;
 using Quartz;
@@ -179,6 +180,8 @@ public class RunOosBootstrap : IBootMode
         _bob.Services.AddSingleton<PrintSpoolerService>();
         _bob.Services.AddSingleton<IIconProvider, DefaultIconPack>();
         _bob.Services.AddSingleton<IAdminNavService, AdminNavService>();
+        _bob.Services.AddScoped<TerminalConfigValidator>();
+        _bob.Services.AddScoped<GuestTerminalConfigStore>();
         _bob.Services.AddSingleton<IDeviceJobQueue, NoOpDeviceJobQueue>();
         
         _bob.AddOosDatabaseServices(Configuration);

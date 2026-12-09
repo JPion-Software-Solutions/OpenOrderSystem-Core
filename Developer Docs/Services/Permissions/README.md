@@ -32,6 +32,7 @@ by `EnsureCoreUserRolesCreated` (`Extensions/AspNet/WebApplicationExtensions.cs`
 | Key | Class | Default roles | Allows |
 |---|---|---|---|
 | `devices.enroll` | `DevicePermissions.Enroll` | admin | Approve a browser or machine as a device, creating devices while doing so |
+| `terminal.view` | `TerminalPermissions.ViewOrderTerminal` (`Ui/Staff/Permissions/`) | admin, manager, staff | Load the staff order terminal, including its setup |
 | `permissions.manage` | `AccessControlPermissions.Manage` | admin | Manage roles, membership and grants. Holders can give themselves any permission, but can't touch `system_admin` membership |
 
 ## Rules for UI code

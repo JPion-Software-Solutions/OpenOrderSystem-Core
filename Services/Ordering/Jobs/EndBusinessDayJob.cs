@@ -5,6 +5,7 @@ using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Events;
 using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 using OpenOrderSystem.Core.Services.QuartzScheduler.Interfaces;
+using OpenOrderSystem.Core.Services.UI.Terminal;
 using Quartz;
 
 namespace OpenOrderSystem.Core.Services.Ordering.Jobs;
@@ -23,7 +24,7 @@ namespace OpenOrderSystem.Core.Services.Ordering.Jobs;
 /// up to the event's rules.
 /// </para>
 /// <para>
-/// It also prunes old schedule overrides. See <see cref="Execute"/>.
+/// It also prunes old schedule overrides and unused guest terminal configs. See <see cref="Execute"/>.
 /// </para>
 /// </remarks>
 [DisallowConcurrentExecution]
@@ -33,6 +34,7 @@ public class EndBusinessDayJob : IOosJob
     private readonly OosDbContext _db;
     private readonly IConfigurationStore _config;
     private readonly ITimeNormalizationService _time;
+    private readonly GuestTerminalConfigStore _guestTerminals;
     private readonly ILogger<EndBusinessDayJob> _logger;
 
     /// <summary>
@@ -42,18 +44,21 @@ public class EndBusinessDayJob : IOosJob
     /// <param name="db">This run's database context, which the event is saved through.</param>
     /// <param name="config">The config store, for the end of day and the schedules.</param>
     /// <param name="time">The site's local time zone.</param>
+    /// <param name="guestTerminals">Guest terminal configs, pruned after closing.</param>
     /// <param name="logger">The logger.</param>
     public EndBusinessDayJob(
         ISystemEventBus events,
         OosDbContext db,
         IConfigurationStore config,
         ITimeNormalizationService time,
+        GuestTerminalConfigStore guestTerminals,
         ILogger<EndBusinessDayJob> logger)
     {
         _events = events;
         _db = db;
         _config = config;
         _time = time;
+        _guestTerminals = guestTerminals;
         _logger = logger;
     }
 
@@ -73,7 +78,10 @@ public class EndBusinessDayJob : IOosJob
     /// and removing nothing writes nothing.
     /// </para>
     /// <para>
-    /// Closing and pruning each log their own failure instead of throwing, so one failing doesn't skip the other.
+    /// Last, it deletes guest terminal configs not used for <see cref="GuestTerminalConfigStore.RetentionDays"/> days.
+    /// </para>
+    /// <para>
+    /// Closing and each pruning step log their own failure instead of throwing, so one failing doesn't skip the others.
     /// Quartz doesn't retry the run, so a failed close is missed until the job next fires, which closes only its
     /// own day. A failed prune is caught up by the next run.
     /// </para>
@@ -120,6 +128,15 @@ public class EndBusinessDayJob : IOosJob
         catch (Exception ex)
         {
             _logger.LogError(ex, "Pruning schedule overrides after closing {BusinessDate} failed.", dedupeKey);
+        }
+
+        try
+        {
+            await _guestTerminals.PruneAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Pruning guest terminal configs after closing {BusinessDate} failed.", dedupeKey);
         }
     }
 
