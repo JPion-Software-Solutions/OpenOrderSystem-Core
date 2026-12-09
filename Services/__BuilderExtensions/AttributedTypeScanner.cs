@@ -49,37 +49,22 @@ internal static class AttributedTypeScanner
         var attributeName = AttributeName<TAttribute>();
         var found = new List<(Type Type, TAttribute Attribute)>();
 
-        foreach (var assembly in CandidateAssemblies(requiredInterface.Assembly))
+        foreach (var type in CandidateTypes(requiredInterface.Assembly, errors))
         {
-            Type[] types;
-            try
-            {
-                types = assembly.GetTypes();
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                var reasons = ex.LoaderExceptions.OfType<Exception>().Select(e => e.Message).Distinct();
-                errors.Add($"Could not load the types in assembly {assembly.GetName().Name}: {string.Join("; ", reasons)}");
-                continue;
-            }
+            if (!type.IsClass || type.IsAbstract) continue;
+            if (type.GetCustomAttribute<TAttribute>(inherit: false) is not { } attribute) continue;
 
-            foreach (var type in types)
-            {
-                if (!type.IsClass || type.IsAbstract) continue;
-                if (type.GetCustomAttribute<TAttribute>(inherit: false) is not { } attribute) continue;
+            var name = Describe(type);
+            var key = getKey(attribute);
 
-                var name = Describe(type);
-                var key = getKey(attribute);
+            if (!requiredInterface.IsAssignableFrom(type))
+                errors.Add($"{name} has [{attributeName}(\"{key}\")] but does not implement {requiredInterface.Name}.");
+            if (type.IsGenericTypeDefinition)
+                errors.Add($"{name} has [{attributeName}] but is an open generic type, which cannot be used.");
+            if (string.IsNullOrWhiteSpace(key))
+                errors.Add($"{name} has [{attributeName}] with a null, empty or whitespace key.");
 
-                if (!requiredInterface.IsAssignableFrom(type))
-                    errors.Add($"{name} has [{attributeName}(\"{key}\")] but does not implement {requiredInterface.Name}.");
-                if (type.IsGenericTypeDefinition)
-                    errors.Add($"{name} has [{attributeName}] but is an open generic type, which cannot be used.");
-                if (string.IsNullOrWhiteSpace(key))
-                    errors.Add($"{name} has [{attributeName}] with a null, empty or whitespace key.");
-
-                found.Add((type, attribute));
-            }
+            found.Add((type, attribute));
         }
 
         foreach (var group in found
@@ -111,6 +96,32 @@ internal static class AttributedTypeScanner
 
     /// <summary>A type's full name and its assembly, for error messages.</summary>
     internal static string Describe(Type type) => $"{type.FullName} ({type.Assembly.GetName().Name})";
+
+    /// <summary>
+    /// Every type in <see cref="CandidateAssemblies"/>, in assembly then type order. An assembly whose
+    /// types cannot be loaded adds an error to <paramref name="errors"/> and is skipped.
+    /// </summary>
+    /// <param name="core">The assembly declaring the type being looked for.</param>
+    /// <param name="errors">The list problems are added to.</param>
+    internal static IEnumerable<Type> CandidateTypes(Assembly core, List<string> errors)
+    {
+        foreach (var assembly in CandidateAssemblies(core))
+        {
+            Type[] types;
+            try
+            {
+                types = assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                var reasons = ex.LoaderExceptions.OfType<Exception>().Select(e => e.Message).Distinct();
+                errors.Add($"Could not load the types in assembly {assembly.GetName().Name}: {string.Join("; ", reasons)}");
+                continue;
+            }
+
+            foreach (var type in types) yield return type;
+        }
+    }
 
     /// <summary>
     /// The loaded assemblies that can declare implementations of a type in <paramref name="core"/>: that

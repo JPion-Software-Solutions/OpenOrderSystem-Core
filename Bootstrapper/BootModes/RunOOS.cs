@@ -203,6 +203,7 @@ public class RunOosBootstrap : IBootMode
         _bob.AddOosEventBusServices();
         _bob.AddOosOrderingServices();
         _bob.AddOosSchedulingServices();
+        _bob.AddOosPermissions(Configuration);
 
         _bob.Services.AddHttpClient();
         _bob.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
