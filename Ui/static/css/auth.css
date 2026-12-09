@@ -52,6 +52,9 @@ body {
         font-size: 3.8rem;
         font-weight: bolder;
     }
+    h2 {
+        color: oklch(from whitesmoke .73 c h);
+    }
     
 }
 

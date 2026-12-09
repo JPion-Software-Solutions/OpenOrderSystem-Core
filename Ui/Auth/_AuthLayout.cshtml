@@ -30,13 +30,13 @@
     @if (!string.IsNullOrWhiteSpace(logoUrl))
     {
         <div class="logo-container">
-            <img class="img-fluid logo" src="@logoUrl" alt="@logoAlt" title="@logoAlt" />
+            <img class="img-fluid logo" src="@logoUrl" alt="@logoAlt" title="@logoAlt" onerror="this.hidden=true" />
         </div>
     }
 
     <div class="auth-head">
-        <h1>@heading</h1>
-        <h2>@storeName</h2>
+        <h1>@storeName</h1>
+        <h2>@heading</h2>
     </div>
 
     @RenderBody()
