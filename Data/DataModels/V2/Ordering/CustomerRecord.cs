@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text;
 using System.Text.Json;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
@@ -72,6 +73,53 @@ public class CustomerRecord
     /// </remarks>
     [NotMapped]
     public IReadOnlyDictionary<string, JsonElement> Metadata => EnsureMetadataLoaded();
+    
+    /// <summary>
+    /// The customer's name shortened to first name and last initial (<c>John S.</c>), as a public pickup board
+    /// can show it. A single name is shown on its own (<c>Cher</c>); a blank name gives an empty string.
+    /// </summary>
+    /// <remarks>
+    /// The name is split on any whitespace. A trailing suffix (Jr, Sr, II, III, IV) is skipped, so
+    /// <c>John Smith Jr.</c> is <c>John S.</c>. The first name gets a capital first letter, and is lower-cased
+    /// after that only if it was typed in capitals, so <c>JOHN</c> becomes <c>John</c> but <c>DeShawn</c> is kept.
+    /// </remarks>
+    [NotMapped]
+    public string ShortName
+    {
+        get
+        {
+            var parts = (Name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            while (parts.Count > 2 && NameSuffixes.Contains(parts[^1].TrimEnd('.', ',')))
+                parts.RemoveAt(parts.Count - 1);
+
+            if (parts.Count == 0)
+                return string.Empty;
+
+            var first = CapitalizeName(parts[0]);
+            if (parts.Count == 1)
+                return first;
+
+            // A rune, not a char, so an initial outside the basic range isn't cut in half.
+            var initial = Rune.GetRuneAt(parts[^1], 0);
+            return $"{first} {Rune.ToUpperInvariant(initial)}.";
+        }
+    }
+
+    /// <summary>Name suffixes <see cref="ShortName"/> skips, compared without their trailing <c>.</c> or <c>,</c>.</summary>
+    private static readonly HashSet<string> NameSuffixes = new(StringComparer.OrdinalIgnoreCase) { "jr", "sr", "ii", "iii", "iv" };
+
+    /// <summary>Upper-cases the first letter; lower-cases the rest only if every letter in it is a capital.</summary>
+    private static string CapitalizeName(string word)
+    {
+        var first = Rune.GetRuneAt(word, 0);
+        var rest = word[first.Utf16SequenceLength..];
+
+        if (rest.Any(char.IsLetter) && rest.Where(char.IsLetter).All(char.IsUpper))
+            rest = rest.ToLowerInvariant();
+
+        return Rune.ToUpperInvariant(first) + rest;
+    }
 
     /// <summary>
     /// Sets a metadata key to the specified JSON value.

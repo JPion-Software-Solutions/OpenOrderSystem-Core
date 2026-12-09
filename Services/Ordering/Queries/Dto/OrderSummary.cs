@@ -33,6 +33,12 @@ public record OrderSummary
     /// <summary>The customer's name, or <see langword="null"/> when the order has no customer record.</summary>
     public string? CustomerName { get; init; }
 
+    /// <summary>
+    /// The customer's first name and last initial (<c>John S.</c>), safe for public displays, or
+    /// <see langword="null"/> when the order has no customer record. See <c>CustomerRecord.ShortName</c>.
+    /// </summary>
+    public string? CustomerShortName { get; init; }
+
     /// <summary>The comments on the order as a whole.</summary>
     public string? OrderComments { get; init; }
 

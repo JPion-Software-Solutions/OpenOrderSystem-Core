@@ -84,3 +84,16 @@ SQLite has no `DateTimeOffset` type, and EF can't translate comparisons or sorti
 `SqliteOosDbContext` (`Data/Providers/ProviderDbContexts.cs`) therefore stores every `DateTimeOffset` as a
 sortable 64-bit integer (`DateTimeOffsetToBinaryConverter`), which keeps the original offset. SQL Server and
 Postgres use their native types. Any new `DateTimeOffset` property gets this automatically.
+
+## Known issues
+
+- **A new `CustomerRecord` attached only through a navigation property is updated instead of inserted.**
+  `CustomerRecord.Id` is set when the object is created (`= Guid.NewGuid()`), so when EF finds the record through
+  `order.CustomerRecord` on a tracked order, it assumes the row already exists and issues an `UPDATE`. The save
+  then fails with `DbUpdateConcurrencyException` ("expected to affect 1 row(s), but actually affected 0").
+  `OrderPlacementService` avoids this by calling `db.CustomerRecords.Add(customer)` explicitly, so nothing is broken
+  today, but any new code that creates a customer must do the same. **To fix in a later patch:** make adding a
+  customer through the navigation insert it, for example by configuring the key's value generation or dropping the
+  initializer so EF assigns the key on `Add`, with a test that attaches a new customer through `order.CustomerRecord`.
+  Most other V2 models (`OrderHeader`, `OrderLine`, `OrderStage`, `OrderQueue`, the catalog models, `DeviceHead`)
+  initialize their `Guid` keys the same way and share the trap; check them in the same patch.

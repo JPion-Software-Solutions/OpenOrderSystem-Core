@@ -90,6 +90,21 @@ public class DatabaseOrderQueryService : IOrderQueryService
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<OrderStageChainSummary>> GetStageChainsAsync()
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync();
+        var headers = await db.OrderStageHeaders.AsNoTracking()
+            .Select(h => new OrderStageChainSummary(h.Id, h.Name, h.Description, h.ShadowOfHeaderId))
+            .ToListAsync();
+
+        return headers
+            .OrderBy(h => h.IsShadow)
+            .ThenBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(h => h.HeaderId)
+            .ToList();
+    }
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<OrderSummary>?> GetOrdersInStageAsync(Guid stageId, OrderStageFilter? filter = null)
     {
         Guid headerId;
@@ -190,6 +205,7 @@ public class DatabaseOrderQueryService : IOrderQueryService
             OrderOrigin = summary.OrderOrigin,
             Flags = summary.Flags,
             CustomerName = summary.CustomerName,
+            CustomerShortName = summary.CustomerShortName,
             OrderComments = summary.OrderComments,
             CurrentStageId = summary.CurrentStageId,
             CurrentStageName = summary.CurrentStageName,
@@ -226,6 +242,7 @@ public class DatabaseOrderQueryService : IOrderQueryService
         OrderOrigin = order.OrderOrigin,
         Flags = order.Flags,
         CustomerName = order.CustomerRecord?.Name,
+        CustomerShortName = order.CustomerRecord?.ShortName,
         OrderComments = order.OrderComments,
         CurrentStageId = order.CurrentStageId,
         CurrentStageName = order.CurrentStage?.Name,

@@ -43,6 +43,12 @@ public interface IOrderQueryService
     Task<IReadOnlyList<OrderSummary>> GetQueueAsync();
 
     /// <summary>
+    /// Every stage chain, main chains first, then by name. Each lists no stages or orders; use
+    /// <see cref="GetStageBoardAsync"/> for those.
+    /// </summary>
+    Task<IReadOnlyList<OrderStageChainSummary>> GetStageChainsAsync();
+
+    /// <summary>
     /// The orders in one stage, by time slot and then order number.
     /// </summary>
     /// <remarks>

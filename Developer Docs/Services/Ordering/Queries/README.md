@@ -18,6 +18,7 @@ UI and API layers.
 | `GetOrderByNumberAsync(orderNumber)` | `OrderDetail` by plain order number, or `null`. |
 | `GetOrderByConfirmationNumberAsync(confirmationNumber)` | `OrderDetail` by the customer's confirmation number, or `null` if the number is out of range or matches nothing. |
 | `GetQueueAsync()` | Every queued order as `OrderSummary`, soonest `ScheduledFor` first, then by order number. Each has `Queue` set. |
+| `GetStageChainsAsync()` | Every chain as `OrderStageChainSummary` (`HeaderId`, `Name`, `Description`, `ShadowOfHeaderId`, `IsShadow`), main chains first, then by name. No stages or orders. |
 | `GetOrdersInStageAsync(stageId, filter?)` | The orders in one stage, by time slot then order number, or `null` if there is no such stage. |
 | `GetStageBoardAsync(headerId, filter?)` | `OrderStageBoard`: a whole chain with its orders sorted into its stages, or `null` if there is no such chain. |
 
@@ -55,10 +56,11 @@ var board = await queries.GetStageBoardAsync(chainId, new OrderStageFilter
 
 | Type | Holds |
 |---|---|
-| `OrderSummary` | What a list or board shows: `Id`, `OrderNumber`, `OrderDate`, `AssignedTimeSlot`, `OrderOrigin`, `Flags`, `CustomerName`, `OrderComments`, `CurrentStageId`/`Name`, `StageEnteredAt`, `StageAdvanceTime` (`null` when the stage needs staff), `ItemCount`, `Subtotal`, `Queue`. |
+| `OrderSummary` | What a list or board shows: `Id`, `OrderNumber`, `OrderDate`, `AssignedTimeSlot`, `OrderOrigin`, `Flags`, `CustomerName`, `CustomerShortName` (first name and last initial), `OrderComments`, `CurrentStageId`/`Name`, `StageEnteredAt`, `StageAdvanceTime` (`null` when the stage needs staff), `ItemCount`, `Subtotal`, `Queue`. |
 | `OrderQueueInfo` | For a queued order: `ScheduledFor`, `EntryStageId`/`Name`, `QueuedAt`. |
 | `OrderDetail` | `OrderSummary` plus `ConfirmationNumber`, `Customer`, `Lines`, `StageHistory` (oldest first; the last entry is open while the order is in it) and `Metadata`. |
 | `OrderLineView` | One line: product and variant names as placed, `UnitPrice` (options included), `Quantity`, `LineTotal`, `LineComments`, `Options`. `ProductId` is `null` if the product was deleted. |
+| `OrderStageChainSummary` | One chain without its stages, for listing and picking chains. |
 | `OrderStageBoard` / `OrderStageColumn` | A chain (`HeaderId`, `Name`, `IsShadow`) and its stages, each with its effective `Flags` and its orders. On a shadow chain, order-scoped flags are dropped. View-scoped flags such as `IsCollapsed` are for the view to act on. |
 
 `Subtotal` is the sum of line totals before order-level adjustments such as promotions, the same figure the
