@@ -21,7 +21,7 @@ namespace OpenOrderSystem.Core.Services.UI.Terminal;
 /// </para>
 /// <para>
 /// Entries are read one at a time. One that no longer reads back as a <see cref="GuestTerminalConfigEntry"/> (for
-/// example, after a card field is removed) acts as missing for its terminal but is kept as stored, so it can't
+/// example, after an enum member is renamed) acts as missing for its terminal but is kept as stored, so it can't
 /// take the other terminals' configs with it; pruning still removes it on age.
 /// </para>
 /// <para>

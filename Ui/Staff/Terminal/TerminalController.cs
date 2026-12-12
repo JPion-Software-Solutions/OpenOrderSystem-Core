@@ -57,8 +57,14 @@ public class TerminalController(
     /// </summary>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(
+        TerminalOrientation orientation = TerminalOrientation.Horizontal,
+        bool header = true)
     {
+        // TEMPORARY: renders sample data so the view can be designed. Remove this line, the two parameters and
+        // DesignSampleModel once the device terminal is built.
+        return View(DesignSampleModel(orientation, header));
+
         // Device enrollment isn't built yet. Once it is, a valid device cookie renders the full terminal here,
         // with Mode = Device and the config from the device's own settings, before the guest check.
 
@@ -69,7 +75,7 @@ public class TerminalController(
     }
 
     /// <summary>
-    /// Guided terminal setup: stage chain, layout, stage colors, card fields and display-only. Shows the current
+    /// Guided terminal setup: stage chain, layout and stage hues. Shows the current
     /// settings when this browser already has a guest config.
     /// </summary>
     [HttpGet]
@@ -96,16 +102,15 @@ public class TerminalController(
                         s.Name,
                         flags.HasFlag(OrderStageFlags.IsInitial),
                         flags.HasFlag(OrderStageFlags.IsTerminal),
-                        DefaultColorOf(s));
+                        DefaultHueOf(s));
                 }).ToList()));
         }
 
         var current = await LoadGuestAsync();
         return View(new TerminalSetupModel(
             chains,
-            TerminalCardFields.All,
             current?.Resolved.Config,
-            new TerminalSetupDefaults(new TerminalLayout(), TerminalCardFields.Defaults)));
+            new TerminalSetupDefaults(new TerminalLayout())));
     }
 
     /// <summary>
@@ -114,9 +119,9 @@ public class TerminalController(
     /// </summary>
     /// <remarks>
     /// Takes the <see cref="TerminalConfig"/> as a JSON body; send the antiforgery token in the
-    /// <c>RequestVerificationToken</c> header. Enums are sent by name (<c>"Vertical"</c>, <c>"OrderNumber"</c>).
+    /// <c>RequestVerificationToken</c> header. Enums are sent by name (<c>"Vertical"</c>).
     /// Returns <see cref="TerminalSetupSaved"/> on success, or 400 with a validation problem whose error keys are
-    /// the config's property paths (<c>ChainId</c>, <c>CardFields</c>, <c>StageColors[{stageId}]</c>, ...).
+    /// the config's property paths (<c>ChainId</c>, <c>Layout.Orientation</c>, <c>StageHues[{stageId}]</c>, ...).
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -204,7 +209,7 @@ public class TerminalController(
         var stageViews = chain.Stages.Select(s =>
         {
             var flags = chain.EffectiveFlags(s);
-            var color = config.StageColors.GetValueOrDefault(s.Id) ?? DefaultColorOf(s);
+            var hue = config.StageHues.TryGetValue(s.Id, out var own) ? own : DefaultHueOf(s);
             return new TerminalStageView(
                 s.Id,
                 s.Name,
@@ -212,7 +217,7 @@ public class TerminalController(
                 flags.HasFlag(OrderStageFlags.IsTerminal),
                 flags.HasFlag(OrderStageFlags.IsCollapsed),
                 flags.HasFlag(OrderStageFlags.PlaysAudibleSound),
-                color?.ToCss());
+                hue is { } h ? StageHue.ToCss(h) : null);
         }).ToList();
 
         return new TerminalPageModel(
@@ -221,12 +226,45 @@ public class TerminalController(
             chain.Header.Name,
             chain.Header.IsShadow,
             stageViews,
-            config.CardFields.Select(f => TerminalCardFields.Get(f)!).ToList(),
             resolved.ActionsAllowed);
     }
 
-    /// <summary>A stage's own colour. Stages don't carry one yet; it will come from their metadata.</summary>
-    private static OklchColor? DefaultColorOf(OrderStage stage) => null;
+    /// <summary>
+    /// TEMPORARY: a made-up terminal page for designing the view: a four-stage kitchen chain with hues and
+    /// actions allowed. Remove with the sample return in <see cref="Index"/>.
+    /// </summary>
+    private static TerminalPageModel DesignSampleModel(TerminalOrientation orientation, bool showHeader)
+    {
+        var config = new TerminalConfig
+        {
+            ChainId = Guid.Empty,
+            Layout = new TerminalLayout(orientation, showHeader),
+            DefaultPrinterId = Guid.CreateVersion7()
+        };
+
+        List<TerminalStageView> stages =
+        [
+            new(Guid.NewGuid(), "Received", IsInitial: true, IsTerminal: false, IsCollapsed: false,
+                PlaysAudibleSound: true, Hue: "250"),
+            new(Guid.NewGuid(), "Preparing", IsInitial: false, IsTerminal: false, IsCollapsed: false,
+                PlaysAudibleSound: false, Hue: "75"),
+            new(Guid.NewGuid(), "Ready", IsInitial: false, IsTerminal: false, IsCollapsed: false,
+                PlaysAudibleSound: false, Hue: "145"),
+            new(Guid.NewGuid(), "Picked up", IsInitial: false, IsTerminal: true, IsCollapsed: true,
+                PlaysAudibleSound: false, Hue: null)
+        ];
+
+        return new TerminalPageModel(
+            TerminalMode.Guest,
+            config,
+            "Kitchen",
+            IsShadowChain: false,
+            stages,
+            ActionsAllowed: true);
+    }
+
+    /// <summary>A stage's own hue. Stages don't carry one yet; it will come from their metadata.</summary>
+    private static double? DefaultHueOf(OrderStage stage) => null;
 
     private void SetGuestCookie(string token) =>
         Response.Cookies.Append(GuestCookie, token, new CookieOptions
