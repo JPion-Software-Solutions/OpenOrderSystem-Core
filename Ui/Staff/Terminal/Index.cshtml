@@ -1,0 +1,272 @@
+@using OpenOrderSystem.Core.Services.Config.Interfaces
+@using OpenOrderSystem.Core.Services.UI.Terminal
+@model OpenOrderSystem.Core.Ui.Staff.Terminal.Models.TerminalPageModel
+@* ReSharper disable once InconsistentNaming *@
+@inject IConfigurationStore _config
+
+@{
+    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+    var storeLogoUrl =  await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
+    var hasStoreName = !string.IsNullOrWhiteSpace(storeName);
+    var hasStoreLogoUrl = !string.IsNullOrWhiteSpace(storeLogoUrl);
+
+    var testMenuItems = new HashSet<string>
+    {
+        "Cheeseburger.............$8.99",
+        "Chicken Sandwich.........$9.49",
+        "Pepperoni Pizza.........$12.99",
+        "Caesar Salad.............$7.49",
+        "Fish Tacos..............$10.99",
+        "French Fries.............$3.49",
+        "Onion Rings..............$4.29",
+        "Chicken Wings...........$11.99",
+        "Grilled Cheese...........$6.49",
+        "Chocolate Shake..........$5.29"
+    };
+    
+    ViewBag.Title = hasStoreName ? $"{storeName} Terminal" : "OOS Terminal";
+    Layout = "_TerminalLayout";
+}
+
+@{
+    @* Test data only: a random order card, until real orders are rendered. *@
+    void RenderTestCard()
+    {
+        var testItems = Random.Shared.Next(1, 4);
+        var orderNumber = Random.Shared.Next(100_000_000).ToString("D8");
+        int seed;
+
+        <div class="order-card">
+            <div class="order-header">
+                <span class="order-number">#@orderNumber</span> &mdash; 
+                <span class="customer-name">
+                    @{
+                        seed = Random.Shared.Next(100);
+                        var name = seed < 10 ? "Jane J."
+                            : seed < 20 ? "Fred F."
+                            : seed < 30 ? "Johnny B."
+                            : seed < 40 ? "George J."
+                            : seed < 50 ? "Barney R."
+                            : seed < 60 ? "Yogi B."
+                            : seed < 70 ? "Shaggy R."
+                            : seed < 80 ? "Velma D."
+                            : seed < 90 ? "Betty R."
+                            : "Judy J.";
+                    }
+                    @name
+                </span>
+                @{
+                    var dueMinutes = Random.Shared.Next(0, 12) * 5;
+                    var dueTime = DateTime.Today.AddHours(Random.Shared.Next(11, 20)).AddMinutes(dueMinutes);
+                    var origin = Random.Shared.Next(2) == 0 ? "Online" : "In store";
+
+                    @* Test data: entered this stage up to 20 minutes ago. Real cards take it from the order's stage history. *@
+                    var stageEnteredAt = DateTimeOffset.UtcNow.AddSeconds(-Random.Shared.Next(20 * 60));
+                    var timeInStage = DateTimeOffset.UtcNow - stageEnteredAt;
+                }
+                <div class="order-meta">
+                    <span class="order-time-slot">Due @dueTime.ToString("h:mm tt")</span>
+                    <span class="order-origin">@origin</span>
+                    @* Placement isn't settled. Counted by ui/timer.js from data-timer-since (Unix ms); the text here is
+                       only what shows before the script starts, in the same mm:ss format. *@
+                    <span class="stage-timer" aria-label="Time in stage" data-timer-since="@stageEnteredAt.ToUnixTimeMilliseconds()">@(((int)timeInStage.TotalMinutes).ToString("D2")):@timeInStage.Seconds.ToString("D2")</span>
+                </div>
+            </div>
+            <div class="order-contents">
+                <ul class="line-items">
+                    @for (int item = 0; item < testItems; item++)
+                    {
+                        var menuItem = testMenuItems.ElementAt(Random.Shared.Next(testMenuItems.Count));
+                        var quantity = Random.Shared.Next(1, 4);
+                        seed = Random.Shared.Next(100);
+                        var itemComment = seed < 10 ? "No onions"
+                            : seed < 20 ? "Extra sauce on the side"
+                            : seed < 25 ? "Allergy: peanuts"
+                            : null;
+
+                        <li class="line-item">
+                            <span class="line-item-quantity">@(quantity)&times;</span>
+                            <span class="line-item-name">@menuItem</span>
+                            @if (itemComment is not null)
+                            {
+                                <span class="line-item-comment">@itemComment</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                @{
+                    seed = Random.Shared.Next(100);
+                    var orderComment = seed < 15 ? "Please call when ready."
+                        : seed < 25 ? "Running about 10 minutes late."
+                        : null;
+                }
+                @if (orderComment is not null)
+                {
+                    <p class="order-comment">@orderComment</p>
+                }
+            </div>
+            @if (Model.ActionsAllowed)
+            {
+                @* Swap the glyph for IconKeys.Ui.MenuToggle once IIconResolverService can resolve icons. *@
+                <div class="order-controls">
+                    <button type="button" class="order-menu-toggle" aria-label="Order actions" aria-haspopup="menu" aria-expanded="false">&#9776;</button>
+                    <button type="button" class="order-action order-advance" data-action="advance">Advance <span class="auto-advance-timer"></span></button>
+                </div>
+            }
+        </div>
+    }
+}
+
+<main class="@(Model.Config.Layout.ShowHeader ? "with-header" : "")">
+    @if (Model.Config.Layout.ShowHeader)
+    {
+        <header>
+            <div class="identiy-info @(hasStoreLogoUrl ? "with-logo" : "")">
+                @if (hasStoreLogoUrl)
+                {
+                    <div class="logo-container">
+                        <img src="@storeLogoUrl" alt="store logo" />
+                    </div>
+                }
+                <div class="name-container">
+                    <h1>@storeName</h1>
+                    <h2>OOS Staff Terminal</h2>
+                </div>
+            </div>
+            <div class="terminal-clock" data-format="12:h:mm">
+                <span class="hour"></span>:<span class="minute"></span> <span class="ampm"></span>
+            </div>
+            @{
+                @* Test data only: queued orders per upcoming slot, until the queue query is wired up. Uses the slot
+                   defaults: 4 orders per 15-minute slot, promoted into the stage 20 minutes before pickup. *@
+                const int testSlotMinutes = 15, testSlotCapacity = 4, testLeadMinutes = 20, testSlotsShown = 8;
+                var testNow = DateTimeOffset.Now;
+
+                @* The first slot still in the queue: anything due within the lead time has already been promoted. *@
+                var testEarliest = testNow.AddMinutes(testLeadMinutes);
+                var testFirstSlot = new DateTimeOffset(testEarliest.Date, testEarliest.Offset)
+                    .AddMinutes((Math.Floor(testEarliest.TimeOfDay.TotalMinutes / testSlotMinutes) + 1) * testSlotMinutes);
+
+                var queueSlots = Enumerable.Range(0, testSlotsShown)
+                    .Select(i => (Time: testFirstSlot.AddMinutes(i * testSlotMinutes),
+                                  Queued: Random.Shared.Next(testSlotCapacity + 1)))
+                    .ToList();
+                var queuedCount = queueSlots.Sum(s => s.Queued);
+                var nextSlotIndex = queueSlots.FindIndex(s => s.Queued > 0);
+                DateTimeOffset? nextDropAt = nextSlotIndex < 0 ? null : queueSlots[nextSlotIndex].Time.AddMinutes(-testLeadMinutes);
+                var untilNextDrop = nextDropAt - testNow;
+            }
+            @* The queue: orders waiting for their slot. The strip shows each upcoming slot filling towards its capacity. *@
+            <section class="queue" aria-labelledby="queue-title">
+                <div class="queue-summary">
+                    <h2 id="queue-title" class="queue-title">Queue</h2>
+                    <span class="queue-count">@queuedCount</span>
+                    @if (nextDropAt is { } dropAt && untilNextDrop is { } until)
+                    {
+                        @* data-drops-at is for the countdown script: Unix milliseconds, like the tick's wallTime. *@
+                        <span class="queue-next">
+                            Next drops in
+                            <time class="queue-countdown" datetime="@dropAt.ToString("O")" data-drops-at="@dropAt.ToUnixTimeMilliseconds()">@((int)until.TotalMinutes):@until.Seconds.ToString("D2")</time>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="queue-next">Nothing waiting</span>
+                    }
+                </div>
+                <ol class="queue-strip" style="--slot-count: @queueSlots.Count; --slot-capacity: @testSlotCapacity">
+                    @for (var i = 0; i < queueSlots.Count; i++)
+                    {
+                        var slot = queueSlots[i];
+                        var slotClasses = string.Join(' ', new[]
+                        {
+                            "queue-slot",
+                            slot.Queued == 0 ? "is-empty" : null,
+                            slot.Queued >= testSlotCapacity ? "is-full" : null,
+                            i == nextSlotIndex ? "is-next" : null
+                        }.Where(c => c is not null));
+
+                        <li class="@slotClasses" style="--queued: @slot.Queued">
+                            <span class="visually-hidden">
+                                @slot.Time.ToString("h:mm tt"): @slot.Queued of @testSlotCapacity @(slot.Queued >= testSlotCapacity ? "orders, full" : "orders")
+                            </span>
+                            <span class="queue-slot-count" aria-hidden="true">@slot.Queued</span>
+                            <span class="queue-slot-track" aria-hidden="true"><span class="queue-slot-fill"></span></span>
+                            <time class="queue-slot-time" datetime="@slot.Time.ToString("O")" aria-hidden="true">@slot.Time.ToString("h:mm")</time>
+                        </li>
+                    }
+                </ol>
+            </section>
+        </header>
+    }
+    @{
+        var orientationClass = Model.Config.Layout.Orientation == TerminalOrientation.Horizontal
+            ? "horizontal"
+            : "vertical";
+    }
+    <div class="terminal @orientationClass" style="--stage-count: @(Model.Stages.Count - 1)">
+        @foreach (var stage in Model.Stages.Where(s => !s.IsTerminal))
+        {
+            <div class="stage" style="@(stage.Hue is null ? null : $"--stage-hue: {stage.Hue};")" data-stage-id="@stage.Id">
+                <h1 class="stage-name">@stage.Name</h1>
+                @{
+                    var testCards = 0;
+                    var seed = Random.Shared.Next(100);
+
+                    if (seed > 40)
+                    {
+                        testCards = Random.Shared.Next(3);
+                    }
+                }
+                @for (int i = 0; i < testCards; i++)
+                {
+                    RenderTestCard();
+                }
+            </div>
+        }
+        @{
+            var terminalStage = Model.Stages.FirstOrDefault(s => s.IsTerminal);
+        }
+        @if (terminalStage is not null)
+        {
+            var completedCount = Random.Shared.Next(8, 17);
+            var dialogId = $"terminal-stage-{terminalStage.Id}";
+
+            @* Completed orders stay out of the way: the stage shows as a bar that opens them full screen. *@
+            <div class="stage terminal-stage" style="@(terminalStage.Hue is null ? null : $"--stage-hue: {terminalStage.Hue};")" data-stage-id="@terminalStage.Id">
+                <button type="button" class="terminal-stage-toggle" aria-haspopup="dialog" aria-controls="@dialogId" data-dialog="@dialogId">
+                    <span class="terminal-stage-name">@terminalStage.Name</span>
+                    <span class="terminal-stage-count">@completedCount</span>
+                </button>
+                <dialog id="@dialogId" class="terminal-stage-dialog" aria-labelledby="@(dialogId)-title">
+                    <div class="terminal-stage-dialog-bar">
+                        <h2 id="@(dialogId)-title">@terminalStage.Name <span class="terminal-stage-count">@completedCount</span></h2>
+                        <form method="dialog">
+                            <button type="submit" class="terminal-stage-close" aria-label="Close">&times;</button>
+                        </form>
+                    </div>
+                    <div class="terminal-stage-orders">
+                        @for (int i = 0; i < completedCount; i++)
+                        {
+                            RenderTestCard();
+                        }
+                    </div>
+                </dialog>
+            </div>
+        }
+    </div>
+</main>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script>
+        // Each terminal-stage bar opens its dialog. Esc and the close button are handled by <dialog> itself.
+        for (const toggle of document.querySelectorAll('.terminal-stage-toggle')) {
+            const dialog = document.getElementById(toggle.dataset.dialog);
+            toggle.addEventListener('click', () => dialog.showModal());
+        }
+    </script>
+    
+    <script type="application/json" id="terminal_settings">@(Json.Serialize(Model))</script>
+    <script src="/js/staff-terminal/main.js" type="module" asp-append-version="true" ></script>
+}

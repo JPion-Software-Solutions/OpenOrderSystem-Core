@@ -1,0 +1,19 @@
+@{
+    Layout = "_HtmlBaseLayout";
+}
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+@section AppendHead {
+    @await RenderSectionAsync("AppendHead", required: false)
+    <link rel="stylesheet" href="~/css/terminal.css" asp-append-version="true" />
+}
+@section PrependBody {
+    @await RenderSectionAsync("PrependBody", required: false)
+}
+@section AppendBody {
+    @await RenderSectionAsync("AppendBody", required: false)
+}
+
+@RenderBody()

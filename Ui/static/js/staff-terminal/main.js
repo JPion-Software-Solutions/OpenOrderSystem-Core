@@ -26,3 +26,10 @@
  * uses. Other staff terminal modules should be imported from here rather
  * than included directly in the terminal layout.
  */
+
+import { settings } from './settings.js';
+import clockUpdater from './ui/clock.js';
+import timers from './ui/timer.js';
+
+clockUpdater.start();
+timers.upgradeTimers();

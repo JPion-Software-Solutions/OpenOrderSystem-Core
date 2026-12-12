@@ -19,3 +19,562 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+}
+
+html, body {
+    width: 100dvw;
+    height: 100dvh;
+}
+
+/* Registered so the gradient colours and reach can transition; plain custom properties inside a gradient snap. */
+@property --bg-accent-1 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+
+@property --bg-accent-2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+
+@property --bg-accent-reach {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+/* Off-white with accents coming in from the top edge near the right and the bottom edge near the left. Set data-terminal-status on
+   <body> to "warning" or "error" and the accents shift to that colour; remove it to return to normal. */
+body {
+    --bg-base: oklch(0.975 0.004 85);
+    --bg-accent-1: oklch(0.88 0.035 235);
+    --bg-accent-2: oklch(0.88 0.12 235);
+    --bg-accent-reach: 28vmax;
+    /* Accent 1 reaches further in than accent 2, and the two sit at different distances along their edges so the
+       corners don't mirror each other. */
+    --bg-accent-1-reach: calc(var(--bg-accent-reach) * 1.3);
+    --bg-accent-1-at: 82% 0%;
+    --bg-accent-2-at: 6% 100%;
+
+    background-color: var(--bg-base);
+    background-image:
+        radial-gradient(circle at var(--bg-accent-1-at), var(--bg-accent-1), transparent var(--bg-accent-1-reach)),
+        radial-gradient(circle at var(--bg-accent-2-at), var(--bg-accent-2), transparent var(--bg-accent-reach));
+    background-repeat: no-repeat;
+    transition: --bg-accent-1 1.2s ease, --bg-accent-2 1.2s ease, --bg-accent-reach 1.2s ease;
+
+    &[data-terminal-status="warning"] {
+        --bg-accent-1: oklch(0.88 0.33 88);
+        --bg-accent-2: oklch(0.88 0.13 88);
+        --bg-accent-reach: 34vmax;
+    }
+
+    &[data-terminal-status="error"] {
+        --bg-accent-1: oklch(0.78 0.14 25);
+        --bg-accent-2: oklch(0.75 0.24 25);
+        --bg-accent-reach: 34vmax;
+        animation: bg-accent-breathe 4s ease-in-out 1.2s infinite alternate;
+    }
+}
+
+/* Errors swell slowly so the change is noticed from across the room without flashing. */
+@keyframes bg-accent-breathe {
+    from { --bg-accent-reach: 34vmax; }
+    to   { --bg-accent-reach: 42vmax; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body {
+        transition: none;
+
+        &[data-terminal-status="error"] {
+            animation: none;
+        }
+    }
+}
+
+main {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    
+    &.with-header {
+        grid-template-rows: min(calc(100% / 7.5), 250px) minmax(0, 1fr);
+    }
+}
+
+/* The header is the terminal's control centre, so it runs edge to edge in a neutral dark: stages own the colour,
+   the header owns the system. Its bottom edge follows the status accent, so warnings and errors show there too. */
+main > header {
+    position: relative;
+    z-index: 1;
+    background-color: oklch(0.22 0.012 250);
+    color: oklch(0.96 0.005 250);
+    border-bottom: 4px solid var(--bg-accent-1);
+    box-shadow: 0 2px 12px oklch(0.2 0.01 250 / 0.25);
+    display: grid;
+    grid-template-columns: auto 1fr 200px;
+    grid-template-rows: repeat(4, 1fr);
+    
+    .identiy-info {
+        grid-row: span 3;
+        margin-left: 20px;
+        margin-right: 20px;
+        font-size: .7rem;
+        display: grid;
+        
+        .name-container, .logo-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        &.with-logo {
+            grid-template-columns: 70px 1fr;
+            
+            img {
+                grid-row: span 2;
+                max-width: 60px;
+                padding-left: 5px;
+            }
+        }
+        
+        
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+        }
+    }
+    
+    .terminal-clock {
+        grid-column-start: 1;
+        grid-row-start: 4;
+        font-size: 1.3rem;
+        font-family: monospace;
+        text-align: center;
+        margin-top: auto;
+        text-transform: uppercase;
+    }
+
+    /* The queue fills the middle of the header: a summary line, then one bar per upcoming slot. A bar's track is the
+       slot's capacity and its fill is the orders queued in it, so a rush shows as a run of tall bars before it lands. */
+    .queue {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        min-width: 0;
+        min-height: 0;
+        padding: 10px 24px;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .queue-summary {
+        display: flex;
+        align-items: baseline;
+        gap: .6rem;
+        white-space: nowrap;
+    }
+
+    .queue-title {
+        font-size: .85rem;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        opacity: .7;
+    }
+
+    .queue-count {
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .queue-next {
+        margin-left: auto;
+        font-size: 1rem;
+        opacity: .85;
+        transition: color .4s ease, opacity .4s ease;
+
+        /* Set by the countdown script in the last minute before an order drops into the stages. */
+        &.is-dropping-soon {
+            color: oklch(0.85 0.15 75);
+            opacity: 1;
+        }
+    }
+
+    .queue-countdown {
+        font-family: monospace;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .queue-strip {
+        list-style: none;
+        /* Bootstrap's reboot gives lists padding and a bottom margin; the reset above loses to it on specificity. */
+        margin: 0;
+        padding: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(var(--slot-count, 1), minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .queue-slot {
+        --fill-colour: oklch(0.72 0.09 235);
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        justify-items: center;
+        gap: 2px;
+
+        /* The slot whose orders drop next. */
+        &.is-next {
+            --fill-colour: oklch(0.86 0.11 235);
+
+            .queue-slot-time {
+                opacity: 1;
+                font-weight: 700;
+            }
+        }
+
+        /* At capacity: auto distribution will push new orders past this slot. */
+        &.is-full {
+            --fill-colour: oklch(0.8 0.15 75);
+
+            .queue-slot-track {
+                box-shadow: inset 0 2px 0 var(--fill-colour);
+            }
+        }
+
+        &.is-empty .queue-slot-count {
+            opacity: .3;
+        }
+    }
+
+    .queue-slot-count {
+        font-size: .75rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        opacity: .8;
+    }
+
+    .queue-slot-track {
+        width: 100%;
+        max-width: 48px;
+        min-height: 0;
+        display: flex;
+        align-items: flex-end;
+        border-radius: 3px 3px 0 0;
+        background-color: oklch(1 0 0 / 0.07);
+        overflow: hidden;
+    }
+
+    .queue-slot-fill {
+        width: 100%;
+        height: calc(var(--queued, 0) / var(--slot-capacity, 1) * 100%);
+        background-color: var(--fill-colour);
+        transition: height .6s ease, background-color .4s ease;
+    }
+
+    .queue-slot-time {
+        font-size: .75rem;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        opacity: .65;
+    }
+}
+
+.terminal {
+    --stage-count: 1;
+    padding: 3rem 2rem 1rem;
+    
+    &.horizontal {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(var(--stage-count), 1fr) ;
+        /* The second row holds the terminal-stage bar. */
+        grid-template-rows: 1fr auto;
+    }
+    
+    &.vertical {
+        display: flex;
+        flex-direction: column;
+        
+        .stage {
+            min-height: 15%;
+            margin-bottom: 1rem;
+            
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+    }
+}
+
+.stage {
+    /* Stages store only a hue; lightness and chroma are set here so every stage colour reads the same way. */
+    --stage-hue: 0;
+    --card-min-width: 30rem;
+    --card-gap: 1rem;
+    
+    background-color: oklch(0.35 0.35 var(--stage-hue));
+    border-radius: 2rem;
+    border: 2px solid oklch(0.25 0.25 var(--stage-hue));
+    padding: 1rem;
+    gap: var(--card-gap);
+    position: relative;
+    
+    .stage-name {
+        position: absolute;
+        width: 100%;
+        text-align: center;
+        top: -4rem;
+        font-size: 2.7rem;
+        color: oklch(0.35 0.35 var(--stage-hue));
+        margin-top: 10px;
+    }
+
+    /* Vertical: each stage is a full-width row, so cards flow along it and wrap when it fills. */
+    .terminal.vertical & {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+
+        .order-card {
+            flex: 0 1 var(--card-min-width);
+        }
+    }
+
+    /* Horizontal: cards sit in one column, or two once each would still be --card-min-width wide. A column can
+       never be narrower than half the stage, so a third never fits. */
+    .terminal.horizontal & {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(max(var(--card-min-width), (100% - var(--card-gap)) / 2), 1fr));
+        align-content: start;
+    }
+    
+    .order-card {
+        min-height: 240px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        
+        .order-header {
+            font-size: 1.3rem;
+            background-color: oklch(0.05 0.25 var(--stage-hue));
+            color: oklch(0.95 0.05 var(--stage-hue));
+            font-weight: bold;
+            text-align: center;
+            margin: calc(-0.5rem - 2px) calc(-0.5rem - 2px) .5rem;
+            border-radius: 2rem 2rem 0 0;
+        }
+        
+        border-radius: 2rem;
+        border: 2px solid oklch(0.25 0.25 var(--stage-hue));
+        padding: .5rem;
+        background-color: oklch(0.90 0.20 var(--stage-hue));
+        
+        &:nth-child(even) {
+            background-color: oklch(0.90 0.10 var(--stage-hue));
+        }
+    }
+    
+    .order-contents {
+        font-size: 1.2rem;
+    }
+    
+    .order-controls {
+        background-color: oklch(0.15 0.25 var(--stage-hue));
+        border-radius: 0 0 2rem 2rem;
+        margin: .5rem calc(-0.5rem - 2px) calc(-0.5rem - 2px);
+        display: flex;
+        font-size: 1.7rem;
+        gap: .5rem;
+        padding: .5rem;
+
+        button {
+            all: unset;
+            outline: revert; /* Restores browser focus ring for keyboard users */
+            box-sizing: border-box;
+            cursor: pointer;
+            text-align: center;
+            padding-top: .3rem;
+            padding-bottom: .3rem;
+            color: oklch(0.95 0.05 var(--stage-hue));
+            background-color: oklch(0.50 0.15 var(--stage-hue));
+        }
+        
+        --order-advance-btn-width: 80%;
+        
+        .order-menu-toggle {
+            width: calc(100% - var(--order-advance-btn-width));
+            border-radius: 0 0 0 calc(2rem - 0.5rem);
+        }
+        
+        .order-advance {
+            width: var(--order-advance-btn-width);
+            border-radius: 0 0 calc(2rem - 0.5rem) 0;
+        }
+    }
+}
+
+/* The terminal stage is where completed orders land. It shows as a bar under the other stages, spanning all of
+   them, and opens its orders full screen in a dialog. Its cards can't be advanced, so only the menu button shows. */
+.terminal .stage.terminal-stage {
+    display: block;
+    min-height: auto;
+    padding: 0;
+
+    .terminal.horizontal & {
+        grid-column: 1 / -1;
+    }
+
+    /* Vertical: sit at the bottom of the screen however few stages there are. */
+    .terminal.vertical & {
+        margin-top: auto;
+    }
+}
+
+.terminal-stage-toggle {
+    all: unset;
+    outline: revert;
+    box-sizing: border-box;
+    cursor: pointer;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem 1.5rem;
+    border-radius: calc(2rem - 2px);
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: oklch(0.95 0.05 var(--stage-hue));
+}
+
+.terminal-stage-count {
+    min-width: 2.5em;
+    padding: .1rem .75rem;
+    border-radius: 999px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background-color: oklch(0.15 0.25 var(--stage-hue));
+    color: oklch(0.95 0.05 var(--stage-hue));
+}
+
+.terminal-stage-dialog {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: oklch(0.96 0.02 var(--stage-hue));
+
+    /* Only when open: setting display on a closed dialog would show it. */
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &::backdrop {
+        background-color: oklch(0.2 0.01 250 / 0.5);
+    }
+}
+
+.terminal-stage-dialog-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 2rem;
+    background-color: oklch(0.15 0.25 var(--stage-hue));
+    color: oklch(0.95 0.05 var(--stage-hue));
+
+    h2 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .terminal-stage-count {
+        font-size: 1.3rem;
+        background-color: oklch(0.40 0.25 var(--stage-hue));
+    }
+}
+
+.terminal-stage-close {
+    all: unset;
+    outline: revert;
+    cursor: pointer;
+    width: 3rem;
+    height: 3rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 2rem;
+    line-height: 1;
+    color: oklch(0.95 0.05 var(--stage-hue));
+    background-color: oklch(0.40 0.25 var(--stage-hue));
+}
+
+.terminal-stage-orders {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem;
+    display: grid;
+    gap: var(--card-gap);
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
+    align-content: start;
+
+    /* A day's orders can run to hundreds: skip rendering the ones off screen. */
+    .order-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 240px;
+    }
+}
+
+/* Completed orders can't be advanced: hide the button and let the menu fill the bar. Hiding it is enough, since
+   the server refuses to advance an order out of the terminal stage. */
+.terminal-stage .order-controls {
+    .order-advance {
+        display: none;
+    }
+
+    .order-menu-toggle {
+        width: 100%;
+        border-radius: 0 0 calc(2rem - 0.5rem) calc(2rem - 0.5rem);
+    }
+}
+
+/* Timers from ui/timer.js. Fixed-width digits stop the text shifting as it counts; past zero the time turns red and
+   bold, and the minus sign carries the same meaning for anyone who can't tell the colours apart. */
+.timer {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &.is-negative {
+        color: oklch(0.55 0.2 25);
+        font-weight: 700;
+    }
+}
