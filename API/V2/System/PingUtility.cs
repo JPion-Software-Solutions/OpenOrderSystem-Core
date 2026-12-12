@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
+using OpenOrderSystem.Core.Services.Config;
 using OpenOrderSystem.Core.Services.Config.Interfaces;
 
 namespace OpenOrderSystem.Core.API.V2.System;
@@ -23,7 +24,7 @@ public static class PingUtility
         {
             "Store_Name",
             async services => services.GetService<IConfigurationStore>() is { } store
-                ? await store.GetConfigurationAsync("site:store_name", "unknown")
+                ? await store.GetConfigurationAsync(SiteConfigKeys.StoreName, "unknown")
                 : "unknown"
         },
         {
