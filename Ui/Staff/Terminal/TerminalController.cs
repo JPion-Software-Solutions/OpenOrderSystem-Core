@@ -1,8 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
+using OpenOrderSystem.Core.Services.Config.Interfaces;
 using OpenOrderSystem.Core.Services.Devices;
+using OpenOrderSystem.Core.Services.Ordering;
+using OpenOrderSystem.Core.Services.Ordering.Queries;
+using OpenOrderSystem.Core.Services.Ordering.Queries.Dto;
 using OpenOrderSystem.Core.Services.Ordering.Queries.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Stages;
 using OpenOrderSystem.Core.Services.Ordering.Stages.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Timekeeping.Interfaces;
 using OpenOrderSystem.Core.Services.Permissions.Authorization;
 using OpenOrderSystem.Core.Services.UI.Terminal;
 using OpenOrderSystem.Core.Ui.Staff.Permissions;
@@ -29,6 +35,10 @@ namespace OpenOrderSystem.Core.Ui.Staff.Terminal;
 /// lapses together with the stored config.
 /// </para>
 /// <para>
+/// Orders and the queue are read once, when the page loads. The page doesn't refresh itself from here: live updates
+/// will come through the API.
+/// </para>
+/// <para>
 /// Every action needs <see cref="TerminalPermissions.ViewOrderTerminal"/>, device or not: a device credential never
 /// stands in for a signed-in user.
 /// </para>
@@ -41,6 +51,9 @@ public class TerminalController(
     IOrderQueryService queries,
     IOrderStageService stages,
     PrinterDirectory printers,
+    ITimekeepingService timekeeping,
+    ITimeNormalizationService timeNormalization,
+    IConfigurationStore configStore,
     TimeProvider? timeProvider = null) : Controller
 {
     /// <summary>The cookie holding a unenrolled terminal's config token.</summary>
@@ -60,14 +73,8 @@ public class TerminalController(
     /// </summary>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Index(
-        TerminalOrientation orientation = TerminalOrientation.Landscape,
-        bool header = true)
+    public async Task<IActionResult> Index()
     {
-        // TEMPORARY: renders sample data so the view can be designed. Remove this line, the two parameters and
-        // DesignSampleModel once the device terminal is built.
-        return View(DesignSampleModel(orientation, header));
-
         // Device enrollment isn't built yet. Once it is, a valid device cookie renders the full terminal here,
         // with Mode = Enrolled and the config from the device's own settings, before the unenrolled check.
 
@@ -187,7 +194,7 @@ public class TerminalController(
 
         // Renew, so the cookie lapses with the stored config rather than before it.
         SetUnenrolledCookie(terminal.Token);
-        return View(nameof(Index), ToPageModel(TerminalMode.Unenrolled, terminal.Resolved));
+        return View(nameof(Index), await BuildPageModelAsync(TerminalMode.Unenrolled, terminal.Resolved));
     }
 
     /// <summary>
@@ -214,14 +221,27 @@ public class TerminalController(
         return (token, resolved);
     }
 
-    private static TerminalPageModel ToPageModel(TerminalMode mode, ResolvedTerminalConfig resolved)
+    /// <summary>
+    /// The terminal page for a config: its stages with their hues and orders, and the queue when the header shows.
+    /// </summary>
+    private async Task<TerminalPageModel> BuildPageModelAsync(TerminalMode mode, ResolvedTerminalConfig resolved)
     {
         var (config, chain) = (resolved.Config, resolved.Chain);
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(await timeNormalization.GetLocalTimezoneId());
+
+        // Every order still in progress, whenever it was placed, but only today's completed ones: the terminal
+        // stage keeps every order ever completed.
+        var today = await queries.GetCurrentBusinessDayAsync();
+        var board = await queries.GetStageBoardAsync(chain.Header.Id,
+            new OrderStageFilter { BusinessDay = today, BusinessDayLimitsCompletedOnly = true });
+        var ordersByStage = board?.Stages.ToDictionary(c => c.StageId, c => c.Orders)
+                            ?? new Dictionary<Guid, IReadOnlyList<OrderSummary>>();
 
         var stageViews = chain.Stages.Select(s =>
         {
             var flags = chain.EffectiveFlags(s);
             var hue = config.StageHues.TryGetValue(s.Id, out var own) ? own : DefaultHueOf(s);
+            var orders = ordersByStage.GetValueOrDefault(s.Id) ?? [];
             return new TerminalStageView(
                 s.Id,
                 s.Name,
@@ -229,7 +249,8 @@ public class TerminalController(
                 flags.HasFlag(OrderStageFlags.IsTerminal),
                 flags.HasFlag(OrderStageFlags.IsCollapsed),
                 flags.HasFlag(OrderStageFlags.PlaysAudibleSound),
-                hue is { } h ? StageHue.ToCss(h) : null);
+                hue is { } h ? StageHue.ToCss(h) : null,
+                orders.Select(o => ToCard(o, timeZone)).ToList());
         }).ToList();
 
         return new TerminalPageModel(
@@ -238,42 +259,77 @@ public class TerminalController(
             chain.Header.Name,
             chain.Header.IsShadow,
             stageViews,
-            resolved.ActionsAllowed);
+            resolved.ActionsAllowed,
+            config.Layout.ShowHeader ? await BuildQueueAsync(chain, today, timeZone) : null,
+            (int)(await OrderingConfigKeys.GetTickIntervalAsync(configStore)).TotalSeconds);
     }
+
+    /// <summary>How many upcoming slots the header's queue strip shows.</summary>
+    private const int QueueSlotsShown = 8;
 
     /// <summary>
-    /// TEMPORARY: a made-up terminal page for designing the view: a four-stage kitchen chain with hues and
-    /// actions allowed. Remove with the sample return in <see cref="Index"/>.
+    /// The orders queued for this chain and the next <see cref="QueueSlotsShown"/> slots they can go into. A slot
+    /// within the lead time is left out: its orders have already been promoted into their stage.
     /// </summary>
-    private static TerminalPageModel DesignSampleModel(TerminalOrientation orientation, bool showHeader)
+    private async Task<TerminalQueueView> BuildQueueAsync(OrderStageChainView chain, DateOnly today, TimeZoneInfo timeZone)
     {
-        var config = new TerminalConfig
-        {
-            ChainId = Guid.Empty,
-            Layout = new TerminalLayout(orientation, showHeader),
-            DefaultPrinterId = Guid.CreateVersion7()
-        };
+        var lead = await timekeeping.GetLeadTimeAsync();
+        var now = _time.GetUtcNow();
 
-        List<TerminalStageView> stages =
-        [
-            new(Guid.NewGuid(), "Received", IsInitial: true, IsTerminal: false, IsCollapsed: false,
-                PlaysAudibleSound: true, Hue: "250"),
-            new(Guid.NewGuid(), "Preparing", IsInitial: false, IsTerminal: false, IsCollapsed: false,
-                PlaysAudibleSound: false, Hue: "75"),
-            new(Guid.NewGuid(), "Ready", IsInitial: false, IsTerminal: false, IsCollapsed: false,
-                PlaysAudibleSound: false, Hue: "145"),
-            new(Guid.NewGuid(), "Picked up", IsInitial: false, IsTerminal: true, IsCollapsed: true,
-                PlaysAudibleSound: false, Hue: "328")
-        ];
+        // Queued orders whose entry stage shows on this chain; on a shadow chain, one before its first anchor doesn't.
+        var queued = (await queries.GetQueueAsync())
+            .Where(o => o.Queue is { } q && chain.Resolve(q.EntryStageId) is not null)
+            .Select(o => o.Queue!.ScheduledFor)
+            .ToList();
+        var perSlot = queued.GroupBy(t => t).ToDictionary(g => g.Key, g => g.Count());
+        DateTimeOffset? next = queued.Count == 0 ? null : queued.Min();
 
-        return new TerminalPageModel(
-            TerminalMode.Unenrolled,
-            config,
-            "Kitchen",
-            IsShadowChain: false,
-            stages,
-            ActionsAllowed: true);
+        var slots = (await timekeeping.GetSlotsAsync(today))
+            .Where(s => s.Slot - lead > now)
+            .Take(QueueSlotsShown)
+            .Select(s => new TerminalQueueSlot(
+                TimeZoneInfo.ConvertTime(s.Slot, timeZone),
+                perSlot.GetValueOrDefault(s.Slot),
+                s.Capacity,
+                s.Slot == next))
+            .ToList();
+
+        return new TerminalQueueView(queued.Count, next - lead, slots);
     }
+
+    private static TerminalOrderCard ToCard(OrderSummary order, TimeZoneInfo timeZone) => new(
+        order.Id,
+        order.OrderNumber,
+        order.CustomerShortName,
+        TimeZoneInfo.ConvertTime(order.AssignedTimeSlot, timeZone),
+        DisplayOrigin(order.OrderOrigin),
+        order.StageEnteredAt,
+        order.StageAdvanceTime,
+        order.Lines.Select(ToCardLine).ToList(),
+        string.IsNullOrWhiteSpace(order.OrderComments) ? null : order.OrderComments);
+
+    private static TerminalOrderLine ToCardLine(OrderLineView line)
+    {
+        // A variant named like its product, or not named, adds nothing.
+        var name = string.IsNullOrWhiteSpace(line.VariantName)
+                   || string.Equals(line.VariantName, line.ProductName, StringComparison.OrdinalIgnoreCase)
+            ? line.ProductName
+            : $"{line.ProductName} ({line.VariantName})";
+
+        var changes = line.Options
+            .Where(o => o.SelectionState != OptionSelectionState.Included)
+            .Select(o => o.SelectionState == OptionSelectionState.Removed
+                ? $"No {o.OptionName}"
+                : o.Quantity == 1m ? $"Add {o.OptionName}" : $"Add {o.Quantity:0.##}× {o.OptionName}")
+            .ToList();
+
+        return new TerminalOrderLine(line.Quantity, name, changes,
+            string.IsNullOrWhiteSpace(line.LineComments) ? null : line.LineComments);
+    }
+
+    /// <summary>An order origin for display: <c>online</c> as <c>Online</c>.</summary>
+    private static string DisplayOrigin(string origin) =>
+        string.IsNullOrEmpty(origin) ? origin : char.ToUpperInvariant(origin[0]) + origin[1..];
 
     /// <summary>A stage's own hue, from its metadata, or <see langword="null"/> when it has none.</summary>
     private static double? DefaultHueOf(OrderStage stage) => StageHue.FromMetadata(stage);

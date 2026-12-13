@@ -33,3 +33,17 @@ import timers from './ui/timer.js';
 
 clockUpdater.start();
 timers.upgradeTimers();
+/** Extra wait past one ordering-job interval, for the run itself to finish. */
+const REFRESH_SLACK_MS = 2000;
+
+/** The pending refresh, or null. @type {number | null} */
+let refreshTimeout = null;
+
+// A countdown said "Soon": the ordering job moves that order on its next run, within one interval. Refresh once it
+// surely has, so the move shows. One refresh covers every countdown that goes "Soon" while it's pending.
+// TODO(terminal-refresh): replace the page reload with a JSON refresh from the API once it exists. Nothing after page
+// load should come from TerminalController; see Developer Docs/Services/UI/Terminal/README.md.
+document.addEventListener('timer-soon', () => {
+    if (refreshTimeout !== null) return;
+    refreshTimeout = setTimeout(() => location.reload(), settings.tickIntervalSeconds * 1000 + REFRESH_SLACK_MS);
+});

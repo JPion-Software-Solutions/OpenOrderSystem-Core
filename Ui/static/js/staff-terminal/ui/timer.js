@@ -44,6 +44,7 @@
  * ```html
  * <span data-timer-since="1765580000000"></span>
  * <span data-timer-until="1765581200000"></span>
+ * <span data-timer-until="1765581200000" data-timer-soon="20"></span>
  * ```
  *
  * `at()` runs a callback once the timer reaches a time: on a count-up timer
@@ -52,6 +53,11 @@
  * ```js
  * timer.at({ minutes: 10 }, t => t.element.classList.add('is-warning'));
  * ```
+ *
+ * A countdown can show "Soon" instead of its time once only `soon` seconds
+ * are left (`data-timer-soon` in markup), for moments that can come a little
+ * early, such as an order the ordering job moves before it's due. Its element
+ * gets `is-soon` and fires a bubbling `timer-soon` event, once.
  *
  * When a countdown reaches zero its element fires a bubbling `timer-zero`
  * event, once. All timers share one tick handler, and a timer stops by itself
@@ -62,6 +68,8 @@ import { onTick } from '../tick.js';
 
 const HANDLER_KEY = 'timers';
 const ZERO_EVENT = 'timer-zero';
+const SOON_EVENT = 'timer-soon';
+const SOON_TEXT = 'Soon';
 
 /** Every running timer. @type {Set<Timer>} */
 const running = new Set();
@@ -91,6 +99,8 @@ const upgraded = new WeakSet();
  * @property {number} [until]   Count down to this moment, in Unix milliseconds.
  * @property {HTMLElement} [element] Show the time in this element. A new `<span>` is made when it's left out.
  * @property {() => void} [onZero]   Called once when a countdown reaches zero. The `timer-zero` event fires as well.
+ * @property {number} [soon]  Countdowns only: show "Soon" once this many seconds or fewer are left, and fire
+ *     `timer-soon` once.
  */
 
 export class Timer {
@@ -108,9 +118,11 @@ export class Timer {
      */
     #shownSeconds = null;
     #wasOnPage = false;
+    /** Show "Soon" at or below this many seconds left, or null to always show the time. @type {number | null} */
+    #soon = null;
 
     /** @param {TimerOptions} options */
-    constructor({ since, until, element, onZero } = {}) {
+    constructor({ since, until, element, onZero, soon } = {}) {
         if ((since === undefined) === (until === undefined)) {
             throw new TypeError('A timer needs exactly one of since or until.');
         }
@@ -124,6 +136,16 @@ export class Timer {
         this.#element = element ?? document.createElement('span');
         this.#element.classList.add('timer');
         this.#element.setAttribute('role', 'timer');
+
+        if (soon !== undefined) {
+            if (!this.#countsDown || !Number.isFinite(soon) || soon < 0) {
+                throw new TypeError('Only a countdown can have soon, as seconds of zero or more.');
+            }
+            this.#soon = soon;
+            this.at({ seconds: soon }, () => {
+                this.#element.dispatchEvent(new CustomEvent(SOON_EVENT, { bubbles: true, detail: { timer: this } }));
+            });
+        }
 
         if (this.#countsDown) {
             this.at({ seconds: 0 }, () => {
@@ -209,8 +231,10 @@ export class Timer {
 
         this.#shownSeconds = seconds;
 
-        setText(this.#element, formatDuration(seconds));
-        this.#element.classList.toggle('is-negative', seconds < 0);
+        const isSoon = this.#soon !== null && seconds <= this.#soon;
+        setText(this.#element, isSoon ? SOON_TEXT : formatDuration(seconds));
+        this.#element.classList.toggle('is-soon', isSoon);
+        this.#element.classList.toggle('is-negative', seconds < 0 && !isSoon);
 
         this.#runDueMarks(seconds);
 
@@ -264,12 +288,13 @@ export function upgradeTimers(root = document) {
         const el = /** @type {HTMLElement} */ (element);
         if (upgraded.has(el)) continue;
 
-        const { timerSince, timerUntil } = el.dataset;
+        const { timerSince, timerUntil, timerSoon } = el.dataset;
         try {
             started.push(new Timer({
                 element: el,
                 since: timerSince === undefined ? undefined : Number(timerSince),
                 until: timerUntil === undefined ? undefined : Number(timerUntil),
+                soon: timerSoon === undefined ? undefined : Number(timerSoon),
             }));
             upgraded.add(el);
         } catch (err) {

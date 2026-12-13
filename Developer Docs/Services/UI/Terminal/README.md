@@ -43,6 +43,27 @@ A stage's own hue is the `ui:hue` key (`OrderStageMetadataKeys.Hue`) in its meta
 layout and a printer that's gone, and returns `null` only when the chain is gone. `ResolvedTerminalConfig.ActionsAllowed`
 is false on a shadow chain.
 
+## The page
+
+The terminal page is rendered once, with its orders, when it loads:
+
+- **Stages:** `GetStageBoardAsync` for the config's chain, filtered to every order still in progress plus the orders
+  completed today, so the terminal stage doesn't list every order ever completed. Each order becomes a card
+  (`TerminalOrderCard`): number, customer's short name, due time in the store's time zone, origin, time in stage,
+  auto-advance countdown, lines with what the customer changed (`Add bacon`, `No onions`) and comments.
+- **Queue** (only when the header shows): every queued order whose entry stage shows on this chain, and the next
+  eight slots from `GetSlotsAsync` that are still beyond the lead time, each with its queued count and capacity.
+
+Live updates will come through the API once it exists, so nothing after page load is read from `TerminalController`.
+Until then, the page reloads itself: countdowns (auto-advance, next queue drop) show "Soon" in the ordering job's last
+interval before they're due (`data-timer-soon`, from `TerminalPageModel.TickIntervalSeconds`), and the first one to do
+so reloads the page one interval later, by when the job has moved the order. Search for `TODO(terminal-refresh)` in
+`main.js` to swap the reload for the JSON refresh. Cards and the queue are `[JsonIgnore]` on the model, so they stay out of the settings
+JSON the page's scripts read.
+
+`/dev/terminalsample` renders the same view on random orders without signing in (Development only), for checking the
+layout as it changes. `?orientation=Portrait`, `?header=false` and `?stages=2` to `6` change it.
+
 ## Setup
 
 `/staff/terminal/setup` (`Setup.cshtml`, `/js/staff-terminal/setup.js`, `/css/terminal-setup.css`) is built on the
@@ -72,6 +93,8 @@ SHA-256 of each terminal's token. The browser keeps the token (128 random bits, 
 
 ## Known issues
 
-- **Device terminals aren't built.** `Index` renders a design sample instead of redirecting, until they are.
+- **Device terminals aren't built.** `Index` sends every browser on to the unenrolled terminal or setup.
+- **No live updates.** The page only reloads itself after a countdown says "Soon". Staff actions elsewhere, and
+  orders placed with no countdown on the page, show on the next reload.
 - **No stage sets `ui:hue` yet**, so stage hues come from the terminal's settings.
 - **One server process assumed.** A second process would need a database-level lock or row version on the key.
