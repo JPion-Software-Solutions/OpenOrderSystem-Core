@@ -1,3 +1,5 @@
+using OpenOrderSystem.Core.Services.Config.Interfaces;
+
 namespace OpenOrderSystem.Core.Services.Ordering;
 
 /// <summary>
@@ -38,6 +40,23 @@ public static class OrderingConfigKeys
     /// <summary>Minutes a slot hold lasts before it expires.</summary>
     public const string HoldMinutes = "site:ordering.slots.holdMinutes";
     public const int DefaultHoldMinutes = 10;
+
+    /// <summary>
+    /// Seconds between runs of the ordering job, which promotes queued orders and auto-advances orders. Each run
+    /// also moves every order due before the next run, so orders move up to this long early. Read when the job is
+    /// scheduled, so a change takes effect on the next schedule rebuild. Zero or less means the default.
+    /// </summary>
+    public const string TickIntervalSeconds = "oos:order_advance_interval_seconds";
+    public const int DefaultTickIntervalSeconds = 20;
+
+    /// <summary>
+    /// The ordering job's run interval: <see cref="TickIntervalSeconds"/>, or its default when unset or not above zero.
+    /// </summary>
+    public static async Task<TimeSpan> GetTickIntervalAsync(IConfigurationStore config)
+    {
+        var seconds = await config.GetConfigurationAsync(TickIntervalSeconds, DefaultTickIntervalSeconds);
+        return TimeSpan.FromSeconds(seconds > 0 ? seconds : DefaultTickIntervalSeconds);
+    }
 
     /// <summary>Local time at which the business day rolls over (a <see cref="TimeOnly"/>).</summary>
     public const string EndOfDay = "site:ordering.endOfDay";

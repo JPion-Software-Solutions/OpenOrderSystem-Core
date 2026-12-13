@@ -18,17 +18,26 @@ public interface IOrderStageService
 {
     /// <summary>
     /// Promotes every queued order whose slot is within the lead time (<c>ScheduledFor - leadTime &lt;= now</c>)
-    /// into its entry stage. Called by the order stage job.
+    /// into its entry stage, or will be within <paramref name="lookahead"/>. Called by the order stage job.
     /// </summary>
+    /// <param name="lookahead">
+    /// Also promote orders due this soon. The job passes its run interval, so an order due before the next run moves
+    /// on this one, up to that long early, rather than up to that long late. An order promoted early enters its stage
+    /// now.
+    /// </param>
     /// <returns>The number of orders promoted.</returns>
-    Task<int> PromoteDueOrdersAsync();
+    Task<int> PromoteDueOrdersAsync(TimeSpan lookahead = default);
 
     /// <summary>
-    /// Advances every active order whose <c>StageAdvanceTime</c> has passed to its stage's next stage.
-    /// Called by the order stage job.
+    /// Advances every active order whose <c>StageAdvanceTime</c> has passed, or will within
+    /// <paramref name="lookahead"/>, to its stage's next stage. Called by the order stage job.
     /// </summary>
+    /// <param name="lookahead">
+    /// Also advance orders due this soon; see <see cref="PromoteDueOrdersAsync"/>. An order advanced early enters its
+    /// next stage now.
+    /// </param>
     /// <returns>The number of orders advanced.</returns>
-    Task<int> AdvanceDueOrdersAsync();
+    Task<int> AdvanceDueOrdersAsync(TimeSpan lookahead = default);
 
     /// <summary>Staff early promotion: moves a queued order into its entry stage now.</summary>
     Task<OrderStageResult> PromoteNowAsync(Guid orderId);

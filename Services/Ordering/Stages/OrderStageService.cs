@@ -30,10 +30,10 @@ public class OrderStageService : IOrderStageService
     }
 
     /// <inheritdoc/>
-    public async Task<int> PromoteDueOrdersAsync()
+    public async Task<int> PromoteDueOrdersAsync(TimeSpan lookahead = default)
     {
         var now = DateTimeOffset.UtcNow;
-        var cutoff = now + await _timekeeping.GetLeadTimeAsync();
+        var cutoff = now + await _timekeeping.GetLeadTimeAsync() + lookahead;
 
         await using var db = await _contextFactory.CreateDbContextAsync();
         var due = await db.OrderQueue
@@ -51,14 +51,15 @@ public class OrderStageService : IOrderStageService
     }
 
     /// <inheritdoc/>
-    public async Task<int> AdvanceDueOrdersAsync()
+    public async Task<int> AdvanceDueOrdersAsync(TimeSpan lookahead = default)
     {
         var now = DateTimeOffset.UtcNow;
+        var cutoff = now + lookahead;
 
         await using var db = await _contextFactory.CreateDbContextAsync();
         var due = await db.Orders
             .Include(o => o.CurrentStage)
-            .Where(o => o.CurrentStageId != null && o.StageAdvanceTime != null && o.StageAdvanceTime <= now)
+            .Where(o => o.CurrentStageId != null && o.StageAdvanceTime != null && o.StageAdvanceTime <= cutoff)
             .ToListAsync();
         if (due.Count == 0)
             return 0;

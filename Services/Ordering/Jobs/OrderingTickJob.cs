@@ -29,15 +29,8 @@ namespace OpenOrderSystem.Core.Services.Ordering.Jobs;
 [DisallowConcurrentExecution]
 public class OrderingTickJob : IOosJob
 {
-    /// <summary>
-    /// The run interval used when the config store has no usable value for it.
-    /// </summary>
-    private const int DEFAULT_RUN_INTERVAL_SECONDS = 20;
-
-    /// <summary>
-    /// The config store key holding the run interval, in seconds.
-    /// </summary>
-    private const string INTERVAL_SECONDS_CONFIG_KEY = "oos:order_advance_interval_seconds";
+    /// <summary>The job data key holding the run interval in seconds, so each run knows how far to look ahead.</summary>
+    private const string IntervalDataKey = "intervalSeconds";
 
     /// <summary>
     /// The minimum time between cart sweeps. Cart lifetimes are measured in minutes, so sweeping on every
@@ -65,19 +58,22 @@ public class OrderingTickJob : IOosJob
     public static async Task RegisterAsync(IServiceProvider services, IScheduler scheduler, CancellationToken cancellationToken)
     {
         var configStore = services.GetRequiredService<IConfigurationStore>();
-        var interval = await configStore.GetConfigurationAsync<int>(INTERVAL_SECONDS_CONFIG_KEY, DEFAULT_RUN_INTERVAL_SECONDS);
-
-        if (interval <= 0)
+        var configured = await configStore.GetConfigurationAsync(
+            OrderingConfigKeys.TickIntervalSeconds, OrderingConfigKeys.DefaultTickIntervalSeconds);
+        if (configured <= 0)
         {
             var logger = services.GetRequiredService<ILogger<OrderingTickJob>>();
             logger.LogWarning(
                 "Config key {Key} is {Value}, which is not a valid interval. Using the default of {Default} seconds.",
-                INTERVAL_SECONDS_CONFIG_KEY, interval, DEFAULT_RUN_INTERVAL_SECONDS);
-            interval = DEFAULT_RUN_INTERVAL_SECONDS;
+                OrderingConfigKeys.TickIntervalSeconds, configured, OrderingConfigKeys.DefaultTickIntervalSeconds);
         }
+
+        // The same rule the terminal reads it by, so its "soon" matches how early the job moves orders.
+        var interval = (int)(await OrderingConfigKeys.GetTickIntervalAsync(configStore)).TotalSeconds;
 
         var job = JobBuilder.Create<OrderingTickJob>()
             .WithIdentity(nameof(OrderingTickJob), IOosJob.Group)
+            .UsingJobData(IntervalDataKey, interval)
             .Build();
 
         var trigger = TriggerBuilder.Create()
@@ -117,17 +113,23 @@ public class OrderingTickJob : IOosJob
     /// then sweeps expired carts if <see cref="CartSweepInterval"/> has passed since the last sweep.
     /// </summary>
     /// <remarks>
-    /// Promotion runs first. An order promoted in this run gets a stage advance time measured from now, so it
-    /// is only advanced in the same run when its entry stage has an auto-complete time of zero. A failed cart
+    /// Each step looks one run interval ahead: an order due before the next run moves on this one, up to an interval
+    /// early, rather than waiting up to an interval late. Promotion runs first. An order promoted in this run gets a
+    /// stage advance time measured from now, so it is only advanced in the same run when its entry stage's
+    /// auto-complete time is within the interval. A failed cart
     /// sweep still counts as an attempt, so a persistent failure is retried at the sweep pace rather than on
     /// every tick.
     /// </remarks>
     /// <param name="context">The Quartz execution context.</param>
     public async Task Execute(IJobExecutionContext context)
     {
+        var lookahead = context.MergedJobDataMap.TryGetIntValue(IntervalDataKey, out var seconds) && seconds > 0
+            ? TimeSpan.FromSeconds(seconds)
+            : TimeSpan.Zero;
+
         try
         {
-            await _orderStageService.PromoteDueOrdersAsync();
+            await _orderStageService.PromoteDueOrdersAsync(lookahead);
         }
         catch (Exception ex)
         {
@@ -136,7 +138,7 @@ public class OrderingTickJob : IOosJob
 
         try
         {
-            await _orderStageService.AdvanceDueOrdersAsync();
+            await _orderStageService.AdvanceDueOrdersAsync(lookahead);
         }
         catch (Exception ex)
         {

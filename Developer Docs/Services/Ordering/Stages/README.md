@@ -31,8 +31,8 @@ Stage effects (ticket printing, sounds, customer notifications) are **not implem
 
 | Method | Behavior |
 |---|---|
-| `PromoteDueOrdersAsync()` | Promotes every queued order where `ScheduledFor − leadTime <= now` into its `EntryStageId` stage: clears `IsQueued`, enters the stage, deletes the queue row. Returns the count. |
-| `AdvanceDueOrdersAsync()` | Advances every active order whose `StageAdvanceTime` has passed to its stage's `NextStage`. If the stage has no next stage, the advance time is cleared (and a warning logged) so it isn't retried every tick. Returns the count. |
+| `PromoteDueOrdersAsync(lookahead)` | Promotes every queued order where `ScheduledFor − leadTime <= now + lookahead` into its `EntryStageId` stage: clears `IsQueued`, enters the stage, deletes the queue row. Returns the count. |
+| `AdvanceDueOrdersAsync(lookahead)` | Advances every active order whose `StageAdvanceTime` is at most `now + lookahead` to its stage's `NextStage`. If the stage has no next stage, the advance time is cleared (and a warning logged) so it isn't retried every tick. Returns the count. |
 | `PromoteNowAsync(orderId)` | Staff early promotion. `NotQueued` if the order isn't in the queue. |
 | `AdvanceNowAsync(orderId)` | Staff manual advance. `NotActive` if still queued, `AtFinalStage` if the stage has no next stage. |
 | `GetChainViewAsync(headerId)` | An untracked `OrderStageChainView` of a main or shadow chain, or `null`. |
@@ -51,6 +51,11 @@ Each run promotes due orders, then advances due orders, then sweeps expired cart
 last sweep. Each step has its own try/catch, so one failing doesn't skip the others, and runs never overlap
 (`[DisallowConcurrentExecution]`). The interval comes from `oos:order_advance_interval_seconds` (default 20), read
 when the schedule is built, so a change applies on the next rebuild.
+
+Each run looks one interval ahead: it passes the interval as the `lookahead`, so an order due before the next run moves
+on this one. Orders move up to one interval early instead of up to one interval late. An order moved early enters its
+stage when it's moved, not at its due time. The staff terminal masks this by showing "Soon" on a countdown in its last
+interval, instead of a time the order may not wait for.
 
 If a batch collides with a staff action on the same order (for example the queue row was already removed by an
 early promotion), the whole batch is dropped and picked up again on the next run.

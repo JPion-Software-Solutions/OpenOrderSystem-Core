@@ -21,8 +21,10 @@ The config store caches values for 2 minutes, so changes can take up to that lon
 
 Local time comes from `ITimeNormalizationService` (the `local_time_zone` key, default UTC).
 
-`OrderingTickJob` reads its run interval from `oos:order_advance_interval_seconds` (default `20`; zero or less falls
-back to the default). It is read when the schedule is built. See [Stages → The job](Stages/README.md#the-job).
+`OrderingTickJob` reads its run interval from `oos:order_advance_interval_seconds`
+(`OrderingConfigKeys.TickIntervalSeconds`, default `20`; zero or less falls back to the default; read it with
+`OrderingConfigKeys.GetTickIntervalAsync`). It is read when the schedule is built. Orders move up to one interval
+early, and the staff terminal shows "Soon" for that long. See [Stages → The job](Stages/README.md#the-job).
 
 ## `site:schedules` format
 
