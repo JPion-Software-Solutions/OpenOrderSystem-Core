@@ -1,0 +1,68 @@
+@*
+    Step-by-step wizard on a frosted card over a dark gradient. Shared by every setup flow (terminal setup now,
+    initial setup later), so it depends on nothing but static files: no config store, no store branding, nothing
+    staff-only. A page that wants branding adds it in the WizardIntro section.
+
+    The page sets:
+      ViewData["Title"]              The card's heading, and the window title.
+      ViewData["WizardAction"]       Where Finish posts the JSON body. Required.
+      ViewData["WizardSubtitle"]     Optional line under the heading.
+      ViewData["WizardFinishLabel"]  Optional text for the last step's button. Defaults to "Finish".
+
+    The page body is its steps, in order, each a <section class="wizard-step" data-step-title="..."> with an
+    optional data-errors="Key Prefix*" naming the server error keys it owns. The page then calls createWizard from
+    /js/wizard.js in its Scripts section. Sections: WizardIntro (in the card's head), AfterCard (under the card,
+    outside the form, for things like a separate reset form), AppendHead and Scripts.
+*@
+
+@{
+    Layout = "_HtmlBaseLayout";
+    var action = ViewData["WizardAction"] as string
+        ?? throw new InvalidOperationException("A wizard page must set ViewData[\"WizardAction\"].");
+    var subtitle = ViewData["WizardSubtitle"] as string;
+    var finishLabel = ViewData["WizardFinishLabel"] as string ?? "Finish";
+}
+
+@section AppendHead
+{
+    <link href="~/css/wizard.css" rel="stylesheet" asp-append-version="true" />
+    @await RenderSectionAsync("AppendHead", required: false)
+}
+
+@section Scripts
+{
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+<div class="wizard-backdrop" aria-hidden="true"></div>
+
+<div class="wizard-shell">
+    <form id="wizard" class="wizard" action="@action" method="post" novalidate data-wizard>
+        @Html.AntiForgeryToken()
+
+        <header class="wizard-head">
+            @await RenderSectionAsync("WizardIntro", required: false)
+            <h1>@ViewData["Title"]</h1>
+            @if (!string.IsNullOrWhiteSpace(subtitle))
+            {
+                <p class="wizard-subtitle">@subtitle</p>
+            }
+            @* Filled by wizard.js from the steps' data-step-title. *@
+            <ol class="wizard-progress" aria-label="Steps"></ol>
+        </header>
+
+        <div class="wizard-alert" role="alert" hidden></div>
+
+        <div class="wizard-panels">
+            @RenderBody()
+        </div>
+
+        <footer class="wizard-nav">
+            <button type="button" class="wizard-button wizard-button-secondary" data-wizard-back hidden>Back</button>
+            <button type="button" class="wizard-button" data-wizard-next>Next</button>
+            <button type="submit" class="wizard-button" data-wizard-finish hidden>@finishLabel</button>
+        </footer>
+    </form>
+
+    @await RenderSectionAsync("AfterCard", required: false)
+</div>

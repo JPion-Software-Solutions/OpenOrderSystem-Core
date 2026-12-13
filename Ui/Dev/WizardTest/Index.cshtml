@@ -1,0 +1,182 @@
+@*
+    Development-only design review for the shared wizard. Placeholder steps, each using a different layout: long text
+    that scrolls the whole step, a licence in its own scroll box, choice tiles, form fields and switches, and a review
+    summary. Finish posts to the dev endpoint, which saves nothing.
+*@
+
+@{
+    Layout = "_WizardLayout";
+    ViewData["Title"] = "Wizard Test";
+    ViewData["WizardSubtitle"] = "Lorem ipsum dolor sit amet, consectetur adipiscing elit.";
+    ViewData["WizardAction"] = Url.Action("Index");
+    ViewData["WizardFinishLabel"] = "Finish";
+}
+
+@* Step 1: text only. *@
+<section class="wizard-step" data-step-title="Welcome">
+    <h2>Lorem ipsum dolor sit amet</h2>
+    <p class="wizard-hint">Consectetur adipiscing elit, sed do eiusmod tempor incididunt.</p>
+    <p>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore
+        magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo
+        consequat.
+    </p>
+    @* Long enough to scroll the whole step on most screens. *@
+    @for (var i = 0; i < 8; i++)
+    {
+        <p>
+            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+            Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+            Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem
+            aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.
+        </p>
+    }
+    <p>Fin. This is the last paragraph of the step.</p>
+</section>
+
+@* Licence: long preformatted text in its own scroll box, with the required checkbox always in view under it. *@
+<section class="wizard-step" data-step-title="Licence">
+    <h2>Lorem ipsum licence</h2>
+    <p class="wizard-hint">Read the terms below. Accepting is required to continue.</p>
+    <div class="wizard-scroll">
+        <div class="wizard-scroll-body wizard-scroll-text" tabindex="0">@{
+            var licence = new System.Text.StringBuilder();
+            licence.AppendLine("LOREM IPSUM PUBLIC LICENSE");
+            licence.AppendLine("Version 3, 29 Iunius 2007");
+            licence.AppendLine();
+            for (var section = 0; section <= 14; section++)
+            {
+                licence.AppendLine($"{section}. Consectetur Adipiscing.");
+                licence.AppendLine();
+                licence.AppendLine("  Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,");
+                licence.AppendLine("quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute");
+                licence.AppendLine("irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.");
+                licence.AppendLine();
+            }
+            licence.Append("END OF TERMS AND CONDITIONS");
+        }@licence.ToString()</div>
+    </div>
+    <label class="wizard-switch">
+        <input type="checkbox" name="accept" required />
+        I accept the terms of the Lorem Ipsum Public License
+    </label>
+</section>
+
+@* Step 2: choice tiles. Required, so Next shows the browser's own message until one is picked. *@
+<section class="wizard-step" data-step-title="Choose" data-errors="Choice">
+    <h2>Sed ut perspiciatis</h2>
+    <p class="wizard-hint">Pick one. Nemo enim ipsam voluptatem quia voluptas sit aspernatur.</p>
+    <div class="wizard-choices">
+        @foreach (var (value, title, detail) in new[]
+        {
+            ("alpha", "Lorem ipsum", "Dolor sit amet, consectetur adipiscing."),
+            ("beta", "Sed do eiusmod", "Tempor incididunt ut labore et dolore."),
+            ("gamma", "Ut enim ad minim", "Veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip."),
+            ("delta", "Duis aute irure", "In reprehenderit in voluptate."),
+        })
+        {
+            <label class="wizard-choice">
+                <input type="radio" name="choice" value="@value" required />
+                <span class="wizard-choice-title">@title</span>
+                <span class="wizard-choice-detail">@detail</span>
+            </label>
+        }
+        <label class="wizard-choice">
+            <input type="radio" name="choice" value="disabled" disabled />
+            <span class="wizard-choice-title">Excepteur sint</span>
+            <span class="wizard-choice-detail">Disabled: occaecat cupidatat non proident.</span>
+        </label>
+    </div>
+</section>
+
+@* Step 3: fields and switches. *@
+<section class="wizard-step" data-step-title="Details" data-errors="Details.*">
+    <h2>At vero eos et accusamus</h2>
+    <p class="wizard-hint">Et iusto odio dignissimos ducimus qui blanditiis praesentium.</p>
+
+    <div class="wizard-field">
+        <label for="wt-name">Name</label>
+        <input id="wt-name" name="name" type="text" required placeholder="Lorem ipsum" autocomplete="off" />
+    </div>
+
+    <div class="wizard-field">
+        <label for="wt-size">Size</label>
+        <select id="wt-size" name="size">
+            <option>Parvum</option>
+            <option selected>Medium</option>
+            <option>Magnum</option>
+        </select>
+    </div>
+
+    <div class="wizard-field">
+        <label for="wt-notes">Notes</label>
+        <textarea id="wt-notes" name="notes" rows="3" placeholder="Quis autem vel eum iure reprehenderit..."></textarea>
+    </div>
+
+    <div class="wizard-field">
+        <span class="wizard-label">Options</span>
+        <label class="wizard-switch"><input type="checkbox" name="optionOne" checked /> Temporibus autem quibusdam</label>
+        <label class="wizard-switch"><input type="checkbox" name="optionTwo" /> Itaque earum rerum hic tenetur</label>
+    </div>
+</section>
+
+@* Step 4: a summary of the earlier steps, filled when the step is shown. *@
+<section class="wizard-step" data-step-title="Review">
+    <h2>Nam libero tempore</h2>
+    <p class="wizard-hint">Check everything before finishing. Nothing is saved on this test page.</p>
+
+    <dl class="wizard-summary">
+        <dt>Choice</dt><dd data-summary="choice"></dd>
+        <dt>Name</dt><dd data-summary="name"></dd>
+        <dt>Size</dt><dd data-summary="size"></dd>
+        <dt>Notes</dt><dd data-summary="notes"></dd>
+    </dl>
+
+    <label class="wizard-switch">
+        <input type="checkbox" id="wt-show-errors" />
+        Answer Finish with server errors (one for steps 2 and 3, and one no step owns)
+    </label>
+</section>
+
+@section AfterCard
+{
+    <p class="wizard-test-result" role="status" hidden>Finished. Nothing was saved. Reload to start again.</p>
+}
+
+@section AppendHead
+{
+    <style>
+        .wizard-test-result {
+            margin: 0;
+            padding: .6rem 1rem;
+            border-radius: .75rem;
+            background-color: oklch(0.45 0.1 150 / .35);
+            color: var(--wizard-text);
+        }
+    </style>
+}
+
+@section Scripts
+{
+    <script type="module">
+        import { createWizard } from '@Url.Content("~/js/wizard.js")';
+
+        const form = document.getElementById('wizard');
+        const field = name => form.elements[name];
+
+        createWizard(form, {
+            collect: () => ({
+                choice: field('choice').value,
+                details: { name: field('name').value, size: field('size').value, notes: field('notes').value },
+                showErrors: document.getElementById('wt-show-errors').checked,
+            }),
+            onSaved: () => document.querySelector('.wizard-test-result').hidden = false,
+        });
+
+        // Fill the review from the earlier steps whenever it is shown.
+        form.addEventListener('wizard:stepchange', ({ detail }) => {
+            for (const dd of detail.step.querySelectorAll('[data-summary]'))
+                dd.textContent = field(dd.dataset.summary).value || '—';
+        });
+    </script>
+}

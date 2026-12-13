@@ -1,0 +1,624 @@
+/*!
+ * Styles for OOS Core setup wizards.
+ *
+ * Open Order System (OOS) Core
+ * Copyright (C) 2025-2026 JPion Software Solutions, LLC
+ * Contact: contact@jpion.codes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Every colour comes from --wizard-hue, so a whole wizard can be shifted by changing one number. Setup flows share
+   the default (the steelblue family the auth card uses) so they feel like one product. */
+:root {
+    --wizard-hue: 240;
+    /* Text colours are solid rather than see-through, so they keep their contrast whatever shows behind the card. */
+    --wizard-text: oklch(0.98 0.005 var(--wizard-hue));
+    --wizard-text-muted: oklch(0.84 0.02 var(--wizard-hue));
+    --wizard-text-faint: oklch(0.7 0.02 var(--wizard-hue));
+    --wizard-accent: oklch(0.78 0.11 var(--wizard-hue));
+    /* Mostly opaque: the gradient tints the card without its bright patches washing out the text. */
+    --wizard-surface: oklch(0.17 0.025 var(--wizard-hue) / 0.82);
+    --wizard-field-bg: oklch(0.12 0.025 var(--wizard-hue) / 0.75);
+    --wizard-line: oklch(0.75 0.04 var(--wizard-hue) / 0.35);
+    --wizard-danger: oklch(0.86 0.1 25);
+    --wizard-radius: 2rem;
+    /* Touch first: setup is often done on the terminal's own screen. */
+    --wizard-target: 3rem;
+}
+
+/* ---- Background: a dark mesh of soft colour, with grain so the gradients don't band on cheap screens. ---- */
+
+.wizard-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-color: oklch(0.17 0.03 var(--wizard-hue));
+    background-image:
+        radial-gradient(60vmax 50vmax at 12% 18%, oklch(0.45 0.12 calc(var(--wizard-hue) - 30) / 0.55), transparent 70%),
+        radial-gradient(55vmax 45vmax at 88% 25%, oklch(0.4 0.14 calc(var(--wizard-hue) + 40) / 0.45), transparent 70%),
+        radial-gradient(70vmax 60vmax at 60% 105%, oklch(0.36 0.1 var(--wizard-hue) / 0.6), transparent 70%);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.05;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+}
+
+/* Above the backdrop, centring the card. */
+.wizard-shell {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 2rem 1rem;
+    color: var(--wizard-text);
+}
+
+/* ---- The card ---- */
+
+.wizard {
+    width: min(100%, 800px);
+    /* Fits the screen: the head and buttons stay put and the step scrolls between them. A flex column, not a grid:
+       with only a max-height, a grid sizes its rows to their content and the buttons get cut off below the card. */
+    max-height: calc(100dvh - 4rem);
+    display: flex;
+    flex-direction: column;
+
+    > * {
+        flex: none;
+    }
+    border-radius: var(--wizard-radius);
+    corner-shape: squircle;
+    border: 1px solid var(--wizard-line);
+    background-color: var(--wizard-surface);
+    backdrop-filter: blur(24px);
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.08),
+        0 2rem 4rem oklch(0.1 0.03 var(--wizard-hue) / 0.5);
+    overflow: hidden;
+
+    &[aria-busy] {
+        cursor: progress;
+    }
+}
+
+.wizard-head {
+    padding: 2rem 2rem 1.25rem;
+    text-align: center;
+
+    h1 {
+        margin: 0;
+        font-size: 2.2rem;
+        font-weight: 700;
+    }
+}
+
+.wizard-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--wizard-text-muted);
+}
+
+/* ---- Progress: one numbered button per step, joined by a line. Only reached steps can be pressed. ---- */
+
+.wizard-progress {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+
+    li {
+        flex: 1 1 0;
+        max-width: 10rem;
+        position: relative;
+
+        /* The line to the previous step, behind the numbers. */
+        & + li::before {
+            content: "";
+            position: absolute;
+            top: calc(var(--wizard-target) / 2);
+            right: 50%;
+            width: 100%;
+            height: 2px;
+            background-color: var(--wizard-line);
+        }
+    }
+}
+
+.wizard-progress-step {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    color: var(--wizard-text-muted);
+
+    &:disabled {
+        cursor: default;
+        color: var(--wizard-text-faint);
+    }
+
+    &:focus-visible .wizard-progress-number {
+        outline: 2px solid var(--wizard-text);
+        outline-offset: 3px;
+    }
+
+    &[data-state="reached"] .wizard-progress-number {
+        border-color: var(--wizard-accent);
+        color: var(--wizard-accent);
+    }
+
+    &[data-state="current"] {
+        color: var(--wizard-text);
+
+        .wizard-progress-number {
+            border-color: var(--wizard-accent);
+            background-color: var(--wizard-accent);
+            color: oklch(0.18 0.03 var(--wizard-hue));
+        }
+    }
+
+    &[data-error] .wizard-progress-number {
+        border-color: var(--wizard-danger);
+        box-shadow: 0 0 0 3px oklch(0.6 0.17 25 / 0.35);
+    }
+}
+
+.wizard-progress-number {
+    width: var(--wizard-target);
+    height: var(--wizard-target);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid var(--wizard-line);
+    /* Opaque, so the joining line doesn't show through. */
+    background-color: oklch(0.22 0.03 var(--wizard-hue));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.wizard-progress-label {
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* Too narrow for every label: only the current step keeps its name. */
+@media (max-width: 560px) {
+    .wizard-progress-step:not([data-state="current"]) .wizard-progress-label {
+        display: none;
+    }
+}
+
+/* ---- Messages ---- */
+
+.wizard-alert,
+.wizard-step-errors {
+    margin: 0;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.75rem;
+    border: 1px solid oklch(0.65 0.17 25 / 0.5);
+    background-color: oklch(0.35 0.12 25 / 0.6);
+    color: var(--wizard-danger);
+    font-size: 0.95rem;
+
+    p {
+        margin: 0;
+    }
+}
+
+.wizard-alert {
+    margin: 0 2rem 1rem;
+}
+
+.wizard-step-errors {
+    list-style: none;
+    margin-bottom: 1.25rem;
+}
+
+/* ---- Steps ---- */
+
+.wizard-panels {
+    /* The only part that gives way when the card hits the screen height. */
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wizard-line) transparent;
+    padding: 0.5rem 2rem 1.5rem;
+}
+
+.wizard-step {
+    outline: none;
+
+    > h2 {
+        margin: 0 0 0.35rem;
+        font-size: 1.4rem;
+        font-weight: 600;
+    }
+
+    > .wizard-hint {
+        margin: 0 0 1.25rem;
+        color: var(--wizard-text-muted);
+    }
+}
+
+/* ---- Fields ---- */
+
+.wizard-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 1.1rem;
+
+    > label,
+    > .wizard-label {
+        padding-left: 0.25rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--wizard-text-muted);
+    }
+
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+        min-height: var(--wizard-target);
+        padding: 0.6rem 0.9rem;
+        border-radius: 0.9rem;
+        border: 1px solid var(--wizard-line);
+        background-color: var(--wizard-field-bg);
+        color: var(--wizard-text);
+        font: inherit;
+
+        &::placeholder {
+            color: var(--wizard-text-faint);
+        }
+
+        &:focus-visible {
+            outline: none;
+            border-color: var(--wizard-accent);
+            box-shadow: 0 0 0 3px oklch(from var(--wizard-accent) l c h / 0.3);
+        }
+    }
+
+    :user-invalid {
+        border-color: var(--wizard-danger);
+    }
+}
+
+/* A set of choices as large tiles, each a <label class="wizard-choice"> around a radio or checkbox and its content.
+   Used for picking a chain, an orientation, and so on. */
+.wizard-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+}
+
+.wizard-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-height: var(--wizard-target);
+    padding: 1rem 1.1rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--wizard-line);
+    background-color: var(--wizard-field-bg);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    /* The input stays focusable for keyboards and screen readers; the tile shows its state. */
+    > input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &:hover {
+        border-color: oklch(from var(--wizard-accent) l c h / 0.6);
+    }
+
+    &:has(> input:checked) {
+        border-color: var(--wizard-accent);
+        background-color: oklch(from var(--wizard-accent) 0.3 c h / 0.45);
+        box-shadow: inset 0 0 0 1px var(--wizard-accent);
+    }
+
+    &:has(> input:focus-visible) {
+        outline: 2px solid var(--wizard-text);
+        outline-offset: 3px;
+    }
+
+    &:has(> input:disabled) {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .wizard-choice-title {
+        font-weight: 600;
+    }
+
+    .wizard-choice-detail {
+        font-size: 0.9rem;
+        color: var(--wizard-text-muted);
+    }
+}
+
+/* An on/off switch: <label class="wizard-switch"><input type="checkbox"> Text</label>. */
+.wizard-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--wizard-target);
+    cursor: pointer;
+
+    > input {
+        appearance: none;
+        flex: none;
+        width: 3.25rem;
+        height: 1.9rem;
+        margin: 0;
+        border-radius: 999px;
+        border: 1px solid var(--wizard-line);
+        background-color: var(--wizard-field-bg);
+        position: relative;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 0.2rem;
+            width: 1.4rem;
+            height: 1.4rem;
+            border-radius: 50%;
+            background-color: var(--wizard-text);
+            translate: 0 -50%;
+            transition: left 0.15s ease;
+        }
+
+        &:checked {
+            border-color: var(--wizard-accent);
+            background-color: var(--wizard-accent);
+
+            &::after {
+                left: calc(100% - 1.6rem);
+                background-color: oklch(0.18 0.03 var(--wizard-hue));
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wizard-text);
+            outline-offset: 3px;
+        }
+    }
+}
+
+/* A fixed-height box that scrolls on its own, for long text such as a licence, so what follows it (an "I accept"
+   checkbox) stays in view:
+     <div class="wizard-scroll"><div class="wizard-scroll-body" tabindex="0">...</div></div>
+   The outer box is the rounded frame and the body scrolls inside its padding: a scrollbar on the rounded box itself
+   would run square past its corners. tabindex lets keyboards scroll it. Add .wizard-scroll-text to the body for
+   preformatted text that keeps its line breaks. */
+.wizard-scroll {
+    margin-bottom: 1.1rem;
+    padding: 0.5rem 0.4rem 0.5rem 0;
+    border-radius: 1.1rem;
+    border: 1px solid var(--wizard-line);
+    background-color: var(--wizard-field-bg);
+
+    &:has(> .wizard-scroll-body:focus-visible) {
+        border-color: var(--wizard-accent);
+        box-shadow: 0 0 0 3px oklch(from var(--wizard-accent) l c h / 0.3);
+    }
+}
+
+.wizard-scroll-body {
+    max-height: min(40dvh, 22rem);
+    overflow-y: auto;
+    padding: 0.5rem 0.8rem 0.5rem 1.1rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wizard-line) transparent;
+    outline: none;
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+
+    &.wizard-scroll-text {
+        white-space: pre-wrap;
+        font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+        font-size: 0.85rem;
+        line-height: 1.55;
+    }
+}
+
+/* Faded edges while there's more to scroll that way. wizard.js sets the attributes. */
+:is(.wizard-panels, .wizard-scroll-body) {
+    --wizard-fade: 2rem;
+
+    &[data-more-below] {
+        mask-image: linear-gradient(to bottom, black calc(100% - var(--wizard-fade)), transparent);
+    }
+
+    &[data-more-above] {
+        mask-image: linear-gradient(to top, black calc(100% - var(--wizard-fade)), transparent);
+    }
+
+    &[data-more-above][data-more-below] {
+        mask-image: linear-gradient(to bottom, transparent, black var(--wizard-fade), black calc(100% - var(--wizard-fade)), transparent);
+    }
+}
+
+/* A review of earlier answers: <dl class="wizard-summary"><dt>Label</dt><dd>Value</dd>...</dl>. */
+.wizard-summary {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) 1fr;
+    margin: 0 0 1.25rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--wizard-line);
+    background-color: var(--wizard-field-bg);
+    overflow: hidden;
+
+    dt,
+    dd {
+        margin: 0;
+        padding: 0.75rem 1.1rem;
+        border-top: 1px solid var(--wizard-line);
+    }
+
+    dt:first-of-type,
+    dt:first-of-type + dd {
+        border-top: none;
+    }
+
+    dt {
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--wizard-text-muted);
+        align-content: center;
+    }
+
+    dd {
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ---- Buttons ---- */
+
+.wizard-nav {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1.25rem 2rem 1.75rem;
+    border-top: 1px solid var(--wizard-line);
+
+    /* Back sits on the left, away from Next, so they aren't pressed by mistake. */
+    [data-wizard-back] {
+        margin-right: auto;
+    }
+}
+
+.wizard-button {
+    min-height: var(--wizard-target);
+    min-width: 8rem;
+    padding: 0.7rem 1.4rem;
+    border: none;
+    border-radius: 1rem;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: oklch(0.16 0.03 var(--wizard-hue));
+    background: linear-gradient(to bottom, oklch(from var(--wizard-accent) calc(l + 0.06) c h), var(--wizard-accent));
+    box-shadow: 0 0.5rem 1.5rem oklch(0.1 0.03 var(--wizard-hue) / 0.45);
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+
+    &:hover:not(:disabled) {
+        filter: brightness(1.08);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(1px);
+    }
+
+    &:disabled {
+        cursor: progress;
+        opacity: 0.6;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wizard-text);
+        outline-offset: 3px;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.wizard-button-secondary {
+    color: var(--wizard-text);
+    background: transparent;
+    border: 1px solid var(--wizard-line);
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+        filter: none;
+        border-color: var(--wizard-accent);
+        background-color: oklch(from var(--wizard-accent) l c h / 0.1);
+    }
+}
+
+/* Short screens (a landscape tablet, a small terminal): shrink the head and buttons so the step keeps the room. */
+@media (max-height: 720px) {
+    .wizard-shell {
+        padding: 1rem;
+    }
+
+    .wizard {
+        max-height: calc(100dvh - 2rem);
+    }
+
+    .wizard-head {
+        padding: 1rem 1.5rem 0.75rem;
+
+        h1 {
+            font-size: 1.6rem;
+        }
+    }
+
+    .wizard-subtitle {
+        display: none;
+    }
+
+    .wizard-progress {
+        margin-top: 0.75rem;
+    }
+
+    .wizard-progress-step:not([data-state="current"]) .wizard-progress-label {
+        display: none;
+    }
+
+    .wizard-panels {
+        padding-inline: 1.5rem;
+    }
+
+    .wizard-nav {
+        padding: 0.75rem 1.5rem 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wizard *,
+    .wizard *::after {
+        transition: none !important;
+    }
+}
