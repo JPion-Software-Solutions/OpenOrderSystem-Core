@@ -166,6 +166,10 @@ public class TerminalController(
     /// The guest mode terminal. Sends the browser to setup if it has no guest config, or the config's chain no
     /// longer exists.
     /// </summary>
+    /// <remarks>
+    /// Renders the same <c>Index</c> view as a device terminal. Only the model's source differs: here it is built
+    /// from the guest config the cookie points at.
+    /// </remarks>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Guest()
@@ -175,7 +179,7 @@ public class TerminalController(
 
         // Renew, so the cookie lapses with the stored config rather than before it.
         SetGuestCookie(guest.Token);
-        return View(ToPageModel(TerminalMode.Guest, guest.Resolved));
+        return View(nameof(Index), ToPageModel(TerminalMode.Guest, guest.Resolved));
     }
 
     /// <summary>
