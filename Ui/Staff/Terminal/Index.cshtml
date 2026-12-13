@@ -159,14 +159,14 @@
             @* The queue: orders waiting for their slot. The strip shows each upcoming slot filling towards its capacity. *@
             <section class="queue" aria-labelledby="queue-title">
                 <div class="queue-summary">
-                    <h2 id="queue-title" class="queue-title">Queue</h2>
+                    <h2 id="queue-title" class="queue-title">Upcoming Orders</h2>
                     <span class="queue-count">@queuedCount</span>
                     @if (nextDropAt is { } dropAt && untilNextDrop is { } until)
                     {
                         @* data-drops-at is for the countdown script: Unix milliseconds, like the tick's wallTime. *@
                         <span class="queue-next">
                             Next drops in
-                            <time class="queue-countdown" datetime="@dropAt.ToString("O")" data-drops-at="@dropAt.ToUnixTimeMilliseconds()">@((int)until.TotalMinutes):@until.Seconds.ToString("D2")</time>
+                            <time class="queue-countdown" datetime="@dropAt.ToString("O")" data-timer-until="@dropAt.ToUnixTimeMilliseconds()">@((int)until.TotalMinutes):@until.Seconds.ToString("D2")</time>
                         </span>
                     }
                     else
@@ -215,13 +215,15 @@
 
                     if (seed > 40)
                     {
-                        testCards = Random.Shared.Next(3);
+                        testCards = Random.Shared.Next(16);
                     }
                 }
-                @for (int i = 0; i < testCards; i++)
-                {
-                    RenderTestCard();
-                }
+                <div class="stage-cards">
+                    @for (int i = 0; i < testCards; i++)
+                    {
+                        RenderTestCard();
+                    }
+                </div>
             </div>
         }
         @{

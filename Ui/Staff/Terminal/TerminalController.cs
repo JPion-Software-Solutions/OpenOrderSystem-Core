@@ -251,7 +251,7 @@ public class TerminalController(
             new(Guid.NewGuid(), "Ready", IsInitial: false, IsTerminal: false, IsCollapsed: false,
                 PlaysAudibleSound: false, Hue: "145"),
             new(Guid.NewGuid(), "Picked up", IsInitial: false, IsTerminal: true, IsCollapsed: true,
-                PlaysAudibleSound: false, Hue: null)
+                PlaysAudibleSound: false, Hue: "328")
         ];
 
         return new TerminalPageModel(

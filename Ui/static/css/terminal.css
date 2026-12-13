@@ -107,6 +107,9 @@ main {
     width: 100%;
     height: 100%;
     display: grid;
+    /* The terminal's row is capped at what's left of the screen, so a vertical terminal scrolls inside it rather
+       than stretching the page. */
+    grid-template-rows: minmax(0, 1fr);
     
     &.with-header {
         grid-template-rows: min(calc(100% / 7.5), 250px) minmax(0, 1fr);
@@ -224,18 +227,24 @@ main > header {
         font-variant-numeric: tabular-nums;
     }
 
+    /* --slot-count, --slot-capacity and --queued are set inline by the page. The defaults here only show when the
+       page didn't set them, and are meant to look broken: a missing slot count squeezes the slots into slivers at
+       the left of the strip, and a missing capacity or queue count hazard-stripes the fills (below). */
     .queue-strip {
+        --slot-count: 48;
+        --slot-capacity: 1;
         list-style: none;
         /* Bootstrap's reboot gives lists padding and a bottom margin; the reset above loses to it on specificity. */
         margin: 0;
         padding: 0;
         min-height: 0;
         display: grid;
-        grid-template-columns: repeat(var(--slot-count, 1), minmax(0, 1fr));
+        grid-template-columns: repeat(var(--slot-count), minmax(0, 1fr));
         gap: 6px;
     }
 
     .queue-slot {
+        --queued: 1;
         --fill-colour: oklch(0.72 0.09 235);
         min-height: 0;
         display: grid;
@@ -287,9 +296,19 @@ main > header {
 
     .queue-slot-fill {
         width: 100%;
-        height: calc(var(--queued, 0) / var(--slot-capacity, 1) * 100%);
+        height: calc(var(--queued) / var(--slot-capacity) * 100%);
         background-color: var(--fill-colour);
         transition: height .6s ease, background-color .4s ease;
+    }
+
+    /* A fill with no real numbers behind it: show it full and hazard-striped rather than as a believable height. */
+    .queue-strip:not([style*="--slot-capacity"]) .queue-slot-fill,
+    .queue-slot:not([style*="--queued"]) .queue-slot-fill {
+        height: 100%;
+        background-image: repeating-linear-gradient(
+            -45deg,
+            oklch(0.85 0.18 95) 0 4px,
+            oklch(0.2 0 0) 4px 8px);
     }
 
     .queue-slot-time {
@@ -312,33 +331,67 @@ main > header {
         grid-template-rows: 1fr auto;
     }
     
+    /* Vertical: stages grow to fit their cards and the whole stack scrolls as one, under the header. */
     &.vertical {
         display: flex;
         flex-direction: column;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: oklch(0.22 0.012 250 / 0.4) transparent;
         
         .stage {
+            flex: none;
             min-height: 15%;
             margin-bottom: 1rem;
             
             &:last-child {
                 margin-bottom: 0;
             }
+
+            /* Names hang above their stage, as in horizontal, so each stage after the first leaves room for its
+               own. The first uses the terminal's top padding; the terminal-stage bar has its name inside. */
+            & + .stage:not(.terminal-stage) {
+                margin-top: 2.5rem;
+            }
+
+            /* Rows run the full width, so a centred name floats away from the cards it labels. */
+            .stage-name {
+                text-align: left;
+                padding-left: 1.5rem;
+            }
         }
     }
 }
 
 .stage {
-    /* Stages store only a hue; lightness and chroma are set here so every stage colour reads the same way. */
-    --stage-hue: 0;
-    --card-min-width: 30rem;
+    /* Stages store only a hue; lightness and chroma are set here so every stage colour reads the same way.
+       The page sets --stage-hue on each stage. This value only shows when it didn't: magenta, the usual
+       "missing" colour, striped below so it can't pass for a hue someone chose. */
+    --stage-hue: 328;
+    --card-min-width: 20rem;
     --card-gap: 1rem;
+    --hue-offset: calc(var(--stage-hue) - 15);
     
-    background-color: oklch(0.35 0.35 var(--stage-hue));
+    background-color: oklch(0.75 0.05 var(--hue-offset));
     border-radius: 2rem;
     border: 2px solid oklch(0.25 0.25 var(--stage-hue));
     padding: 1rem;
-    gap: var(--card-gap);
     position: relative;
+    /* The stage is only the rounded frame; .stage-cards scrolls inside its padding. A scrollbar on the stage itself
+       would run square past the rounded corners, and scrolling it would clip the stage name sitting above it. */
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    .stage-cards {
+        flex: 1;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: oklch(0.25 0.25 var(--hue-offset) / 0.45) transparent;
+        gap: var(--card-gap);
+    }
     
     .stage-name {
         position: absolute;
@@ -346,27 +399,31 @@ main > header {
         text-align: center;
         top: -4rem;
         font-size: 2.7rem;
-        color: oklch(0.35 0.35 var(--stage-hue));
+        color:  oklch(0.35 0.25 var(--hue-offset));
         margin-top: 10px;
     }
 
     /* Vertical: each stage is a full-width row, so cards flow along it and wrap when it fills. */
-    .terminal.vertical & {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-
-        .order-card {
-            flex: 0 1 var(--card-min-width);
-        }
+    .terminal.vertical & .stage-cards {
+        /* No scrolling of its own: it's as tall as its tallest row of cards, and the terminal scrolls instead. */
+        flex: none;
+        overflow: visible;
+        /* As many columns as fit at --card-min-width, stretched to share the leftover width. Each row is as tall
+           as its tallest card, and the cards in it stretch to match. */
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min-width), 100%), 1fr));
+        grid-auto-rows: auto;
+        align-items: stretch;
     }
 
     /* Horizontal: cards sit in one column, or two once each would still be --card-min-width wide. A column can
        never be narrower than half the stage, so a third never fits. */
-    .terminal.horizontal & {
+    .terminal.horizontal & .stage-cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(max(var(--card-min-width), (100% - var(--card-gap)) / 2), 1fr));
         align-content: start;
+        grid-auto-rows: max-content;
+        padding-right: 6px;
     }
     
     .order-card {
@@ -432,6 +489,16 @@ main > header {
             border-radius: 0 0 calc(2rem - 0.5rem) 0;
         }
     }
+}
+
+/* No hue reached the page (none set for the terminal and none of the stage's own): hazard-stripe the stage and
+   dash its border so the fault is obvious. Keyed off the inline style, the only place a hue comes from. */
+.stage:not([style*="--stage-hue"]) {
+    border-style: dashed;
+    background-image: repeating-linear-gradient(
+        -45deg,
+        transparent 0 1rem,
+        oklch(0.25 0.25 var(--stage-hue) / 0.2) 1rem 2rem);
 }
 
 /* The terminal stage is where completed orders land. It shows as a bar under the other stages, spanning all of
