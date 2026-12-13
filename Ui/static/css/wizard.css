@@ -19,11 +19,11 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-/* Every colour comes from --wizard-hue, so a whole wizard can be shifted by changing one number. Setup flows share
+/* Every color comes from --wizard-hue, so a whole wizard can be shifted by changing one number. Setup flows share
    the default (the steelblue family the auth card uses) so they feel like one product. */
 :root {
     --wizard-hue: 240;
-    /* Text colours are solid rather than see-through, so they keep their contrast whatever shows behind the card. */
+    /* Text colors are solid rather than see-through, so they keep their contrast whatever shows behind the card. */
     --wizard-text: oklch(0.98 0.005 var(--wizard-hue));
     --wizard-text-muted: oklch(0.84 0.02 var(--wizard-hue));
     --wizard-text-faint: oklch(0.7 0.02 var(--wizard-hue));
@@ -38,7 +38,7 @@
     --wizard-target: 3rem;
 }
 
-/* ---- Background: a dark mesh of soft colour, with grain so the gradients don't band on cheap screens. ---- */
+/* ---- Background: a dark mesh of soft color, with grain so the gradients don't band on cheap screens. ---- */
 
 .wizard-backdrop {
     position: fixed;
@@ -59,7 +59,7 @@
     }
 }
 
-/* Above the backdrop, centring the card. */
+/* Above the backdrop, centering the card. */
 .wizard-shell {
     position: relative;
     z-index: 1;
@@ -71,6 +71,11 @@
     gap: 1.5rem;
     padding: 2rem 1rem;
     color: var(--wizard-text);
+}
+
+/* Something under the card (the AfterCard section): leave it room, so the page doesn't scroll to reach it. */
+.wizard-shell:has(> .wizard ~ :not([hidden])) .wizard {
+    max-height: calc(100dvh - 9rem);
 }
 
 /* ---- The card ---- */
@@ -232,6 +237,12 @@
 
 .wizard-alert {
     margin: 0 2rem 1rem;
+
+    &[data-tone="success"] {
+        border-color: oklch(0.7 0.14 150 / 0.5);
+        background-color: oklch(0.38 0.09 150 / 0.6);
+        color: oklch(0.9 0.08 150);
+    }
 }
 
 .wizard-step-errors {
@@ -274,7 +285,8 @@
     gap: 0.4rem;
     margin-bottom: 1.1rem;
 
-    > label,
+    /* Not a .wizard-switch: that's a label too, but its text is the option, not a field name. */
+    > label:not(.wizard-switch),
     > .wizard-label {
         padding-left: 0.25rem;
         font-size: 0.8rem;
@@ -310,20 +322,33 @@
 }
 
 /* A set of choices as large tiles, each a <label class="wizard-choice"> around a radio or checkbox and its content.
-   Used for picking a chain, an orientation, and so on. */
+   Used for picking a chain, an orientation, and so on.
+
+   Each tile has four rows, in this order and all optional:
+     .wizard-choice-media   a picture, drawn above the name
+     .wizard-choice-title   the name
+     .wizard-choice-detail  one description
+     anything else          extra content, such as a list
+   The tiles are subgrids of the set, so every tile in a row of the set shares the same four row heights: names line up
+   with names and descriptions with descriptions, however much is above them. A row no tile in a set row uses takes no
+   space. Space between rows comes from margins on the content, not gaps, for that reason. */
 .wizard-choices {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.1rem;
+    column-gap: 0.75rem;
+    row-gap: 0;
+    margin-bottom: 0.35rem;
 }
 
 .wizard-choice {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    min-height: var(--wizard-target);
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-content: start;
+    /* Space below each tile; the set's own row gap would also open up between a tile's rows. */
+    margin-bottom: 0.75rem;
     padding: 1rem 1.1rem;
     border-radius: 1.1rem;
     border: 1px solid var(--wizard-line);
@@ -336,6 +361,31 @@
         position: absolute;
         opacity: 0;
         pointer-events: none;
+    }
+
+    > .wizard-choice-media {
+        grid-row: 1;
+        /* Pictures of different heights sit on one line, just above the name. */
+        align-self: end;
+        justify-self: start;
+        margin-bottom: 0.6rem;
+    }
+
+    > .wizard-choice-title {
+        grid-row: 2;
+        font-weight: 600;
+    }
+
+    > .wizard-choice-detail {
+        grid-row: 3;
+        margin-top: 0.35rem;
+        font-size: 0.9rem;
+        color: var(--wizard-text-muted);
+    }
+
+    > :not(input, .wizard-choice-media, .wizard-choice-title, .wizard-choice-detail) {
+        grid-row: 4;
+        margin-top: 0.75rem;
     }
 
     &:hover {
@@ -356,15 +406,6 @@
     &:has(> input:disabled) {
         cursor: not-allowed;
         opacity: 0.5;
-    }
-
-    .wizard-choice-title {
-        font-weight: 600;
-    }
-
-    .wizard-choice-detail {
-        font-size: 0.9rem;
-        color: var(--wizard-text-muted);
     }
 }
 
@@ -419,7 +460,7 @@
     }
 }
 
-/* A fixed-height box that scrolls on its own, for long text such as a licence, so what follows it (an "I accept"
+/* A fixed-height box that scrolls on its own, for long text such as a license, so what follows it (an "I accept"
    checkbox) stays in view:
      <div class="wizard-scroll"><div class="wizard-scroll-body" tabindex="0">...</div></div>
    The outer box is the rounded frame and the body scrolls inside its padding: a scrollbar on the rounded box itself

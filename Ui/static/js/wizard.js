@@ -1,5 +1,5 @@
 /*!
- * Step-by-step wizard behaviour for OOS Core setup pages.
+ * Step-by-step wizard behavior for OOS Core setup pages.
  *
  * Open Order System (OOS) Core
  * Copyright (C) 2025-2026 JPion Software Solutions, LLC
@@ -62,8 +62,9 @@
  * @property {() => number} current The index of the step shown.
  * @property {(index: number) => boolean} goTo Shows a step already
  *     reached, checking the steps in between when moving forwards.
- * @property {(message: string | string[] | null) => void} showAlert
- *     Shows messages above the steps, or clears them with null.
+ * @property {(message: string | string[] | null, tone?: 'error' | 'success') => void} showAlert
+ *     Shows messages above the steps, or clears them with null. Errors
+ *     unless `tone` is `'success'`.
  */
 
 /**
@@ -208,8 +209,10 @@ export function createWizard(form, options = {}) {
         show(current + 1);
     }
 
-    function showAlert(message) {
+    function showAlert(message, tone = 'error') {
         const messages = message == null ? [] : [message].flat().filter(Boolean);
+        alertBox.dataset.tone = tone;
+        alertBox.setAttribute('role', tone === 'error' ? 'alert' : 'status');
         alertBox.replaceChildren(...messages.map(text => {
             const p = document.createElement('p');
             p.textContent = text;
@@ -289,7 +292,7 @@ export function createWizard(form, options = {}) {
         if (result?.redirectUrl)
             window.location.assign(result.redirectUrl);
         else
-            showAlert('Saved.');
+            showAlert('Saved.', 'success');
     }
 
     async function save() {
