@@ -16,4 +16,24 @@ public static class SiteConfigKeys
     /// URL of the store's logo image. No default; pages hide the logo when it is unset or fails to load.
     /// </summary>
     public const string LogoUrl = "site:logo_url";
+
+    /// <summary>
+    /// What the site root (<c>/</c>) shows. Customers and clients are given only the bare address, so it decides
+    /// where they land:
+    /// <list type="bullet">
+    ///   <item><see cref="UseInternalCustomerUi"/>: OOS's own simplified customer ordering UI.</item>
+    ///   <item><see cref="UseExternalCustomerUiPrefix"/> followed by a URL: that external ordering provider.</item>
+    ///   <item>Unset, or anything else: the staff terminal, behind the login.</item>
+    /// </list>
+    /// </summary>
+    public const string CustomerUi = "site:customer_ui";
+
+    /// <summary>The <see cref="CustomerUi"/> value that serves OOS's own customer ordering UI at the site root.</summary>
+    public const string UseInternalCustomerUi = "__INTERNAL_UI_ENABLED__";
+
+    /// <summary>
+    /// Starts a <see cref="CustomerUi"/> value that sends the site root to an external ordering provider: the rest of
+    /// the value is its URL.
+    /// </summary>
+    public const string UseExternalCustomerUiPrefix = "__REDIRECT_TO:";
 }
