@@ -58,7 +58,7 @@ public class TerminalController(
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Index(
-        TerminalOrientation orientation = TerminalOrientation.Horizontal,
+        TerminalOrientation orientation = TerminalOrientation.Landscape,
         bool header = true)
     {
         // TEMPORARY: renders sample data so the view can be designed. Remove this line, the two parameters and
@@ -119,7 +119,7 @@ public class TerminalController(
     /// </summary>
     /// <remarks>
     /// Takes the <see cref="TerminalConfig"/> as a JSON body; send the antiforgery token in the
-    /// <c>RequestVerificationToken</c> header. Enums are sent by name (<c>"Vertical"</c>).
+    /// <c>RequestVerificationToken</c> header. Enums are sent by name (<c>"Portrait"</c>).
     /// Returns <see cref="TerminalSetupSaved"/> on success, or 400 with a validation problem whose error keys are
     /// the config's property paths (<c>ChainId</c>, <c>Layout.Orientation</c>, <c>StageHues[{stageId}]</c>, ...).
     /// </remarks>

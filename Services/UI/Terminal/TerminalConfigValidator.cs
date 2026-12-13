@@ -38,7 +38,7 @@ public class TerminalConfigValidator(IOrderStageService stages)
         if (config.Layout is null)
             Add(nameof(TerminalConfig.Layout), "Choose a layout.");
         else if (!Enum.IsDefined(config.Layout.Orientation))
-            Add($"{nameof(TerminalConfig.Layout)}.{nameof(TerminalLayout.Orientation)}", "Choose horizontal or vertical.");
+            Add($"{nameof(TerminalConfig.Layout)}.{nameof(TerminalLayout.Orientation)}", "Choose landscape or portrait.");
 
         var stageIds = chain?.Stages.Select(s => s.Id).ToHashSet();
         foreach (var (stageId, hue) in config.StageHues ?? new Dictionary<Guid, double>())

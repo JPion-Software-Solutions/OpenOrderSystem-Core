@@ -33,21 +33,24 @@ public sealed record TerminalConfig
 }
 
 /// <summary>How a terminal board is arranged.</summary>
-/// <param name="Orientation">Whether stages run as columns across the screen or as rows down it.</param>
+/// <param name="Orientation">The monitor the board is laid out for, which sets whether stages are columns or rows.</param>
 /// <param name="ShowHeader">Whether the board's header bar is shown.</param>
 public sealed record TerminalLayout(
-    TerminalOrientation Orientation = TerminalOrientation.Horizontal,
+    TerminalOrientation Orientation = TerminalOrientation.Landscape,
     bool ShowHeader = true);
 
-/// <summary>Which way a terminal's stages run.</summary>
+/// <summary>
+/// The orientation of the monitor a terminal is laid out for. Each orientation gets the layout that uses its shape
+/// best: stages side by side on a wide screen, stacked on a tall one. Either still works on the other.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<TerminalOrientation>))]
 public enum TerminalOrientation
 {
-    /// <summary>Stages are columns, left to right.</summary>
-    Horizontal,
+    /// <summary>A wide monitor: stages are columns, left to right.</summary>
+    Landscape,
 
-    /// <summary>Stages are rows, top to bottom.</summary>
-    Vertical
+    /// <summary>A tall monitor: stages are rows, top to bottom, and the board scrolls.</summary>
+    Portrait
 }
 
 /// <summary>

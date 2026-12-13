@@ -107,7 +107,7 @@ main {
     width: 100%;
     height: 100%;
     display: grid;
-    /* The terminal's row is capped at what's left of the screen, so a vertical terminal scrolls inside it rather
+    /* The terminal's row is capped at what's left of the screen, so a portrait terminal scrolls inside it rather
        than stretching the page. */
     grid-template-rows: minmax(0, 1fr);
     
@@ -323,7 +323,7 @@ main > header {
     --stage-count: 1;
     padding: 3rem 2rem 1rem;
     
-    &.horizontal {
+    &.landscape {
         display: grid;
         gap: 1rem;
         grid-template-columns: repeat(var(--stage-count), 1fr) ;
@@ -331,8 +331,8 @@ main > header {
         grid-template-rows: 1fr auto;
     }
     
-    /* Vertical: stages grow to fit their cards and the whole stack scrolls as one, under the header. */
-    &.vertical {
+    /* Portrait: stages grow to fit their cards and the whole stack scrolls as one, under the header. */
+    &.portrait {
         display: flex;
         flex-direction: column;
         overflow-y: auto;
@@ -348,7 +348,7 @@ main > header {
                 margin-bottom: 0;
             }
 
-            /* Names hang above their stage, as in horizontal, so each stage after the first leaves room for its
+            /* Names hang above their stage, as in landscape, so each stage after the first leaves room for its
                own. The first uses the terminal's top padding; the terminal-stage bar has its name inside. */
             & + .stage:not(.terminal-stage) {
                 margin-top: 2.5rem;
@@ -403,8 +403,8 @@ main > header {
         margin-top: 10px;
     }
 
-    /* Vertical: each stage is a full-width row, so cards flow along it and wrap when it fills. */
-    .terminal.vertical & .stage-cards {
+    /* Portrait: each stage is a full-width row, so cards flow along it and wrap when it fills. */
+    .terminal.portrait & .stage-cards {
         /* No scrolling of its own: it's as tall as its tallest row of cards, and the terminal scrolls instead. */
         flex: none;
         overflow: visible;
@@ -416,10 +416,10 @@ main > header {
         align-items: stretch;
     }
 
-    /* Horizontal: cards sit in one column, or two once each would still be --card-min-width wide. A column can
+    /* Landscape: cards sit in one column, or two once each would still be --card-min-width wide. A column can
        never be narrower than half the stage, so a third never fits. A stage narrower than --card-min-width (many
        stages on a small screen) gets one card as wide as the stage instead of cards clipped at its edge. */
-    .terminal.horizontal & .stage-cards {
+    .terminal.landscape & .stage-cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(max(var(--card-min-width), (100% - var(--card-gap)) / 2), 100%), 1fr));
         align-content: start;
@@ -509,12 +509,12 @@ main > header {
     min-height: auto;
     padding: 0;
 
-    .terminal.horizontal & {
+    .terminal.landscape & {
         grid-column: 1 / -1;
     }
 
-    /* Vertical: sit at the bottom of the screen however few stages there are. */
-    .terminal.vertical & {
+    /* Portrait: sit at the bottom of the screen however few stages there are. */
+    .terminal.portrait & {
         margin-top: auto;
     }
 }

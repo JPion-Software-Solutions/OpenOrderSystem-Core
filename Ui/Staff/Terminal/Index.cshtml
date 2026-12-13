@@ -200,9 +200,9 @@
         </header>
     }
     @{
-        var orientationClass = Model.Config.Layout.Orientation == TerminalOrientation.Horizontal
-            ? "horizontal"
-            : "vertical";
+        var orientationClass = Model.Config.Layout.Orientation == TerminalOrientation.Landscape
+            ? "landscape"
+            : "portrait";
     }
     <div class="terminal @orientationClass" style="--stage-count: @(Model.Stages.Count - 1)">
         @foreach (var stage in Model.Stages.Where(s => !s.IsTerminal))
