@@ -417,10 +417,11 @@ main > header {
     }
 
     /* Horizontal: cards sit in one column, or two once each would still be --card-min-width wide. A column can
-       never be narrower than half the stage, so a third never fits. */
+       never be narrower than half the stage, so a third never fits. A stage narrower than --card-min-width (many
+       stages on a small screen) gets one card as wide as the stage instead of cards clipped at its edge. */
     .terminal.horizontal & .stage-cards {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(max(var(--card-min-width), (100% - var(--card-gap)) / 2), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(max(var(--card-min-width), (100% - var(--card-gap)) / 2), 100%), 1fr));
         align-content: start;
         grid-auto-rows: max-content;
         padding-right: 6px;
