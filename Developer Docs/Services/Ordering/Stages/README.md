@@ -59,4 +59,4 @@ early promotion), the whole batch is dropped and picked up again on the next run
 
 - **Last write wins** when the job and a staff action update the *same* order at the same moment without
   removing a row (for example both advancing it). The order can end up with a duplicate history entry.
-- Cancelled orders aren't skipped yet; the cancel/comp/waste lifecycle isn't designed.
+- Canceled orders aren't skipped yet; the cancel/comp/waste lifecycle isn't designed.

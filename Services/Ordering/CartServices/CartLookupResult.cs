@@ -10,7 +10,7 @@ namespace OpenOrderSystem.Core.Services.Ordering.CartServices;
 /// <list type="bullet">
 /// <item><description><see cref="CartLookupStatus.Found"/> — <see cref="Cart"/> is populated and ready for use.</description></item>
 /// <item><description><see cref="CartLookupStatus.NotFound"/> — no cart exists for the requested ID; <see cref="Cart"/> is <see langword="null"/>.</description></item>
-/// <item><description><see cref="CartLookupStatus.Disposed"/> — the cart was submitted or cancelled; inspect <see cref="Cart.OrderConfirmation"/>
+/// <item><description><see cref="CartLookupStatus.Disposed"/> — the cart was submitted or canceled; inspect <see cref="Cart.OrderConfirmation"/>
 /// to determine whether an order was created and return the confirmation number for idempotency.</description></item>
 /// <item><description><see cref="CartLookupStatus.Rejected"/> — the cart is active but the requested mutation was refused;
 /// <see cref="Message"/> explains why and <see cref="Cart"/> holds the unchanged cart.</description></item>

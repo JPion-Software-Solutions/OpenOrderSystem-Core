@@ -140,7 +140,7 @@ public interface IReadOnlyCatalog
     /// Retrieves a single group by its unique identifier.
     /// </summary>
     /// <param name="id">The unique identifier of the group to retrieve.</param>
-    /// <param name="groupType">The catalog entity type this group organises.</param>
+    /// <param name="groupType">The catalog entity type this group organizes.</param>
     /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the matched group, or an empty result if not found.</returns>
     Task<CatalogGroupQueryResult> FindGroup(Guid id, CatalogGroupType groupType);
 

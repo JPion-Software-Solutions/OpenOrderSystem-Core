@@ -23,7 +23,7 @@ internal static class KeyringCrypto
 
     /// <summary>
     /// Associated data binding a secret's ciphertext to its name and data key version, so
-    /// ciphertext copied between secrets or relabelled to another version fails to decrypt.
+    /// ciphertext copied between secrets or relabeled to another version fails to decrypt.
     /// </summary>
     public static string SecretAad(string key, int version) => $"oos-keyring/v1/secret/{version}/{key}";
 

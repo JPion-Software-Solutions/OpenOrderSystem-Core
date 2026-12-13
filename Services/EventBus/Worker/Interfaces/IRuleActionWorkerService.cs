@@ -59,7 +59,7 @@ public interface IRuleActionWorkerService
     /// <see cref="QueuedRuleActionStatus.Failed"/> once it has been run <see cref="MaxAttempts"/> times.
     /// </item>
     /// <item><see cref="RuleActionStatus.PermanentFailure"/>: <see cref="QueuedRuleActionStatus.Failed"/> at once.</item>
-    /// <item><see cref="RuleActionStatus.Cancelled"/>: left as it was; the attempt is not counted.</item>
+    /// <item><see cref="RuleActionStatus.Canceled"/>: left as it was; the attempt is not counted.</item>
     /// </list>
     /// <para>
     /// An action with no handler registered for its key, or whose input is not a JSON object, is
@@ -77,11 +77,11 @@ public interface IRuleActionWorkerService
 /// <param name="Succeeded">Actions that completed.</param>
 /// <param name="Retrying">Actions that failed and will be run again.</param>
 /// <param name="Failed">Actions that failed for good (dead-lettered).</param>
-/// <param name="Cancelled">Actions whose run was cancelled and not counted.</param>
-public sealed record RuleActionRunResult(int Succeeded, int Retrying, int Failed, int Cancelled)
+/// <param name="Canceled">Actions whose run was canceled and not counted.</param>
+public sealed record RuleActionRunResult(int Succeeded, int Retrying, int Failed, int Canceled)
 {
     /// <summary>
     /// <see langword="true"/> when the run found no actions to run.
     /// </summary>
-    public bool Idle => Succeeded == 0 && Retrying == 0 && Failed == 0 && Cancelled == 0;
+    public bool Idle => Succeeded == 0 && Retrying == 0 && Failed == 0 && Canceled == 0;
 }

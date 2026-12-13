@@ -24,7 +24,7 @@ Views ask for a key, not a specific icon, so the whole UI can be reskinned by sw
 ## The Default Pack
 
 - **Markup.** `ResolveIcon` returns an inline `<svg class="oos-icon">` that `<use>`s a symbol from
-  `wwwroot/icons/default/sprite.svg`. Colour comes from `currentColor`, so icons follow the
+  `wwwroot/icons/default/sprite.svg`. Color comes from `currentColor`, so icons follow the
   surrounding text. Size comes from `.oos-icon` in `wwwroot/css/oos-icons.css`, which
   `_HtmlBaseLayout.cshtml` links: 1.25em square, so icons scale with the font size.
 - **Coverage.** Every contract key resolves. Unknown keys and namespaced plugin keys
@@ -32,14 +32,14 @@ Views ask for a key, not a specific icon, so the whole UI can be reskinned by sw
 - **Caching.** The sprite and thumbnail URLs carry `?v=lucide-<version>`, so a regenerated set
   replaces what browsers have cached.
 - **Thumbnail.** `wwwroot/icons/default/thumbnail.svg` is a grid of the icons named in
-  `thumbnailKeys` in `icon-map.json`. Its colours are fixed because the image is shown through `<img>`,
+  `thumbnailKeys` in `icon-map.json`. Its colors are fixed because the image is shown through `<img>`,
   which doesn't pass `currentColor` in from the page.
 - **License.** Lucide is ISC licensed. `wwwroot/icons/default/LICENSE-lucide.txt` must ship with the sprite.
 
 ## The Font Awesome Slab pack
 
 - **Markup.** `ResolveIcon` returns `<i class="fa-slab fa-regular fa-<name>" aria-hidden="true"></i>`. Font
-  Awesome styles it, so it inherits colour and font size like any Font Awesome icon. It does not use `.oos-icon`.
+  Awesome styles it, so it inherits color and font size like any Font Awesome icon. It does not use `.oos-icon`.
 - **Requirements.** Slab is a Pro+ family added in Font Awesome 7. The page must load a Font Awesome 7 kit
   licensed for it. The Font Awesome 6.5 free fallback in `_HtmlBaseLayout.cshtml` doesn't include Slab, and
   these icons render blank under it.

@@ -1,6 +1,6 @@
 @*
     Development-only design review for the shared wizard. Placeholder steps, each using a different layout: long text
-    that scrolls the whole step, a licence in its own scroll box, choice tiles, form fields and switches, and a review
+    that scrolls the whole step, a license in its own scroll box, choice tiles, form fields and switches, and a review
     summary. Finish posts to the dev endpoint, which saves nothing.
 *@
 
@@ -34,27 +34,27 @@
     <p>Fin. This is the last paragraph of the step.</p>
 </section>
 
-@* Licence: long preformatted text in its own scroll box, with the required checkbox always in view under it. *@
-<section class="wizard-step" data-step-title="Licence">
-    <h2>Lorem ipsum licence</h2>
+@* License: long preformatted text in its own scroll box, with the required checkbox always in view under it. *@
+<section class="wizard-step" data-step-title="License">
+    <h2>Lorem ipsum license</h2>
     <p class="wizard-hint">Read the terms below. Accepting is required to continue.</p>
     <div class="wizard-scroll">
         <div class="wizard-scroll-body wizard-scroll-text" tabindex="0">@{
-            var licence = new System.Text.StringBuilder();
-            licence.AppendLine("LOREM IPSUM PUBLIC LICENSE");
-            licence.AppendLine("Version 3, 29 Iunius 2007");
-            licence.AppendLine();
+            var license = new System.Text.StringBuilder();
+            license.AppendLine("LOREM IPSUM PUBLIC LICENSE");
+            license.AppendLine("Version 3, 29 Iunius 2007");
+            license.AppendLine();
             for (var section = 0; section <= 14; section++)
             {
-                licence.AppendLine($"{section}. Consectetur Adipiscing.");
-                licence.AppendLine();
-                licence.AppendLine("  Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,");
-                licence.AppendLine("quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute");
-                licence.AppendLine("irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.");
-                licence.AppendLine();
+                license.AppendLine($"{section}. Consectetur Adipiscing.");
+                license.AppendLine();
+                license.AppendLine("  Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,");
+                license.AppendLine("quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute");
+                license.AppendLine("irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.");
+                license.AppendLine();
             }
-            licence.Append("END OF TERMS AND CONDITIONS");
-        }@licence.ToString()</div>
+            license.Append("END OF TERMS AND CONDITIONS");
+        }@license.ToString()</div>
     </div>
     <label class="wizard-switch">
         <input type="checkbox" name="accept" required />

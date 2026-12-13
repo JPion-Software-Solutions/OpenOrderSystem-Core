@@ -241,7 +241,7 @@ public class OrderPlacementService : IOrderPlacementService
     private async Task<OrderPlacementResult> AlreadyPlacedOrNotFoundAsync(Cart cart)
     {
         if (cart.OrderConfirmation is not { } confirmation)
-            return Fail(OrderPlacementStatus.CartNotFound, "This cart was cancelled.");
+            return Fail(OrderPlacementStatus.CartNotFound, "This cart was canceled.");
 
         var orderNumber = await _confirmation.ToOrderNumberAsync(confirmation);
         await using var db = await _contextFactory.CreateDbContextAsync();

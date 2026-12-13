@@ -179,7 +179,7 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// </summary>
     /// <param name="group">The group data to persist. <see cref="CatalogGroupDto.Id"/> is ignored if set;
     /// a new identifier is assigned by the store.</param>
-    /// <param name="groupType">The catalog entity type this group will organise.</param>
+    /// <param name="groupType">The catalog entity type this group will organize.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
     Task<CatalogResult> AddGroup(CatalogGroupDto group, CatalogGroupType groupType);
 

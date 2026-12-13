@@ -25,7 +25,7 @@ public interface IRuleActionHandler
     /// Runs the action described by <paramref name="context"/>.
     /// </summary>
     /// <param name="context">The queued action, with its event and settings in the input and its target device chosen.</param>
-    /// <param name="ct">Cancelled when the worker stops the run, for example on shutdown or timeout.</param>
+    /// <param name="ct">Canceled when the worker stops the run, for example on shutdown or timeout.</param>
     /// <returns>
     /// The outcome. Return <see cref="RuleActionResult.Fail"/> for problems retrying cannot fix (such
     /// as invalid settings) and <see cref="RuleActionResult.Retry"/> for transient ones, so the worker

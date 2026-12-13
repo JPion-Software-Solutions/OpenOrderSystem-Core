@@ -250,7 +250,7 @@ public enum OrderHeaderFlags
     None = 0,
 
     /// <summary>
-    /// Indicates the order was cancelled. If set alone, the order was cancelled before
+    /// Indicates the order was canceled. If set alone, the order was canceled before
     /// any cost was incurred. Combine with <see cref="IsWaste"/> or <see cref="IsComp"/>
     /// to express the nature of the loss.
     /// </summary>
@@ -265,7 +265,7 @@ public enum OrderHeaderFlags
 
     /// <summary>
     /// Indicates the order was comped as a goodwill gesture or to resolve a customer complaint.
-    /// May be combined with <see cref="IsCanceled"/> if the order was cancelled and written off,
+    /// May be combined with <see cref="IsCanceled"/> if the order was canceled and written off,
     /// or with <see cref="IsWaste"/> if a replacement was comped after a waste event.
     /// </summary>
     IsComp = 1 << 2,

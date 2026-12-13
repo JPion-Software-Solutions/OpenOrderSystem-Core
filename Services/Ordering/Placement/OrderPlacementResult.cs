@@ -27,7 +27,7 @@ public enum OrderPlacementStatus
     /// <summary>The cart was already submitted. The existing order's numbers are returned; nothing new was created.</summary>
     AlreadyPlaced,
 
-    /// <summary>No such cart, or it was cancelled.</summary>
+    /// <summary>No such cart, or it was canceled.</summary>
     CartNotFound,
 
     /// <summary>The cart has no customer details, no name, or no lines.</summary>

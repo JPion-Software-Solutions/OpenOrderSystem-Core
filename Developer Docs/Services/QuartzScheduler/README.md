@@ -69,7 +69,7 @@ rename) and rebuilds; it doesn't reject entries, and the rebuild logs and skips 
 
 ## Known gaps
 
-- **No cancellation for post-boot tasks.** The boot rebuild runs uncancelled.
+- **No cancellation for post-boot tasks.** The boot rebuild runs uncanceled.
 - **Group membership isn't checked.** A job that schedules itself outside `"oos"` is never cleared, so it's
   duplicated on every rebuild. `ScheduleFromManifestAsync` always uses the right group.
 - **Deleting a job doesn't stop a run in progress.** It can briefly overlap its replacement's first run.

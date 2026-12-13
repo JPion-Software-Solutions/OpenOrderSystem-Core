@@ -71,7 +71,7 @@ is included or added, and what it costs, from the catalog
 |---|---|---|
 | `Found` | Set | Active cart (after the change, for writes) |
 | `NotFound` | `null` | No such cart, **or** a referenced line, product or variant is missing |
-| `Disposed` | Set | Submitted or cancelled. A non-null `Cart.OrderConfirmation` means an order was created |
+| `Disposed` | Set | Submitted or canceled. A non-null `Cart.OrderConfirmation` means an order was created |
 | `Rejected` | Set (unchanged) | The cart is active but the change was refused. `Message` holds a customer-presentable reason |
 
 ## `CartMetadataResetFlags`

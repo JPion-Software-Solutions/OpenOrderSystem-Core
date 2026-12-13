@@ -34,7 +34,7 @@ html, body {
     height: 100dvh;
 }
 
-/* Registered so the gradient colours and reach can transition; plain custom properties inside a gradient snap. */
+/* Registered so the gradient colors and reach can transition; plain custom properties inside a gradient snap. */
 @property --bg-accent-1 {
     syntax: '<color>';
     inherits: true;
@@ -54,7 +54,7 @@ html, body {
 }
 
 /* Off-white with accents coming in from the top edge near the right and the bottom edge near the left. Set data-terminal-status on
-   <body> to "warning" or "error" and the accents shift to that colour; remove it to return to normal. */
+   <body> to "warning" or "error" and the accents shift to that color; remove it to return to normal. */
 body {
     --bg-base: oklch(0.975 0.004 85);
     --bg-accent-1: oklch(0.88 0.035 235);
@@ -116,7 +116,7 @@ main {
     }
 }
 
-/* The header is the terminal's control centre, so it runs edge to edge in a neutral dark: stages own the colour,
+/* The header is the terminal's control center, so it runs edge to edge in a neutral dark: stages own the color,
    the header owns the system. Its bottom edge follows the status accent, so warnings and errors show there too. */
 main > header {
     position: relative;
@@ -245,7 +245,7 @@ main > header {
 
     .queue-slot {
         --queued: 1;
-        --fill-colour: oklch(0.72 0.09 235);
+        --fill-color: oklch(0.72 0.09 235);
         min-height: 0;
         display: grid;
         grid-template-rows: auto minmax(0, 1fr) auto;
@@ -254,7 +254,7 @@ main > header {
 
         /* The slot whose orders drop next. */
         &.is-next {
-            --fill-colour: oklch(0.86 0.11 235);
+            --fill-color: oklch(0.86 0.11 235);
 
             .queue-slot-time {
                 opacity: 1;
@@ -264,10 +264,10 @@ main > header {
 
         /* At capacity: auto distribution will push new orders past this slot. */
         &.is-full {
-            --fill-colour: oklch(0.8 0.15 75);
+            --fill-color: oklch(0.8 0.15 75);
 
             .queue-slot-track {
-                box-shadow: inset 0 2px 0 var(--fill-colour);
+                box-shadow: inset 0 2px 0 var(--fill-color);
             }
         }
 
@@ -297,7 +297,7 @@ main > header {
     .queue-slot-fill {
         width: 100%;
         height: calc(var(--queued) / var(--slot-capacity) * 100%);
-        background-color: var(--fill-colour);
+        background-color: var(--fill-color);
         transition: height .6s ease, background-color .4s ease;
     }
 
@@ -354,7 +354,7 @@ main > header {
                 margin-top: 2.5rem;
             }
 
-            /* Rows run the full width, so a centred name floats away from the cards it labels. */
+            /* Rows run the full width, so a centered name floats away from the cards it labels. */
             .stage-name {
                 text-align: left;
                 padding-left: 1.5rem;
@@ -364,9 +364,9 @@ main > header {
 }
 
 .stage {
-    /* Stages store only a hue; lightness and chroma are set here so every stage colour reads the same way.
+    /* Stages store only a hue; lightness and chroma are set here so every stage color reads the same way.
        The page sets --stage-hue on each stage. This value only shows when it didn't: magenta, the usual
-       "missing" colour, striped below so it can't pass for a hue someone chose. */
+       "missing" color, striped below so it can't pass for a hue someone chose. */
     --stage-hue: 328;
     --card-min-width: 20rem;
     --card-gap: 1rem;
@@ -636,7 +636,7 @@ main > header {
 }
 
 /* Timers from ui/timer.js. Fixed-width digits stop the text shifting as it counts; past zero the time turns red and
-   bold, and the minus sign carries the same meaning for anyone who can't tell the colours apart. */
+   bold, and the minus sign carries the same meaning for anyone who can't tell the colors apart. */
 .timer {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

@@ -55,7 +55,7 @@ public sealed class DefaultIconPack : IIconProvider
 
     /// <summary>
     /// Stroke styling sits on the outer element so it inherits into the sprite symbol;
-    /// colour comes from <c>currentColor</c>, so icons follow the surrounding text and theme.
+    /// color comes from <c>currentColor</c>, so icons follow the surrounding text and theme.
     /// Size is set in CSS (<c>.oos-icon</c> in <c>oos-icons.css</c>).
     /// </summary>
     private static string BuildMarkup(string symbolId) =>

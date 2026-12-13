@@ -5,7 +5,7 @@ namespace OpenOrderSystem.Core.Services.Ordering.OrderNumbers.Interfaces;
 /// </summary>
 /// <remarks>
 /// The scramble is a keyed permutation of the 8-digit range, so it is reversible and every order number maps
-/// to exactly one confirmation number. Its purpose is to stop a customer guessing a neighbouring order's
+/// to exactly one confirmation number. Its purpose is to stop a customer guessing a neighboring order's
 /// confirmation number in the order tracker; it is not a security boundary.
 /// </remarks>
 public interface IConfirmationNumberCodec

@@ -88,7 +88,7 @@ public class PostBootTaskRunnerJob : IJob
     /// </summary>
     /// <remarks>
     /// The result is unsuccessful if any job failed to register, so the runner retries the whole rebuild.
-    /// Post-boot callbacks take no cancellation token, so the rebuild runs uncancelled.
+    /// Post-boot callbacks take no cancellation token, so the rebuild runs uncanceled.
     /// </remarks>
     /// <param name="serviceProvider">The task's scoped service provider.</param>
     /// <returns>A successful result when every job registered.</returns>

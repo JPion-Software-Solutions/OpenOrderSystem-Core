@@ -30,7 +30,7 @@ repeated database reads.
 CreateAsync ──► Active ──(add/edit lines, options, metadata)──► Active
                   │
                   ├─ order placed ─► SetOrderNumberAsync ─► DisposeAsync ─► Disposed ─(short TTL)─► purged
-                  ├─ cancelled ───────────────────────────► DisposeAsync ─► Disposed ─(short TTL)─► purged
+                  ├─ canceled ───────────────────────────► DisposeAsync ─► Disposed ─(short TTL)─► purged
                   └─ idle past abandoned TTL ─────────────────────────────────────────────────────► purged
 ```
 

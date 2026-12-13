@@ -34,7 +34,7 @@ twice at once.
 | `Ok(jobId)` | `Succeeded`, `CompletedAt` set, `JobId` saved, errors cleared |
 | `Retry(message)`, an exception, or a timeout | Still `Pending`, `NextAttemptAt` = now + 30 s. On the 5th attempt it's `Failed` instead |
 | `Fail(message)` | `Failed` at once |
-| `Cancelled()`, or the run was cancelled (shutdown) | Unchanged. The attempt isn't counted |
+| `Canceled()`, or the run was canceled (shutdown) | Unchanged. The attempt isn't counted |
 
 - `Failed` is the dead-letter state: the action never runs again on its own. Set it back to `Pending` to retry it.
 - `LastError` holds the message and `ErrorType` the exception's full type name. The exception itself is only logged.

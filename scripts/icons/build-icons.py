@@ -165,7 +165,7 @@ def main() -> int:
 
 
 def write_thumbnail(bodies: list[str], version: str) -> None:
-    """A 3-column grid of sample icons on a card. Colours are fixed because the image is shown via <img>,
+    """A 3-column grid of sample icons on a card. Colors are fixed because the image is shown via <img>,
     where currentColor does not reach in from the page."""
     cols, cell, pad = 3, 40, 12
     rows = max(1, -(-len(bodies) // cols))

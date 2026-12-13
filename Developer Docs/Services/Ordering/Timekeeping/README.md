@@ -14,7 +14,7 @@ For a business day, slots start at the day's `start` time and repeat every `peri
 `end`. Hours that run past midnight, up to end of day, belong to the business day they started on. Each slot's
 capacity is `perPeriod`, shared by every channel. A slot time skipped by a daylight-saving change is left out.
 
-**Remaining capacity** = capacity − non-cancelled orders already in the slot − other carts' live holds.
+**Remaining capacity** = capacity − non-canceled orders already in the slot − other carts' live holds.
 A slot is **selectable** when capacity remains and it is at least `leadMinutes` away.
 
 ## Methods

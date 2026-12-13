@@ -52,7 +52,7 @@ public sealed record RuleActionResult
     /// <param name="ex">
     /// The exception. Its message and full type name are persisted; the exception itself is kept
     /// only for in-process logging. Map an <see cref="OperationCanceledException"/> caused by the run's
-    /// cancellation token to <see cref="Cancelled"/> instead.
+    /// cancellation token to <see cref="Canceled"/> instead.
     /// </param>
     public static RuleActionResult ExceptionThrown(Exception ex)
     {
@@ -68,9 +68,9 @@ public sealed record RuleActionResult
         new(RuleActionStatus.Timeout, errorMessage: "The action timed out.");
 
     /// <summary>
-    /// The run was cancelled, for example by shutdown. Not counted as a failed attempt.
+    /// The run was canceled, for example by shutdown. Not counted as a failed attempt.
     /// </summary>
-    public static RuleActionResult Cancelled() => new(RuleActionStatus.Cancelled);
+    public static RuleActionResult Canceled() => new(RuleActionStatus.Canceled);
 
     /// <summary>
     /// How the run ended. Decides whether the worker completes, retries or dead-letters the action.
@@ -129,7 +129,7 @@ public enum RuleActionStatus
     Timeout,
 
     /// <summary>
-    /// The run was cancelled, for example by shutdown. Not counted as a failed attempt.
+    /// The run was canceled, for example by shutdown. Not counted as a failed attempt.
     /// </summary>
-    Cancelled,
+    Canceled,
 }

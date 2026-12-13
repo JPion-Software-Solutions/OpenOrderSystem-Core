@@ -64,7 +64,7 @@ public sealed class FontAwesomeSlabIconPack : IIconProvider
         _markup.TryGetValue(key, out var markup) ? new HtmlString(markup) : null;
 
     /// <summary>
-    /// Colour and size are inherited from the surrounding text, as with any Font Awesome icon.
+    /// Color and size are inherited from the surrounding text, as with any Font Awesome icon.
     /// The kit's SVG+JS mode swaps the <c>&lt;i&gt;</c> for an inline <c>&lt;svg&gt;</c> and keeps these classes.
     /// </summary>
     private static string BuildMarkup(string faName) =>

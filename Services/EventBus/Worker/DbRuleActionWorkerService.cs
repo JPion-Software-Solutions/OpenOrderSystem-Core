@@ -64,7 +64,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
     public async Task<RuleActionRunResult> RunPendingAsync(CancellationToken ct = default)
     {
         var tried = new HashSet<Guid>();
-        int succeeded = 0, retrying = 0, failed = 0, cancelled = 0;
+        int succeeded = 0, retrying = 0, failed = 0, canceled = 0;
 
         while (!ct.IsCancellationRequested)
         {
@@ -72,7 +72,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
             List<QueuedRuleAction> batch;
             await using (var db = await _contextFactory.CreateDbContextAsync(ct))
             {
-                // Actions already run in this call are left out, so a cancelled one is not run over and over.
+                // Actions already run in this call are left out, so a canceled one is not run over and over.
                 batch = await db.QueuedRuleActions.AsNoTracking()
                     .Where(a => a.Status == QueuedRuleActionStatus.Pending
                         && (a.NextAttemptAt == null || a.NextAttemptAt <= now)
@@ -98,12 +98,12 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
                     case Outcome.Succeeded: Interlocked.Increment(ref succeeded); break;
                     case Outcome.Retrying: Interlocked.Increment(ref retrying); break;
                     case Outcome.Failed: Interlocked.Increment(ref failed); break;
-                    default: Interlocked.Increment(ref cancelled); break;
+                    default: Interlocked.Increment(ref canceled); break;
                 }
             });
         }
 
-        return new RuleActionRunResult(succeeded, retrying, failed, cancelled);
+        return new RuleActionRunResult(succeeded, retrying, failed, canceled);
     }
 
     private enum Outcome
@@ -111,7 +111,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
         Succeeded,
         Retrying,
         Failed,
-        Cancelled,
+        Canceled,
     }
 
     /// <summary>
@@ -120,7 +120,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
     private async Task<Outcome> RunOneAsync(QueuedRuleAction row, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
-            return Outcome.Cancelled;
+            return Outcome.Canceled;
 
         RuleActionResult result;
         if (!_actions.TryGet(row.ActionKey, out var descriptor))
@@ -173,8 +173,8 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
                 return RuleActionResult.ExceptionThrown(new InvalidOperationException(
                     $"The handler for \"{context.ActionKey}\" returned no result."));
 
-            // A handler that reports cancellation because its timeout fired has timed out, not been cancelled.
-            if (result.Status == RuleActionStatus.Cancelled && !ct.IsCancellationRequested
+            // A handler that reports cancellation because its timeout fired has timed out, not been canceled.
+            if (result.Status == RuleActionStatus.Canceled && !ct.IsCancellationRequested
                 && timeoutSource.IsCancellationRequested)
                 return RuleActionResult.TimedOut();
 
@@ -182,7 +182,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return RuleActionResult.Cancelled();
+            return RuleActionResult.Canceled();
         }
         catch (OperationCanceledException) when (timeoutSource.IsCancellationRequested)
         {
@@ -203,8 +203,8 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
     /// </summary>
     private async Task<Outcome> RecordAsync(QueuedRuleAction queued, RuleActionResult result, CancellationToken ct)
     {
-        if (result.Status == RuleActionStatus.Cancelled)
-            return Outcome.Cancelled;
+        if (result.Status == RuleActionStatus.Canceled)
+            return Outcome.Canceled;
 
         try
         {
@@ -217,7 +217,7 @@ public sealed class DbRuleActionWorkerService : IRuleActionWorkerService
                 _logger.LogWarning(
                     "Rule action {ActionId} ({ActionKey}) was deleted or changed while it ran; its result ({Status}) was not saved.",
                     queued.Id, queued.ActionKey, result.Status);
-                return Outcome.Cancelled;
+                return Outcome.Canceled;
             }
 
             var now = _time.GetUtcNow();

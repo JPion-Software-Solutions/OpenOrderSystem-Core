@@ -42,7 +42,7 @@ Implemented by `ConfirmationNumberCodec` (scoped).
 - A keyed, reversible permutation of 0–99,999,999 (a 4-round Feistel network over two 4-digit halves, HMAC-SHA256
   round function). Every order number has exactly one confirmation number and vice versa, so nothing needs storing.
 - Display it zero-padded to 8 digits; small values are valid.
-- **Purpose:** stop a customer guessing a neighbouring order's confirmation number in the order tracker and seeing
+- **Purpose:** stop a customer guessing a neighboring order's confirmation number in the order tracker and seeing
   someone else's name and phone number. It isn't a security boundary. Customer PII is only kept for 24 hours by default.
 - **Key:** `site:ordering.confirmation.key` in the config store, generated and **locked** on first use. Changing it
   would make every previously issued confirmation number resolve to the wrong order.

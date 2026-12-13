@@ -16,7 +16,7 @@ Turns a cart into a queued order. The only writer of new `OrderHeader`, `OrderLi
 ### Steps
 
 1. **Cart:** must be active. A disposed cart with a confirmation number returns `AlreadyPlaced` with the
-   existing numbers (duplicate submit); a cancelled one returns `CartNotFound`.
+   existing numbers (duplicate submit); a canceled one returns `CartNotFound`.
 2. **Draft:** needs customer details with a name, and at least one line (`CartIncomplete`).
 3. **Open:** `ITimekeepingService.IsAcceptingOrdersAsync(orderOrigin)`, so the origin's schedule applies (`NotAcceptingOrders`).
 4. **Claim the slot hold** (`SlotUnavailable` if missing, expired, or already being used by another submission).
@@ -57,7 +57,7 @@ Give the customer **`ConfirmationNumber`**, never `OrderNumber`. `Message` is cu
 |---|---|
 | `Placed` | Order created, cart closed |
 | `AlreadyPlaced` | Cart was already submitted; existing numbers returned, nothing created |
-| `CartNotFound` | No such cart, or it was cancelled |
+| `CartNotFound` | No such cart, or it was canceled |
 | `CartIncomplete` | No customer name, or no lines |
 | `NotAcceptingOrders` | Ordering is closed |
 | `SlotUnavailable` | No valid hold |

@@ -63,12 +63,12 @@ public sealed class RuleActionWorkerJob : IJob
 
             if (result.Retrying > 0 || result.Failed > 0)
                 _logger.LogWarning(
-                    "Rule actions: {Succeeded} succeeded, {Retrying} will retry, {Failed} dead-lettered, {Cancelled} cancelled.",
-                    result.Succeeded, result.Retrying, result.Failed, result.Cancelled);
+                    "Rule actions: {Succeeded} succeeded, {Retrying} will retry, {Failed} dead-lettered, {Canceled} canceled.",
+                    result.Succeeded, result.Retrying, result.Failed, result.Canceled);
             else if (!result.Idle)
                 _logger.LogInformation(
-                    "Rule actions: {Succeeded} succeeded, {Cancelled} cancelled.",
-                    result.Succeeded, result.Cancelled);
+                    "Rule actions: {Succeeded} succeeded, {Canceled} canceled.",
+                    result.Succeeded, result.Canceled);
         }
         catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
         {

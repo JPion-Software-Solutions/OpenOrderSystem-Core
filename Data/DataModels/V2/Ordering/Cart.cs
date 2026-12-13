@@ -56,7 +56,7 @@ public class Cart
     /// </summary>
     /// <remarks>
     /// The customer-facing confirmation number: the order's <c>xxxxxyyy</c> order number passed through a
-    /// keyed, reversible scramble so it can't be guessed from a neighbouring order. It decodes back to
+    /// keyed, reversible scramble so it can't be guessed from a neighboring order. It decodes back to
     /// <see cref="OrderHeader.OrderNumber"/> for lookups.
     /// On a duplicate submission request, a non-null value here indicates the order was already
     /// created and the stored confirmation number can be returned directly.
