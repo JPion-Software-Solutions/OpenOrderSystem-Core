@@ -1,11 +1,13 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 
 namespace OpenOrderSystem.Core.Services.UI.Terminal;
 
 /// <summary>
 /// How one order terminal is set up: which stage chain it shows, how it's laid out and its stage hues. The same
-/// model is stored for a guest terminal (in the config store, keyed from a cookie) and, later, for an enrolled device (in the device's config).
+/// model is stored for a unenrolled terminal (in the config store, keyed from a cookie) and, later, for an enrolled device (in the device's config).
 /// </summary>
 /// <remarks>
 /// Validate with <see cref="TerminalConfigValidator"/> before saving. Enums serialize as their names, so stored
@@ -54,9 +56,9 @@ public enum TerminalOrientation
 }
 
 /// <summary>
-/// A stage's colour, stored as an OKLCH hue alone: lightness and chroma come from the terminal's stylesheet, so
-/// every stage colour stays readable against the same text. Being a number, a stored hue can be range-checked
-/// and can never carry anything but a colour into a page.
+/// A stage's color, stored as an OKLCH hue alone: lightness and chroma come from the terminal's stylesheet, so
+/// every stage color stays readable against the same text. Being a number, a stored hue can be range-checked
+/// and can never carry anything but a color into a page.
 /// </summary>
 public static class StageHue
 {
@@ -65,4 +67,16 @@ public static class StageHue
 
     /// <summary>The CSS value, e.g. <c>145</c> or <c>72.5</c>. Only call on a valid hue.</summary>
     public static string ToCss(double hue) => hue.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The stage's own hue from its <see cref="OrderStageMetadataKeys.Hue"/> metadata, or <see langword="null"/>
+    /// when it has none or what it has isn't a valid hue.
+    /// </summary>
+    public static double? FromMetadata(OrderStage stage) =>
+        stage.Metadata.TryGetValue(OrderStageMetadataKeys.Hue, out var value)
+        && value.ValueKind == JsonValueKind.Number
+        && value.TryGetDouble(out var hue)
+        && IsValid(hue)
+            ? hue
+            : null;
 }

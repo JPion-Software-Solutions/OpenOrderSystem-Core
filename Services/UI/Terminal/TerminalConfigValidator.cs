@@ -1,3 +1,4 @@
+using OpenOrderSystem.Core.Services.Devices;
 using OpenOrderSystem.Core.Services.Ordering.Stages;
 using OpenOrderSystem.Core.Services.Ordering.Stages.Interfaces;
 
@@ -13,11 +14,11 @@ namespace OpenOrderSystem.Core.Services.UI.Terminal;
 /// </para>
 /// <para>
 /// <see cref="ResolveAsync"/> is lenient and is for loading a config saved earlier, which may have gone stale
-/// since (a stage deleted or moved to another chain). It drops what no longer applies instead of failing, and only
+/// since (a stage deleted or moved to another chain, a printer removed). It drops what no longer applies instead of failing, and only
 /// gives up when the chain itself is gone.
 /// </para>
 /// </remarks>
-public class TerminalConfigValidator(IOrderStageService stages)
+public class TerminalConfigValidator(IOrderStageService stages, PrinterDirectory printers)
 {
     /// <summary>Every problem with <paramref name="config"/>, keyed by property path. Empty when it is valid.</summary>
     public async Task<IReadOnlyDictionary<string, string[]>> ValidateAsync(TerminalConfig config)
@@ -50,12 +51,16 @@ public class TerminalConfigValidator(IOrderStageService stages)
                 Add(key, "Choose a hue from 0 up to 360.");
         }
 
+        if (config.DefaultPrinterId is { } printerId && !await printers.ExistsAsync(printerId))
+            Add(nameof(TerminalConfig.DefaultPrinterId), "Choose a printer that's set up, or no default printer.");
+
         return errors.ToDictionary(e => e.Key, e => e.Value.ToArray());
     }
 
     /// <summary>
     /// Loads <paramref name="config"/>'s chain and returns the config with anything that no longer applies
-    /// removed: hues for stages no longer on the chain or out of range, and a layout that isn't valid.
+    /// removed: hues for stages no longer on the chain or out of range, a layout that isn't valid, and a default
+    /// printer that's no longer registered.
     /// </summary>
     /// <returns>The cleaned config and its chain, or <see langword="null"/> if the chain no longer exists.</returns>
     public async Task<ResolvedTerminalConfig?> ResolveAsync(TerminalConfig config)
@@ -71,7 +76,10 @@ public class TerminalConfigValidator(IOrderStageService stages)
             Layout = config.Layout is { } layout && Enum.IsDefined(layout.Orientation) ? layout : new TerminalLayout(),
             StageHues = (config.StageHues ?? new Dictionary<Guid, double>())
                 .Where(h => stageIds.Contains(h.Key) && StageHue.IsValid(h.Value))
-                .ToDictionary(h => h.Key, h => h.Value)
+                .ToDictionary(h => h.Key, h => h.Value),
+            DefaultPrinterId = config.DefaultPrinterId is { } printerId && await printers.ExistsAsync(printerId)
+                ? printerId
+                : null
         };
 
         return new ResolvedTerminalConfig(cleaned, chain);

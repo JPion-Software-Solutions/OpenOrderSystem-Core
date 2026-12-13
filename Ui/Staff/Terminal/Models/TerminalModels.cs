@@ -5,21 +5,26 @@ namespace OpenOrderSystem.Core.Ui.Staff.Terminal.Models;
 /// <summary>Which kind of terminal a page is rendered for.</summary>
 public enum TerminalMode
 {
-    /// <summary>A signed-in user on a browser that isn't enrolled: settings live in a cookie-keyed guest config.</summary>
-    Guest,
+    /// <summary>
+    /// A browser that isn't an enrolled device. Works like an enrolled terminal, but its settings live in the config
+    /// store, found through a cookie, and it doesn't count towards the system being ready to accept orders.
+    /// </summary>
+    Unenrolled,
 
     /// <summary>An enrolled device: settings live in the device's config. Not built yet.</summary>
-    Device
+    Enrolled
 }
 
 /// <summary>The setup wizard: everything it can offer, and the current settings when editing.</summary>
 /// <param name="Chains">Every stage chain with its stages, main chains first.</param>
 /// <param name="Current">This browser's current settings, or <see langword="null"/> when setting up from scratch.</param>
 /// <param name="Defaults">The settings to start a new setup from, apart from the chain, which the user must pick.</param>
+/// <param name="Printers">Every registered printer, for the default printer. Empty when none are set up.</param>
 public sealed record TerminalSetupModel(
     IReadOnlyList<SetupChainOption> Chains,
     TerminalConfig? Current,
-    TerminalSetupDefaults Defaults);
+    TerminalSetupDefaults Defaults,
+    IReadOnlyList<SetupPrinterOption> Printers);
 
 /// <summary>One stage chain the wizard can offer.</summary>
 /// <param name="IsShadow">
@@ -42,6 +47,9 @@ public sealed record SetupStageOption(
     bool IsTerminal,
     double? DefaultHue);
 
+/// <summary>A printer the wizard can offer as the terminal's default.</summary>
+public sealed record SetupPrinterOption(Guid Id, string Name);
+
 /// <summary>Starting values for a new setup.</summary>
 public sealed record TerminalSetupDefaults(TerminalLayout Layout);
 
@@ -50,7 +58,7 @@ public sealed record TerminalSetupDefaults(TerminalLayout Layout);
 public sealed record TerminalSetupSaved(string RedirectUrl);
 
 /// <summary>A terminal page: its settings, checked against the chain as it is now.</summary>
-/// <param name="Mode">Guest or device.</param>
+/// <param name="Mode">Unenrolled or enrolled.</param>
 /// <param name="Config">The settings, with anything stale removed.</param>
 /// <param name="ChainName">The chain shown.</param>
 /// <param name="IsShadowChain">The chain is a shadow, such as a customer board.</param>

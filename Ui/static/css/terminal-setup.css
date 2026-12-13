@@ -1,0 +1,279 @@
+/*!
+ * Styles for the OOS Core Staff Terminal setup page.
+ *
+ * Open Order System (OOS) Core
+ * Copyright (C) 2025-2026 JPion Software Solutions, LLC
+ * Contact: contact@jpion.codes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Only what the terminal setup adds to wizard.css. Stage previews use the same lightness and chroma as
+   terminal.css's .stage and .order-card, so a hue looks here as it will on the terminal. Keep them in step. */
+
+.setup-store {
+    margin: 0 0 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--wizard-text-muted);
+}
+
+.setup-empty {
+    margin: 0 0 1.1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.9rem;
+    border: 1px dashed var(--wizard-line);
+    color: var(--wizard-text-muted);
+}
+
+/* ---- Chain step ---- */
+
+/* Sits on the tile's top border, so it takes no room from the name and the tiles' names stay in line. */
+.setup-tag {
+    position: absolute;
+    top: 0;
+    right: 1rem;
+    translate: 0 -50%;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: oklch(0.18 0.03 var(--wizard-hue));
+    background-color: oklch(0.85 0.1 75);
+}
+
+/* A chain's stages, numbered in the order an order moves through them. */
+.setup-stages {
+    counter-reset: stage;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+
+    li {
+        counter-increment: stage;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        overflow-wrap: anywhere;
+
+        &::before {
+            content: counter(stage);
+            flex: none;
+            display: grid;
+            place-items: center;
+            width: 1.4rem;
+            height: 1.4rem;
+            border-radius: 50%;
+            border: 1px solid var(--wizard-line);
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--wizard-text-muted);
+        }
+    }
+}
+
+/* ---- Layout step: small drawings of each orientation. ---- */
+
+.setup-orientation {
+    display: flex;
+    gap: 0.3rem;
+    padding: 0.4rem;
+    border-radius: 0.6rem;
+    border: 2px solid var(--wizard-line);
+
+    > span {
+        flex: 1;
+        border-radius: 0.3rem;
+        background-color: oklch(from var(--wizard-accent) l c h / 0.55);
+    }
+}
+
+.setup-orientation-landscape {
+    width: 6rem;
+    height: 3.5rem;
+}
+
+.setup-orientation-portrait {
+    flex-direction: column;
+    width: 3.5rem;
+    height: 6rem;
+}
+
+/* ---- Colors step ---- */
+
+.setup-hues {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.setup-hue {
+    --stage-hue: 0;
+    display: grid;
+    grid-template-columns: auto minmax(6rem, 10rem) 1fr 5.5rem;
+    grid-template-areas: "swatch name slider value";
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 1rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--wizard-line);
+    background-color: var(--wizard-field-bg);
+
+    /* Only stages with their own color have the switch. */
+    &:has(.setup-hue-follow) {
+        grid-template-areas:
+            "swatch name slider value"
+            ". follow follow follow";
+    }
+}
+
+/* A tiny stage with a card in it, in the terminal's colors for this hue. */
+.setup-hue-swatch {
+    grid-area: swatch;
+    width: 3rem;
+    height: 2.25rem;
+    padding: 0.3rem;
+    border-radius: 0.6rem;
+    border: 2px solid oklch(0.25 0.25 var(--stage-hue));
+    background-color: oklch(0.75 0.05 calc(var(--stage-hue) - 15));
+
+    > span {
+        display: block;
+        height: 100%;
+        border-radius: 0.3rem;
+        border: 1px solid oklch(0.25 0.25 var(--stage-hue));
+        background-color: oklch(0.9 0.2 var(--stage-hue));
+    }
+}
+
+.setup-hue-name {
+    grid-area: name;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* The track runs the whole hue wheel at the terminal's card lightness, so the thumb sits on the color it picks. */
+.setup-hue-slider {
+    grid-area: slider;
+    appearance: none;
+    width: 100%;
+    height: var(--wizard-target);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+        height: 0.9rem;
+        border-radius: 999px;
+        background: linear-gradient(to right in oklch longer hue, oklch(0.8 0.15 0), oklch(0.8 0.15 359.9));
+    }
+
+    &::-moz-range-track {
+        height: 0.9rem;
+        border-radius: 999px;
+        background: linear-gradient(to right in oklch longer hue, oklch(0.8 0.15 0), oklch(0.8 0.15 359.9));
+    }
+
+    /* Large enough to drag with a finger. */
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: 1.9rem;
+        height: 1.9rem;
+        margin-top: -0.5rem;
+        border-radius: 50%;
+        border: 3px solid var(--wizard-text);
+        background-color: oklch(0.9 0.2 var(--stage-hue));
+        box-shadow: 0 0.2rem 0.6rem oklch(0 0 0 / 0.4);
+    }
+
+    &::-moz-range-thumb {
+        width: 1.9rem;
+        height: 1.9rem;
+        border-radius: 50%;
+        border: 3px solid var(--wizard-text);
+        background-color: oklch(0.9 0.2 var(--stage-hue));
+        box-shadow: 0 0.2rem 0.6rem oklch(0 0 0 / 0.4);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wizard-text);
+        outline-offset: 2px;
+        border-radius: 999px;
+    }
+
+    &:disabled {
+        cursor: default;
+        opacity: 0.45;
+    }
+}
+
+.setup-hue-value {
+    grid-area: value;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--wizard-text-muted);
+}
+
+.setup-hue-follow {
+    grid-area: follow;
+    min-height: auto;
+    font-size: 0.9rem;
+}
+
+/* Narrow: name and value above the slider. */
+@media (max-width: 560px) {
+    .setup-hue,
+    .setup-hue:has(.setup-hue-follow) {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+            "swatch name value"
+            "slider slider slider"
+            "follow follow follow";
+    }
+}
+
+/* ---- Review: the stages in their colors, in chain order. ---- */
+
+.setup-review-stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    li {
+        flex: 1 1 8rem;
+        padding: 0.6rem 0.8rem;
+        border-radius: 0.9rem;
+        border: 2px solid oklch(0.25 0.25 var(--stage-hue));
+        background-color: oklch(0.75 0.05 calc(var(--stage-hue) - 15));
+        color: oklch(0.25 0.2 calc(var(--stage-hue) - 15));
+        font-weight: 600;
+        text-align: center;
+    }
+}
+
+/* ---- Under the card ---- */
+
+.setup-reset {
+    margin: 0;
+}

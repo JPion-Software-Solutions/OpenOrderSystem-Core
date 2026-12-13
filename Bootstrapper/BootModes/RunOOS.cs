@@ -181,7 +181,7 @@ public class RunOosBootstrap : IBootMode
         _bob.Services.AddSingleton<IIconProvider, DefaultIconPack>();
         _bob.Services.AddSingleton<IAdminNavService, AdminNavService>();
         _bob.Services.AddScoped<TerminalConfigValidator>();
-        _bob.Services.AddScoped<GuestTerminalConfigStore>();
+        _bob.Services.AddScoped<UnenrolledTerminalConfigStore>();
         _bob.Services.AddSingleton<IDeviceJobQueue, NoOpDeviceJobQueue>();
         
         _bob.AddOosDatabaseServices(Configuration);

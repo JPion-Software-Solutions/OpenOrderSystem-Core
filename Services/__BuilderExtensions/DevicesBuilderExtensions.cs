@@ -1,4 +1,5 @@
 using OpenOrderSystem.Core.Data.DataModels.V2.Devices;
+using OpenOrderSystem.Core.Services.Devices;
 using OpenOrderSystem.Core.Services.Devices.Types;
 using OpenOrderSystem.Core.Services.Devices.Types.Interfaces;
 
@@ -31,6 +32,7 @@ public static class DevicesBuilderExtensions
         ArgumentNullException.ThrowIfNull(bob);
 
         AddDeviceTypes(bob.Services);
+        bob.Services.AddScoped<PrinterDirectory>();
 
         return bob;
     }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
+using OpenOrderSystem.Core.Services.Devices;
 using OpenOrderSystem.Core.Services.Ordering.Queries.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.Stages.Interfaces;
 using OpenOrderSystem.Core.Services.Permissions.Authorization;
@@ -13,17 +14,18 @@ namespace OpenOrderSystem.Core.Ui.Staff.Terminal;
 /// The staff order terminal. A terminal is in one of three states:
 /// <list type="bullet">
 ///   <item><b>Uninitialized</b>: this browser has no terminal cookie. The user is sent to the setup wizard.</item>
-///   <item><b>Guest</b>: this browser has a guest terminal cookie. Permission-driven actions work, but device
-///   functionality is disabled. Served at <c>/staff/terminal/guest</c>.</item>
-///   <item><b>Device enrolled</b>: the browser is an enrolled device. The fully functional terminal, served at
-///   <c>/staff/terminal</c>. Not built yet.</item>
+///   <item><b>Unenrolled</b>: this browser has an unenrolled terminal cookie. Served at
+///   <c>/staff/terminal/unenrolled</c>.</item>
+///   <item><b>Enrolled</b>: the browser is an enrolled device. Served at <c>/staff/terminal</c>. Not built yet.</item>
 /// </list>
+/// Unenrolled and enrolled terminals work the same. They differ only in where the settings live and in that only an
+/// enrolled terminal counts towards the system being ready to accept orders.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A guest terminal's settings are stored server-side by <see cref="GuestTerminalConfigStore"/>; the browser keeps
-/// only the token, in the <see cref="GuestCookie"/> cookie. The cookie lasts
-/// <see cref="GuestTerminalConfigStore.RetentionDays"/> days and is renewed whenever a terminal page loads, so it
+/// An unenrolled terminal's settings are stored server-side by <see cref="UnenrolledTerminalConfigStore"/>; the browser keeps
+/// only the token, in the <see cref="UnenrolledCookie"/> cookie. The cookie lasts
+/// <see cref="UnenrolledTerminalConfigStore.RetentionDays"/> days and is renewed whenever a terminal page loads, so it
 /// lapses together with the stored config.
 /// </para>
 /// <para>
@@ -34,14 +36,15 @@ namespace OpenOrderSystem.Core.Ui.Staff.Terminal;
 [OosUiActiveMode("run_oos")]
 [RequiresPermission(TerminalPermissions.ViewOrderTerminal)]
 public class TerminalController(
-    GuestTerminalConfigStore guestConfigs,
+    UnenrolledTerminalConfigStore unenrolledConfigs,
     TerminalConfigValidator validator,
     IOrderQueryService queries,
     IOrderStageService stages,
+    PrinterDirectory printers,
     TimeProvider? timeProvider = null) : Controller
 {
-    /// <summary>The cookie holding a guest terminal's config token.</summary>
-    public const string GuestCookie = "oos_terminal_guest";
+    /// <summary>The cookie holding a unenrolled terminal's config token.</summary>
+    public const string UnenrolledCookie = "oos_terminal_unenrolled";
 
     /// <summary>
     /// The path terminal cookies are scoped to. Not <c>/staff/terminal</c>: routes match any case, but browsers
@@ -53,7 +56,7 @@ public class TerminalController(
 
     /// <summary>
     /// The terminal's entry point and, for an enrolled device, the terminal itself. Other browsers are sent on:
-    /// to <see cref="Guest"/> if they have a working guest config, otherwise to <see cref="Setup"/>.
+    /// to <see cref="Unenrolled"/> if they have a working unenrolled config, otherwise to <see cref="Setup"/>.
     /// </summary>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -66,17 +69,17 @@ public class TerminalController(
         return View(DesignSampleModel(orientation, header));
 
         // Device enrollment isn't built yet. Once it is, a valid device cookie renders the full terminal here,
-        // with Mode = Device and the config from the device's own settings, before the guest check.
+        // with Mode = Enrolled and the config from the device's own settings, before the unenrolled check.
 
-        if (await LoadGuestAsync() is not null)
-            return RedirectToAction(nameof(Guest));
+        if (await LoadUnenrolledAsync() is not null)
+            return RedirectToAction(nameof(Unenrolled));
 
         return RedirectToAction(nameof(Setup));
     }
 
     /// <summary>
-    /// Guided terminal setup: stage chain, layout and stage hues. Shows the current
-    /// settings when this browser already has a guest config.
+    /// Guided terminal setup: stage chain, layout, stage hues and default printer. Shows the current
+    /// settings when this browser already has a unenrolled config.
     /// </summary>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -106,16 +109,21 @@ public class TerminalController(
                 }).ToList()));
         }
 
-        var current = await LoadGuestAsync();
+        var printerOptions = (await printers.ListAsync())
+            .Select(p => new SetupPrinterOption(p.Id, p.Name))
+            .ToList();
+
+        var current = await LoadUnenrolledAsync();
         return View(new TerminalSetupModel(
             chains,
             current?.Resolved.Config,
-            new TerminalSetupDefaults(new TerminalLayout())));
+            new TerminalSetupDefaults(new TerminalLayout()),
+            printerOptions));
     }
 
     /// <summary>
-    /// Saves the wizard's settings as this browser's guest config, creating it or replacing the one it has, and
-    /// sets the guest cookie.
+    /// Saves the wizard's settings as this browser's unenrolled config, creating it or replacing the one it has, and
+    /// sets the unenrolled cookie.
     /// </summary>
     /// <remarks>
     /// Takes the <see cref="TerminalConfig"/> as a JSON body; send the antiforgery token in the
@@ -141,65 +149,65 @@ public class TerminalController(
             return ValidationProblem(ModelState);
 
         // Keep the token this browser has, so its config is edited in place rather than a new one left behind.
-        var token = Request.Cookies[GuestCookie];
-        if (!await guestConfigs.UpdateAsync(token, config))
-            token = await guestConfigs.CreateAsync(config);
+        var token = Request.Cookies[UnenrolledCookie];
+        if (!await unenrolledConfigs.UpdateAsync(token, config))
+            token = await unenrolledConfigs.CreateAsync(config);
 
-        SetGuestCookie(token!);
-        return Json(new TerminalSetupSaved(Url.Action(nameof(Guest))!));
+        SetUnenrolledCookie(token!);
+        return Json(new TerminalSetupSaved(Url.Action(nameof(Unenrolled))!));
     }
 
     /// <summary>
-    /// Forgets this browser's terminal: deletes its guest config and cookie, and goes back to setup. A plain form
+    /// Forgets this browser's terminal: deletes its unenrolled config and cookie, and goes back to setup. A plain form
     /// post works.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reset()
     {
-        await guestConfigs.DeleteAsync(Request.Cookies[GuestCookie]);
-        DeleteGuestCookie();
+        await unenrolledConfigs.DeleteAsync(Request.Cookies[UnenrolledCookie]);
+        DeleteUnenrolledCookie();
         return RedirectToAction(nameof(Setup));
     }
 
     /// <summary>
-    /// The guest mode terminal. Sends the browser to setup if it has no guest config, or the config's chain no
+    /// The unenrolled terminal. Sends the browser to setup if it has no unenrolled config, or the config's chain no
     /// longer exists.
     /// </summary>
     /// <remarks>
     /// Renders the same <c>Index</c> view as a device terminal. Only the model's source differs: here it is built
-    /// from the guest config the cookie points at.
+    /// from the unenrolled config the cookie points at.
     /// </remarks>
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Guest()
+    public async Task<IActionResult> Unenrolled()
     {
-        if (await LoadGuestAsync() is not { } guest)
+        if (await LoadUnenrolledAsync() is not { } terminal)
             return RedirectToAction(nameof(Setup));
 
         // Renew, so the cookie lapses with the stored config rather than before it.
-        SetGuestCookie(guest.Token);
-        return View(nameof(Index), ToPageModel(TerminalMode.Guest, guest.Resolved));
+        SetUnenrolledCookie(terminal.Token);
+        return View(nameof(Index), ToPageModel(TerminalMode.Unenrolled, terminal.Resolved));
     }
 
     /// <summary>
-    /// This browser's guest config, checked against its chain. Deletes the cookie when it points at nothing, so a
+    /// This browser's unenrolled config, checked against its chain. Deletes the cookie when it points at nothing, so a
     /// pruned or broken config sends the browser back through setup.
     /// </summary>
-    private async Task<(string Token, ResolvedTerminalConfig Resolved)?> LoadGuestAsync()
+    private async Task<(string Token, ResolvedTerminalConfig Resolved)?> LoadUnenrolledAsync()
     {
-        var token = Request.Cookies[GuestCookie];
+        var token = Request.Cookies[UnenrolledCookie];
         if (token is null)
             return null;
 
-        var config = await guestConfigs.GetAsync(token);
+        var config = await unenrolledConfigs.GetAsync(token);
         var resolved = config is null ? null : await validator.ResolveAsync(config);
         if (resolved is null)
         {
             // Unknown, pruned or malformed token, or the chain is gone. The stored config, if any, is left for
             // setup to overwrite (setup reuses the token) or for pruning.
             if (config is null)
-                DeleteGuestCookie();
+                DeleteUnenrolledCookie();
             return null;
         }
 
@@ -259,7 +267,7 @@ public class TerminalController(
         ];
 
         return new TerminalPageModel(
-            TerminalMode.Guest,
+            TerminalMode.Unenrolled,
             config,
             "Kitchen",
             IsShadowChain: false,
@@ -267,20 +275,20 @@ public class TerminalController(
             ActionsAllowed: true);
     }
 
-    /// <summary>A stage's own hue. Stages don't carry one yet; it will come from their metadata.</summary>
-    private static double? DefaultHueOf(OrderStage stage) => null;
+    /// <summary>A stage's own hue, from its metadata, or <see langword="null"/> when it has none.</summary>
+    private static double? DefaultHueOf(OrderStage stage) => StageHue.FromMetadata(stage);
 
-    private void SetGuestCookie(string token) =>
-        Response.Cookies.Append(GuestCookie, token, new CookieOptions
+    private void SetUnenrolledCookie(string token) =>
+        Response.Cookies.Append(UnenrolledCookie, token, new CookieOptions
         {
             Path = CookiePath,
             HttpOnly = true,
             Secure = Request.IsHttps,
             SameSite = SameSiteMode.Strict,
             IsEssential = true, // The terminal can't work without it; it doesn't track anyone.
-            Expires = _time.GetUtcNow().AddDays(GuestTerminalConfigStore.RetentionDays)
+            Expires = _time.GetUtcNow().AddDays(UnenrolledTerminalConfigStore.RetentionDays)
         });
 
-    private void DeleteGuestCookie() =>
-        Response.Cookies.Delete(GuestCookie, new CookieOptions { Path = CookiePath });
+    private void DeleteUnenrolledCookie() =>
+        Response.Cookies.Delete(UnenrolledCookie, new CookieOptions { Path = CookiePath });
 }

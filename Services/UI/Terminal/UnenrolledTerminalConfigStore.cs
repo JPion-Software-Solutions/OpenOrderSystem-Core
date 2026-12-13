@@ -6,13 +6,13 @@ using OpenOrderSystem.Core.Services.Config.Interfaces;
 namespace OpenOrderSystem.Core.Services.UI.Terminal;
 
 /// <summary>
-/// Saves guest terminal configs. Every guest config lives in one config store key, <see cref="ConfigKey"/>; the
+/// Saves unenrolled terminal configs. Every unenrolled config lives in one config store key, <see cref="ConfigKey"/>; the
 /// browser keeps a random token in a cookie that picks its entry out. Scoped.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>Tokens are never stored.</b> Entries are keyed by the SHA-256 of the token, so whoever can read
-/// <see cref="ConfigKey"/> sees layouts and colours but can't take over a terminal. Tokens are 128 random bits as
+/// <see cref="ConfigKey"/> sees layouts and colors but can't take over a terminal. Tokens are 128 random bits as
 /// 32 lowercase hex digits. Only the terminal's own actions, behind a permission, change the key.
 /// </para>
 /// <para>
@@ -20,7 +20,7 @@ namespace OpenOrderSystem.Core.Services.UI.Terminal;
 /// don't take it. This assumes one server process, as OOS runs today.
 /// </para>
 /// <para>
-/// Entries are read one at a time. One that no longer reads back as a <see cref="GuestTerminalConfigEntry"/> (for
+/// Entries are read one at a time. One that no longer reads back as a <see cref="UnenrolledTerminalConfigEntry"/> (for
 /// example, after an enum member is renamed) acts as missing for its terminal but is kept as stored, so it can't
 /// take the other terminals' configs with it; pruning still removes it on age.
 /// </para>
@@ -29,15 +29,15 @@ namespace OpenOrderSystem.Core.Services.UI.Terminal;
 /// <see cref="PruneAsync"/> deletes entries not read for <see cref="RetentionDays"/> days.
 /// </para>
 /// </remarks>
-public class GuestTerminalConfigStore(
+public class UnenrolledTerminalConfigStore(
     IConfigurationStore config,
-    ILogger<GuestTerminalConfigStore> logger,
+    ILogger<UnenrolledTerminalConfigStore> logger,
     TimeProvider? timeProvider = null)
 {
-    /// <summary>The config store key holding every guest terminal config.</summary>
-    public const string ConfigKey = "terminal:guest_configs";
+    /// <summary>The config store key holding every unenrolled terminal config.</summary>
+    public const string ConfigKey = "terminal:unenrolled_configs";
 
-    /// <summary>Days a config is kept after it was last read. The guest cookie lasts as long.</summary>
+    /// <summary>Days a config is kept after it was last read. The unenrolled cookie lasts as long.</summary>
     public const int RetentionDays = 90;
 
     // The config store's own serializer settings, so stored entries read the same either way.
@@ -47,12 +47,12 @@ public class GuestTerminalConfigStore(
 
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
-    /// <summary>Saves a new config and returns its token, for the guest cookie.</summary>
+    /// <summary>Saves a new config and returns its token, for the unenrolled cookie.</summary>
     /// <remarks>The config isn't checked here; validate it first with <see cref="TerminalConfigValidator"/>.</remarks>
     public async Task<string> CreateAsync(TerminalConfig terminalConfig)
     {
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
-        var entry = new GuestTerminalConfigEntry(terminalConfig, Today(), _time.GetUtcNow());
+        var entry = new UnenrolledTerminalConfigEntry(terminalConfig, Today(), _time.GetUtcNow());
         await ChangeAsync(entries =>
         {
             entries[Hash(token)] = ToJson(entry);
@@ -89,7 +89,7 @@ public class GuestTerminalConfigStore(
             catch (Exception ex)
             {
                 // Only the last-seen day is lost; the next read tries again.
-                logger.LogWarning(ex, "Couldn't update the last-seen day of a guest terminal config.");
+                logger.LogWarning(ex, "Couldn't update the last-seen day of a unenrolled terminal config.");
             }
         }
 
@@ -113,7 +113,7 @@ public class GuestTerminalConfigStore(
 
             // An unreadable entry is replaced whole; its creation time is lost with it.
             var createdAt = ParseEntry(current)?.CreatedAt ?? _time.GetUtcNow();
-            entries[hash] = ToJson(new GuestTerminalConfigEntry(terminalConfig, Today(), createdAt));
+            entries[hash] = ToJson(new UnenrolledTerminalConfigEntry(terminalConfig, Today(), createdAt));
             found = true;
             return true;
         });
@@ -128,7 +128,7 @@ public class GuestTerminalConfigStore(
     }
 
     /// <summary>
-    /// Deletes every guest config not read in the last <see cref="RetentionDays"/> days, including unreadable
+    /// Deletes every unenrolled config not read in the last <see cref="RetentionDays"/> days, including unreadable
     /// ones, judged by their stored last-seen day. An entry without even that is deleted.
     /// </summary>
     /// <returns>How many were deleted.</returns>
@@ -149,7 +149,7 @@ public class GuestTerminalConfigStore(
         });
 
         if (deleted > 0)
-            logger.LogInformation("Pruned {Count} guest terminal configs not used since {Cutoff}.", deleted, cutoff);
+            logger.LogInformation("Pruned {Count} unenrolled terminal configs not used since {Cutoff}.", deleted, cutoff);
 
         return deleted;
     }
@@ -162,13 +162,13 @@ public class GuestTerminalConfigStore(
 
     private DateOnly Today() => DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
 
-    private static JsonElement ToJson(GuestTerminalConfigEntry entry) => JsonSerializer.SerializeToElement(entry, JsonOptions);
+    private static JsonElement ToJson(UnenrolledTerminalConfigEntry entry) => JsonSerializer.SerializeToElement(entry, JsonOptions);
 
-    private static GuestTerminalConfigEntry? ParseEntry(JsonElement json)
+    private static UnenrolledTerminalConfigEntry? ParseEntry(JsonElement json)
     {
         try
         {
-            var entry = json.Deserialize<GuestTerminalConfigEntry>(JsonOptions);
+            var entry = json.Deserialize<UnenrolledTerminalConfigEntry>(JsonOptions);
             return entry?.Config is null ? null : entry;
         }
         catch (JsonException)
@@ -202,7 +202,7 @@ public class GuestTerminalConfigStore(
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Config key {ConfigKey} doesn't hold guest terminal configs.", ex);
+            throw new InvalidOperationException($"Config key {ConfigKey} doesn't hold unenrolled terminal configs.", ex);
         }
     }
 
@@ -220,7 +220,7 @@ public class GuestTerminalConfigStore(
                 return;
 
             if (await config.SetConfigurationAsync(ConfigKey, entries) is null)
-                throw new InvalidOperationException($"Config key {ConfigKey} is locked, so guest terminal configs can't be saved.");
+                throw new InvalidOperationException($"Config key {ConfigKey} is locked, so unenrolled terminal configs can't be saved.");
         }
         finally
         {
@@ -229,8 +229,8 @@ public class GuestTerminalConfigStore(
     }
 }
 
-/// <summary>What is stored for one guest terminal.</summary>
+/// <summary>What is stored for one unenrolled terminal.</summary>
 /// <param name="Config">The terminal's config.</param>
 /// <param name="LastSeen">The UTC day the config was last read.</param>
 /// <param name="CreatedAt">When the terminal was set up.</param>
-public sealed record GuestTerminalConfigEntry(TerminalConfig Config, DateOnly LastSeen, DateTimeOffset CreatedAt);
+public sealed record UnenrolledTerminalConfigEntry(TerminalConfig Config, DateOnly LastSeen, DateTimeOffset CreatedAt);

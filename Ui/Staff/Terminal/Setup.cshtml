@@ -1,0 +1,179 @@
+@using OpenOrderSystem.Core.Services.Config.Interfaces
+@using OpenOrderSystem.Core.Services.UI.Terminal
+@model OpenOrderSystem.Core.Ui.Staff.Terminal.Models.TerminalSetupModel
+@* ReSharper disable once InconsistentNaming *@
+@inject IConfigurationStore _config
+
+@*
+    Terminal setup, on the shared wizard. The chain, layout and printer steps are rendered here; the colors and review
+    steps are built by /js/staff-terminal/setup.js from the page data in #terminal_setup, since they depend on the
+    chain picked. Finish posts the TerminalConfig as JSON to the Setup action.
+*@
+
+@{
+    Layout = "_WizardLayout";
+    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+    var editing = Model.Current is not null;
+    var layout = Model.Current?.Layout ?? Model.Defaults.Layout;
+
+    ViewData["Title"] = "Terminal Setup";
+    ViewData["WizardSubtitle"] = editing
+        ? "Change how this screen works as an order terminal."
+        : "Set up this screen as an order terminal.";
+    ViewData["WizardAction"] = Url.Action("Setup");
+    ViewData["WizardFinishLabel"] = editing ? "Save changes" : "Start terminal";
+}
+
+@section AppendHead
+{
+    <link href="~/css/terminal-setup.css" rel="stylesheet" asp-append-version="true" />
+}
+
+@section WizardIntro
+{
+    @if (!string.IsNullOrWhiteSpace(storeName))
+    {
+        <p class="setup-store">@storeName</p>
+    }
+}
+
+@* ---- Chain ---- *@
+<section class="wizard-step" data-step-title="Chain" data-errors="ChainId" data-setup-step="chain">
+    <h2>Which orders should this screen show?</h2>
+    <p class="wizard-hint">Pick the stage chain this terminal follows. Each of its stages gets its own column or row.</p>
+
+    @if (Model.Chains.Count == 0)
+    {
+        <p class="setup-empty">No stage chains are set up yet. Add one before setting up a terminal.</p>
+    }
+
+    <div class="wizard-choices">
+        @foreach (var chain in Model.Chains)
+        {
+            <label class="wizard-choice">
+                <input type="radio" name="chainId" value="@chain.Id" required checked="@(chain.Id == Model.Current?.ChainId)" />
+                <span class="wizard-choice-title">
+                    @chain.Name
+                    @if (chain.IsShadow)
+                    {
+                        <span class="setup-tag">Customer board</span>
+                    }
+                </span>
+                @if (!string.IsNullOrWhiteSpace(chain.Description) || chain.IsShadow)
+                {
+                    @* One description per tile, so the tiles' descriptions line up. *@
+                    <span class="wizard-choice-detail">
+                        @chain.Description
+                        @if (chain.IsShadow)
+                        {
+                            <text>Shows where orders are, with no order actions.</text>
+                        }
+                    </span>
+                }
+                <ol class="setup-stages" aria-label="Stages, in order">
+                    @foreach (var stage in chain.Stages)
+                    {
+                        <li>@stage.Name</li>
+                    }
+                </ol>
+            </label>
+        }
+    </div>
+</section>
+
+@* ---- Layout ---- *@
+<section class="wizard-step" data-step-title="Layout" data-errors="Layout.*" data-setup-step="layout">
+    <h2>How is the screen mounted?</h2>
+    <p class="wizard-hint">Pick the monitor's shape. Either layout works on either screen; this picks the one that fits best.</p>
+
+    <div class="wizard-choices">
+        <label class="wizard-choice">
+            <input type="radio" name="orientation" value="@TerminalOrientation.Landscape" required
+                   checked="@(layout.Orientation == TerminalOrientation.Landscape)" />
+            <span class="wizard-choice-media setup-orientation setup-orientation-landscape" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="wizard-choice-title">Landscape</span>
+            <span class="wizard-choice-detail">A wide screen. Stages sit side by side as columns.</span>
+        </label>
+        <label class="wizard-choice">
+            <input type="radio" name="orientation" value="@TerminalOrientation.Portrait" required
+                   checked="@(layout.Orientation == TerminalOrientation.Portrait)" />
+            <span class="wizard-choice-media setup-orientation setup-orientation-portrait" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="wizard-choice-title">Portrait</span>
+            <span class="wizard-choice-detail">A tall screen. Stages stack as rows and the board scrolls.</span>
+        </label>
+    </div>
+
+    <div class="wizard-field">
+        <span class="wizard-label">Header</span>
+        <label class="wizard-switch">
+            <input type="checkbox" name="showHeader" checked="@(layout.ShowHeader)" />
+            Show the header bar with the clock and upcoming orders
+        </label>
+    </div>
+</section>
+
+@* ---- Colors: rows built by setup.js for the chain picked. ---- *@
+<section class="wizard-step" data-step-title="Colors" data-errors="StageHues*" data-setup-step="colors">
+    <h2>Stage colors</h2>
+    <p class="wizard-hint">Each stage gets its own color so staff can tell them apart at a glance. Slide to change one.</p>
+    <div class="setup-hues" data-hue-rows></div>
+</section>
+
+@* ---- Printer ---- *@
+<section class="wizard-step" data-step-title="Printer" data-errors="DefaultPrinterId" data-setup-step="printer">
+    <h2>Default printer</h2>
+    <p class="wizard-hint">Tickets from this terminal print here unless another printer is picked, and its status shows in the header.</p>
+
+    <div class="wizard-choices">
+        <label class="wizard-choice">
+            <input type="radio" name="defaultPrinterId" value="" checked="@(Model.Current?.DefaultPrinterId is null)" />
+            <span class="wizard-choice-title">No default printer</span>
+            <span class="wizard-choice-detail">Pick a printer each time something prints.</span>
+        </label>
+        @foreach (var printer in Model.Printers)
+        {
+            <label class="wizard-choice">
+                <input type="radio" name="defaultPrinterId" value="@printer.Id" checked="@(printer.Id == Model.Current?.DefaultPrinterId)" />
+                <span class="wizard-choice-title">@printer.Name</span>
+            </label>
+        }
+    </div>
+
+    @if (Model.Printers.Count == 0)
+    {
+        <p class="setup-empty">No printers are set up yet. Once one is added, come back here to pick it.</p>
+    }
+</section>
+
+@* ---- Review: filled by setup.js. ---- *@
+<section class="wizard-step" data-step-title="Review" data-setup-step="review">
+    <h2>Ready to go</h2>
+    <p class="wizard-hint">Check the settings below. You can change them later from the terminal.</p>
+
+    <dl class="wizard-summary">
+        <dt>Chain</dt><dd data-review="chain"></dd>
+        <dt>Layout</dt><dd data-review="layout"></dd>
+        <dt>Header</dt><dd data-review="header"></dd>
+        <dt>Printer</dt><dd data-review="printer"></dd>
+    </dl>
+
+    <ol class="setup-review-stages" data-review="stages" aria-label="Stage colors"></ol>
+</section>
+
+@section AfterCard
+{
+    @if (editing)
+    {
+        @* Outside the wizard's form: forms can't be nested. *@
+        <form class="setup-reset" method="post" action="@Url.Action("Reset")">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="wizard-button wizard-button-secondary">Forget this terminal</button>
+        </form>
+    }
+}
+
+@section Scripts
+{
+    <script type="application/json" id="terminal_setup">@Json.Serialize(Model)</script>
+    <script src="~/js/staff-terminal/setup.js" type="module" asp-append-version="true"></script>
+}
