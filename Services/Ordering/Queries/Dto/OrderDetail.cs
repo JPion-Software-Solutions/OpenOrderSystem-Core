@@ -14,12 +14,6 @@ public sealed record OrderDetail : OrderSummary
     /// <summary>The customer, or <see langword="null"/> when the order has no customer record.</summary>
     public OrderCustomer? Customer { get; init; }
 
-    /// <summary>
-    /// The order's lines, by product name and then variant name. Lines store no position, so the order they
-    /// were added to the cart is not kept.
-    /// </summary>
-    public required IReadOnlyList<OrderLineView> Lines { get; init; }
-
     /// <summary>Every stage the order has been in, oldest first. The last entry is open while the order is in it.</summary>
     public required IReadOnlyList<OrderStageVisit> StageHistory { get; init; }
 

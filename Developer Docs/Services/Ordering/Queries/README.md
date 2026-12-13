@@ -56,9 +56,9 @@ var board = await queries.GetStageBoardAsync(chainId, new OrderStageFilter
 
 | Type | Holds |
 |---|---|
-| `OrderSummary` | What a list or board shows: `Id`, `OrderNumber`, `OrderDate`, `AssignedTimeSlot`, `OrderOrigin`, `Flags`, `CustomerName`, `CustomerShortName` (first name and last initial), `OrderComments`, `CurrentStageId`/`Name`, `StageEnteredAt`, `StageAdvanceTime` (`null` when the stage needs staff), `ItemCount`, `Subtotal`, `Queue`. |
+| `OrderSummary` | What a list or board shows: `Id`, `OrderNumber`, `OrderDate`, `AssignedTimeSlot`, `OrderOrigin`, `Flags`, `CustomerName`, `CustomerShortName` (first name and last initial), `OrderComments`, `CurrentStageId`/`Name`, `StageEnteredAt`, `StageAdvanceTime` (`null` when the stage needs staff), `ItemCount`, `Subtotal`, `Lines` (a card lists them), `Queue`. |
 | `OrderQueueInfo` | For a queued order: `ScheduledFor`, `EntryStageId`/`Name`, `QueuedAt`. |
-| `OrderDetail` | `OrderSummary` plus `ConfirmationNumber`, `Customer`, `Lines`, `StageHistory` (oldest first; the last entry is open while the order is in it) and `Metadata`. |
+| `OrderDetail` | `OrderSummary` plus `ConfirmationNumber`, `Customer`, `StageHistory` (oldest first; the last entry is open while the order is in it) and `Metadata`. |
 | `OrderLineView` | One line: product and variant names as placed, `UnitPrice` (options included), `Quantity`, `LineTotal`, `LineComments`, `Options`. `ProductId` is `null` if the product was deleted. |
 | `OrderStageChainSummary` | One chain without its stages, for listing and picking chains. |
 | `OrderStageBoard` / `OrderStageColumn` | A chain (`HeaderId`, `Name`, `IsShadow`) and its stages, each with its effective `Flags` and its orders. On a shadow chain, order-scoped flags are dropped. View-scoped flags such as `IsCollapsed` are for the view to act on. |
@@ -68,5 +68,5 @@ reports use. A deleted stage shows as an empty name in `StageHistory`.
 
 ## Known issues
 
-- **Lines have no stored position.** `OrderDetail.Lines` are sorted by product name, then variant name, so the
+- **Lines have no stored position.** `Lines` are sorted by product name, then variant name, so the
   order they were added to the cart is lost. Whether to add a position column is undecided.

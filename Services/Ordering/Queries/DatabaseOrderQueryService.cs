@@ -215,13 +215,8 @@ public class DatabaseOrderQueryService : IOrderQueryService
             Subtotal = summary.Subtotal,
             Queue = summary.Queue,
             ConfirmationNumber = await _codec.ToConfirmationNumberAsync(order.OrderNumber),
+            Lines = summary.Lines,
             Customer = order.CustomerRecord is { } c ? new OrderCustomer(c.Id, c.Name, c.Phone, c.Email) : null,
-            Lines = order.LineItems
-                .OrderBy(l => l.ProductName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(l => l.VariantName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(l => l.Id)
-                .Select(ToLineView)
-                .ToList(),
             StageHistory = order.StageHistory
                 .OrderBy(h => h.EnteredAt)
                 .Select(h => new OrderStageVisit(h.StageId, stageNames.GetValueOrDefault(h.StageId, string.Empty), h.EnteredAt, h.ExitedAt))
@@ -250,6 +245,12 @@ public class DatabaseOrderQueryService : IOrderQueryService
         StageAdvanceTime = order.StageAdvanceTime,
         ItemCount = order.LineItems.Sum(l => l.Quantity),
         Subtotal = order.LineItems.Sum(l => l.UnitPrice * l.Quantity),
+        Lines = order.LineItems
+            .OrderBy(l => l.ProductName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(l => l.VariantName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(l => l.Id)
+            .Select(ToLineView)
+            .ToList(),
         Queue = queue
     };
 

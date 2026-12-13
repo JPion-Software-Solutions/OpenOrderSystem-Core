@@ -66,6 +66,12 @@ public record OrderSummary
     /// </summary>
     public required decimal Subtotal { get; init; }
 
+    /// <summary>
+    /// The order's lines, by product name and then variant name. Lines store no position, so the order they
+    /// were added to the cart is not kept.
+    /// </summary>
+    public required IReadOnlyList<OrderLineView> Lines { get; init; }
+
     /// <summary>The order's place in the queue, or <see langword="null"/> when it is not queued.</summary>
     public OrderQueueInfo? Queue { get; init; }
 }
