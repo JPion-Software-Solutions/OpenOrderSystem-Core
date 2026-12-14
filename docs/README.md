@@ -5,8 +5,8 @@ what a service does, how to call it, or what will bite you, it should be here.
 
 ## How this folder is organized
 
-The folder tree mirrors the source tree. Docs for `Services/Catalog/CatalogService.cs` live under
-`Developer Docs/Services/Catalog/`. Each folder has a `README.md` that gives an overview of
+The folder tree mirrors the source tree under `src/OpenOrderSystem-Core/`, and source paths in these docs are relative
+to it. Docs for `Services/Catalog/CatalogService.cs` live under `docs/Services/Catalog/`. Each folder has a `README.md` that gives an overview of
 that area and links to its topic files.
 
 | Area | Start here |
@@ -29,11 +29,11 @@ that area and links to its topic files.
 Within a domain, interfaces live in an `Interfaces/` subfolder and namespace. `Services/Sms/` predates V2 but is
 carried forward and will be improved, so it's a domain rather than legacy.
 
-## Developer Docs vs. Design Docs
+## `docs` vs. Design Docs
 
 - **`/Design Docs`** (repository root) records *intent*: designs, open questions, and the reasons
   behind decisions. It can describe things that are not built yet.
-- **`Developer Docs`** (this folder) records *what the code does now*: method contracts, behavior,
+- **`docs`** (this folder) records *what the code does now*: method contracts, behavior,
   edge cases, and known issues. When the two disagree about current behavior, the code wins, and
   this folder should be updated to match it.
 

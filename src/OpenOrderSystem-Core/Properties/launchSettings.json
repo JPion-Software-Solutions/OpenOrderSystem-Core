@@ -4,7 +4,8 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "OOS_DATAROOT": "../../dataroot"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:7088"
@@ -13,7 +14,8 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "OOS_DATAROOT": "../../dataroot"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7088"
@@ -22,7 +24,8 @@
       "commandName": "Project",
       "launchBrowser": false,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "OOS_DATAROOT": "../../dataroot"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7088"

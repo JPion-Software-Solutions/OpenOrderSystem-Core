@@ -1,0 +1,33 @@
+{
+  "Restaurant": {
+    "DisplayName": "Mockup Grill & Deli",
+    "Tagline": "Built fresh. Seeded faster.",
+    "Timezone": "America/Detroit",
+
+    "Contact": {
+      "Phone": "+1-123-555-0107",
+      "Website": "https://example.invalid"
+    },
+
+    "Address": {
+      "Line1": "123 Example St",
+      "Line2": "",
+      "City": "Sampleton",
+      "State": "MI",
+      "PostalCode": "49770",
+      "Country": "US"
+    }
+  },
+
+  "Hours": {
+    "Weekly": [
+      { "Day": "Monday",    "Open": "07:00", "Close": "20:00", "IsClosed": false },
+      { "Day": "Tuesday",   "Open": "07:00", "Close": "20:00", "IsClosed": false },
+      { "Day": "Wednesday", "Open": "07:00", "Close": "20:00", "IsClosed": false },
+      { "Day": "Thursday",  "Open": "07:00", "Close": "20:00", "IsClosed": false },
+      { "Day": "Friday",    "Open": "07:00", "Close": "21:00", "IsClosed": false },
+      { "Day": "Saturday",  "Open": "08:00", "Close": "21:00", "IsClosed": false },
+      { "Day": "Sunday",    "Open": "08:00", "Close": "18:00", "IsClosed": false }
+    ]
+  }
+}

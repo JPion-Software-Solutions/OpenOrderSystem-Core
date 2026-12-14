@@ -1,0 +1,230 @@
+{
+  "IngredientCategories": [
+    { "Key": "bread", "Name": "Bread", "Priority": 100, "Type": "Exclusive" },
+    { "Key": "proteins", "Name": "Proteins", "Priority": 90, "Type": "Exclusive" },
+    { "Key": "cheese", "Name": "Cheese", "Priority": 80, "Type": "Multiple" },
+    { "Key": "veggies", "Name": "Veggies", "Priority": 70, "Type": "Multiple" },
+    { "Key": "sauces", "Name": "Sauces", "Priority": 60, "Type": "Multiple" },
+    { "Key": "extras", "Name": "Extras", "Priority": 50, "Type": "Multiple" }
+  ],
+
+  "Ingredients": [
+    { "Key": "bun.standard", "CategoryKey": "bread", "Name": "Burger Bun", "Price": 0.0 },
+    { "Key": "bun.brioche", "CategoryKey": "bread", "Name": "Brioche Bun", "Price": 0.5 },
+    { "Key": "bun.hotdog", "CategoryKey": "bread", "Name": "Hot Dog Bun", "Price": 0.0 },
+    { "Key": "bread.texastoast", "CategoryKey": "bread", "Name": "Texas Toast", "Price": 0.25 },
+
+    { "Key": "protein.beef", "CategoryKey": "proteins", "Name": "Beef Patty", "Price": 0.0 },
+    { "Key": "protein.chicken", "CategoryKey": "proteins", "Name": "Chicken Breast", "Price": 0.0 },
+    { "Key": "protein.hotdog", "CategoryKey": "proteins", "Name": "All-Beef Hot Dog", "Price": 0.0 },
+
+    { "Key": "cheese.american", "CategoryKey": "cheese", "Name": "American Cheese", "Price": 0.75 },
+    { "Key": "cheese.cheddar", "CategoryKey": "cheese", "Name": "Cheddar Cheese", "Price": 0.85 },
+    { "Key": "cheese.swiss", "CategoryKey": "cheese", "Name": "Swiss Cheese", "Price": 0.95 },
+
+    { "Key": "veg.lettuce", "CategoryKey": "veggies", "Name": "Lettuce", "Price": 0.25 },
+    { "Key": "veg.tomato", "CategoryKey": "veggies", "Name": "Tomato", "Price": 0.35 },
+    { "Key": "veg.onion", "CategoryKey": "veggies", "Name": "Onion", "Price": 0.20 },
+    { "Key": "veg.pickles", "CategoryKey": "veggies", "Name": "Pickles", "Price": 0.20 },
+
+    { "Key": "sauce.ketchup", "CategoryKey": "sauces", "Name": "Ketchup", "Price": 0.0 },
+    { "Key": "sauce.mustard", "CategoryKey": "sauces", "Name": "Mustard", "Price": 0.0 },
+    { "Key": "sauce.mayo", "CategoryKey": "sauces", "Name": "Mayonnaise", "Price": 0.0 },
+    { "Key": "sauce.bbq", "CategoryKey": "sauces", "Name": "BBQ Sauce", "Price": 0.15 },
+    { "Key": "sauce.ranch", "CategoryKey": "sauces", "Name": "Ranch", "Price": 0.25 },
+
+    { "Key": "extra.bacon", "CategoryKey": "extras", "Name": "Bacon", "Price": 1.5 },
+    { "Key": "extra.jalapenos", "CategoryKey": "extras", "Name": "Jalapeños", "Price": 0.5 }
+  ],
+
+  "ProductCategories": [
+    {
+      "Key": "burgers",
+      "Name": "Burgers",
+      "Priority": 100,
+      "Description": "Classic American burgers built fresh.",
+      "AllowedIngredientKeys": [
+        "bun.standard", "bun.brioche", "protein.beef",
+        "cheese.american", "cheese.cheddar", "cheese.swiss",
+        "veg.lettuce", "veg.tomato", "veg.onion", "veg.pickles",
+        "sauce.ketchup", "sauce.mustard", "sauce.mayo", "sauce.bbq", "sauce.ranch",
+        "extra.bacon", "extra.jalapenos"
+      ]
+    },
+    {
+      "Key": "sandwiches",
+      "Name": "Sandwiches",
+      "Priority": 90,
+      "Description": "Hot sandwiches and handheld favorites.",
+      "AllowedIngredientKeys": [
+        "bun.standard", "bun.brioche", "bun.hotdog", "bread.texastoast",
+        "protein.chicken", "protein.hotdog",
+        "cheese.american", "cheese.cheddar", "cheese.swiss",
+        "veg.lettuce", "veg.tomato", "veg.onion", "veg.pickles",
+        "sauce.ketchup", "sauce.mustard", "sauce.mayo", "sauce.bbq", "sauce.ranch",
+        "extra.bacon", "extra.jalapenos"
+      ]
+    },
+    {
+      "Key": "sides",
+      "Name": "Sides",
+      "Priority": 80,
+      "Description": "Shareable sides and snackables.",
+      "AllowedIngredientKeys": []
+    },
+    {
+      "Key": "salads",
+      "Name": "Salads",
+      "Priority": 70,
+      "Description": "Fresh, simple salads.",
+      "AllowedIngredientKeys": [ "veg.lettuce", "veg.tomato", "veg.onion", "veg.pickles", "sauce.ranch" ]
+    },
+    {
+      "Key": "drinks",
+      "Name": "Drinks",
+      "Priority": 60,
+      "Description": "Cold drinks.",
+      "AllowedIngredientKeys": []
+    }
+  ],
+
+  "MenuItems": [
+    {
+      "Key": "burger.classic",
+      "Name": "Classic Cheeseburger",
+      "Priority": 100,
+      "Description": "Beef patty with American cheese, lettuce, tomato, onion, and pickles.",
+      "ImageUrl": "assets/burger.png",
+      "ProductCategoryKey": "burgers",
+      "DefaultIngredientKeys": [ "bun.standard", "protein.beef", "cheese.american", "veg.lettuce", "veg.tomato", "veg.onion", "veg.pickles" ],
+      "Varients": [
+        { "Descriptor": "Single", "Index": 0, "Priority": 100, "Price": 7.99, "Upc": "008400200110" },
+        { "Descriptor": "Double", "Index": 1, "Priority": 90, "Price": 9.99, "Upc": "008400200111" }
+      ]
+    },
+    {
+      "Key": "burger.bacon",
+      "Name": "Bacon Cheeseburger",
+      "Priority": 95,
+      "Description": "Cheddar and bacon with lettuce, tomato, onion, and pickles.",
+      "ImageUrl": "assets/burger-bacon.png",
+      "ProductCategoryKey": "burgers",
+      "DefaultIngredientKeys": [ "bun.brioche", "protein.beef", "cheese.cheddar", "extra.bacon", "veg.lettuce", "veg.tomato", "veg.onion", "veg.pickles" ],
+      "Varients": [
+        { "Descriptor": "Single", "Index": 0, "Priority": 100, "Price": 9.49, "Upc": "008400200120" },
+        { "Descriptor": "Double", "Index": 1, "Priority": 90, "Price": 11.49, "Upc": "008400200121" }
+      ]
+    },
+    {
+      "Key": "burger.bbqswiss",
+      "Name": "BBQ Swiss Burger",
+      "Priority": 90,
+      "Description": "Swiss cheese with BBQ sauce, onion, and pickles on brioche.",
+      "ImageUrl": "assets/burger-bbq-swiss.png",
+      "ProductCategoryKey": "burgers",
+      "DefaultIngredientKeys": [ "bun.brioche", "protein.beef", "cheese.swiss", "sauce.bbq", "veg.onion", "veg.pickles" ],
+      "Varients": [
+        { "Descriptor": "Single", "Index": 0, "Priority": 100, "Price": 9.29, "Upc": "008400200130" }
+      ]
+    },
+    {
+      "Key": "sandwich.grilledcheese",
+      "Name": "Grilled Cheese",
+      "Priority": 88,
+      "Description": "Toasty Texas toast with melty American and cheddar.",
+      "ImageUrl": "assets/grilled-cheese.png",
+      "ProductCategoryKey": "sandwiches",
+      "DefaultIngredientKeys": [ "bread.texastoast", "cheese.american", "cheese.cheddar" ],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 5.49, "Upc": "008400200135" }
+      ]
+    },
+    {
+      "Key": "sandwich.chicken.crispy",
+      "Name": "Crispy Chicken Sandwich",
+      "Priority": 85,
+      "Description": "Crispy chicken with lettuce, pickles, and mayo.",
+      "ImageUrl": "assets/chicken.png",
+      "ProductCategoryKey": "sandwiches",
+      "DefaultIngredientKeys": [ "bun.standard", "protein.chicken", "veg.lettuce", "veg.pickles", "sauce.mayo" ],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 8.49, "Upc": "008400200140" }
+      ]
+    },
+    {
+      "Key": "sandwich.chicken.spicy",
+      "Name": "Spicy Chicken Sandwich",
+      "Priority": 82,
+      "Description": "Crispy chicken with jalapeños, pickles, lettuce, and mayo.",
+      "ImageUrl": "assets/chicken-spicy.png",
+      "ProductCategoryKey": "sandwiches",
+      "DefaultIngredientKeys": [ "bun.standard", "protein.chicken", "extra.jalapenos", "veg.pickles", "veg.lettuce", "sauce.mayo" ],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 8.99, "Upc": "008400200150" }
+      ]
+    },
+    {
+      "Key": "sandwich.hotdog",
+      "Name": "All-Beef Hot Dog",
+      "Priority": 78,
+      "Description": "Classic hot dog with ketchup, mustard, and onion.",
+      "ImageUrl": "assets/hot-dog.png",
+      "ProductCategoryKey": "sandwiches",
+      "DefaultIngredientKeys": [ "bun.hotdog", "protein.hotdog", "sauce.ketchup", "sauce.mustard", "veg.onion" ],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 4.99, "Upc": "008400200160" }
+      ]
+    },
+    {
+      "Key": "side.fries",
+      "Name": "French Fries",
+      "Priority": 70,
+      "Description": "Golden, crispy fries.",
+      "ImageUrl": "assets/fries.png",
+      "ProductCategoryKey": "sides",
+      "DefaultIngredientKeys": [],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 2.99, "Upc": "008400200170" },
+        { "Descriptor": "Large", "Index": 1, "Priority": 90, "Price": 3.99, "Upc": "008400200171" }
+      ]
+    },
+    {
+      "Key": "side.onionrings",
+      "Name": "Onion Rings",
+      "Priority": 65,
+      "Description": "Crispy battered onion rings.",
+      "ImageUrl": "assets/onion-rings.png",
+      "ProductCategoryKey": "sides",
+      "DefaultIngredientKeys": [],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 3.49, "Upc": "008400200180" },
+        { "Descriptor": "Large", "Index": 1, "Priority": 90, "Price": 4.49, "Upc": "008400200181" }
+      ]
+    },
+    {
+      "Key": "salad.garden",
+      "Name": "Garden Salad",
+      "Priority": 60,
+      "Description": "Lettuce, tomato, and onion with ranch.",
+      "ImageUrl": "assets/salad.png",
+      "ProductCategoryKey": "salads",
+      "DefaultIngredientKeys": [ "veg.lettuce", "veg.tomato", "veg.onion", "sauce.ranch" ],
+      "Varients": [
+        { "Descriptor": "Regular", "Index": 0, "Priority": 100, "Price": 5.49, "Upc": "008400200190" }
+      ]
+    },
+    {
+      "Key": "drink.soda.fountain",
+      "Name": "Fountain Soda",
+      "Priority": 55,
+      "Description": "Cold fountain drink.",
+      "ImageUrl": "assets/drink.png",
+      "ProductCategoryKey": "drinks",
+      "DefaultIngredientKeys": [],
+      "Varients": [
+        { "Descriptor": "16oz", "Index": 0, "Priority": 100, "Price": 1.99, "Upc": "008400200200" },
+        { "Descriptor": "24oz", "Index": 1, "Priority": 90, "Price": 2.49, "Upc": "008400200201" }
+      ]
+    }
+  ]
+}

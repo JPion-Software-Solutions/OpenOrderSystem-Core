@@ -11,7 +11,7 @@ Outputs:
     wwwroot/icons/default/thumbnail.svg                         Preview image for DefaultIconPack.ThumbnailUrl
     wwwroot/icons/default/LICENSE-lucide.txt                    Lucide's ISC license (required with redistribution)
     Services/UI/Theme/Icons/IconKeys.g.cs                       The key contract, as string constants
-    Developer Docs/Services/UI/Theme/Icons/icon-keys.html       Self-contained preview of every key
+    ../../docs/Services/UI/Theme/Icons/icon-keys.html           Self-contained preview of every key
 
 Generated files are overwritten; edit icon-map.json and rerun instead of editing them.
 
@@ -43,7 +43,7 @@ LICENSE_OUT = ICONS_WWW / "LICENSE-lucide.txt"
 ICONS_SRC = PROJECT_ROOT / "Services" / "UI" / "Theme" / "Icons"
 KEYS_OUT = ICONS_SRC / "IconKeys.g.cs"
 PACK_FILE = ICONS_SRC / "BuiltinPacks" / "DefaultIconPack.cs"
-PREVIEW_OUT = PROJECT_ROOT / "Developer Docs" / "Services" / "UI" / "Theme" / "Icons" / "icon-keys.html"
+PREVIEW_OUT = PROJECT_ROOT.parent.parent / "docs" / "Services" / "UI" / "Theme" / "Icons" / "icon-keys.html"
 
 ICONS_NS = "OpenOrderSystem.Core.Services.UI.Theme.Icons"
 KEY_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")

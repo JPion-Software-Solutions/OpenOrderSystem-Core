@@ -361,17 +361,18 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/appdata/
-/wwwroot/media/__mediaInfo.json
+/src/OpenOrderSystem-Core/appdata/
+/src/OpenOrderSystem-Core/wwwroot/media/__mediaInfo.json
 *.backup
-/wwwroot/media/temp
-/wwwroot/media/images/user
-/appsettings.Development.json
-/appsettings.json
-/config/
-/wwwroot/**/user/
-/Store/
+/src/OpenOrderSystem-Core/wwwroot/media/temp
+/src/OpenOrderSystem-Core/wwwroot/media/images/user
+/src/OpenOrderSystem-Core/config/
+/src/OpenOrderSystem-Core/wwwroot/**/user/
+/src/OpenOrderSystem-Core/Store/
 .claude
+
+# Local app data (OOS_DATAROOT in launchSettings.json): boot config, databases, logs, media
+/dataroot/
 
 # SQLite databases and their sidecar files
 *.db
@@ -383,3 +384,10 @@ FodyWeavers.xsd
 *.sqlite-shm
 *.sqlite-wal
 *.sqlite-journal
+
+# Dev pack archives are built from devpacks/<pack>/ and served from the dev pack repo
+/devpacks/*.oosdevpk
+/devpacks/*.zip
+
+# IDE files: the solution lives outside this repo, with the rest of the dev environment
+.idea/

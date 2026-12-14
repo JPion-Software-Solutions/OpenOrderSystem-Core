@@ -1,0 +1,18 @@
+{
+    "packs" : [
+        {
+            "packname" : "default-pack",
+            "versions" : {
+                "1.0.0" : {
+                    "oos_version" : "0.x.x",
+                    "version" : "1.0.0",
+                    "filename" : "default-pack_1.0.0.oosdevpk",
+                    "group" : "foodservice",
+                    "description" : "American Diner (Foodservice Dev Pack) — A small, generic diner-style seed menu (burgers, chicken sandwiches, hot dogs, fries/onion rings, a basic salad, and fountain drinks) built to exercise the core OOS foodservice flow. It emphasizes ingredient-based customization (buns/proteins/cheese/veggies/sauces/extras) with a light variant layer (single/double, sizes), making it a good “all-purpose” pack for building and testing most restaurant features without tying dev work to a real client menu."
+                }
+            },
+            "latest" : "1.0.0"
+        }
+    ],
+    "default":"default-pack:latest"
+}

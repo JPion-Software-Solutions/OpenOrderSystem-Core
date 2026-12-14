@@ -11,8 +11,9 @@ internal static class Program
 {
     private static async Task Main(string[] args)
     {
-        OpenOrderSystemApplication.DataRootPath = Environment.GetEnvironmentVariable("OOS_DATAROOT") ??
-                                                  Path.Combine(AppContext.BaseDirectory, "appdata");
+        // A relative OOS_DATAROOT (as launchSettings.json sets for development) resolves against the working directory.
+        OpenOrderSystemApplication.DataRootPath = Path.GetFullPath(Environment.GetEnvironmentVariable("OOS_DATAROOT") ??
+                                                                   Path.Combine(AppContext.BaseDirectory, "appdata"));
         
         OpenOrderSystemApplication.ProtectedRootPath = Environment.GetEnvironmentVariable("OOS_PROTECTEDROOT")
                                                        ?? DefaultProtectedRoot();

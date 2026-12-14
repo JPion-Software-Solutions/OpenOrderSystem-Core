@@ -1,0 +1,90 @@
+{
+  "Templates": [
+    {
+      "Key": "receipt.default",
+      "Name": "Default Receipt",
+      "DefaultOrderTemplate": true,
+      "DefaultEndOfDayTemplate": false,
+      "Steps": [
+        { "Instruction": "HeaderText1" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.DisplayName}}" },
+
+        { "Instruction": "HeaderText2" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.Tagline}}" },
+
+        { "Instruction": "NormalText" },
+        { "Instruction": "AlignCenter" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.Address.Line1}}" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.Address.City}}, {{Restaurant.Address.State}} {{Restaurant.Address.PostalCode}}" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.Contact.Phone}}" },
+
+        { "Instruction": "FeedLine" },
+        { "Instruction": "AlignLeft" },
+        { "Instruction": "PrintFormatLine", "Data": "{\"format\":\"-\",\"repeat\":32}" },
+
+        { "Instruction": "PrintOrderNum", "RuntimeTag": "Order.Number" },
+        { "Instruction": "PrintCustomerName", "RuntimeTag": "Customer.Name" },
+        { "Instruction": "PrintCustomerPhone", "RuntimeTag": "Customer.Phone" },
+
+        { "Instruction": "PrintFormatLine", "Data": "{\"format\":\"-\",\"repeat\":32}" },
+
+        { "Instruction": "PrintOrderLinesA", "RuntimeTag": "Order.Full" },
+
+        { "Instruction": "PrintFormatLine", "Data": "{\"format\":\"-\",\"repeat\":32}" },
+
+        { "Instruction": "PrintSubtotal", "RuntimeTag": "Totals.Subtotal" },
+        { "Instruction": "PrintTax", "RuntimeTag": "Totals.Tax" },
+        { "Instruction": "PrintDiscount", "RuntimeTag": "Totals.DiscountLine" },
+        { "Instruction": "PrintPromoCode", "RuntimeTag": "Totals.PromoCode" },
+
+        { "Instruction": "LargeText" },
+        { "Instruction": "AlignRight" },
+        { "Instruction": "PrintTotal", "RuntimeTag": "Totals.Total" },
+
+        { "Instruction": "NormalText" },
+        { "Instruction": "AlignCenter" },
+        { "Instruction": "FeedLine" },
+
+        { "Instruction": "PrintBarcode", "RuntimeTag": "Order.BarcodeUpcA" },
+
+        { "Instruction": "FeedLine" },
+        { "Instruction": "PrintStaticText", "Data": "Thanks for playtesting!" },
+        { "Instruction": "FeedLines", "Data": "2" },
+        { "Instruction": "CutPaper" }
+      ]
+    },
+
+    {
+      "Key": "report.daily.default",
+      "Name": "Daily Sales Report",
+      "DefaultOrderTemplate": false,
+      "DefaultEndOfDayTemplate": true,
+      "Steps": [
+        { "Instruction": "HeaderText1" },
+        { "Instruction": "PrintStaticText", "Data": "{{Restaurant.DisplayName}}" },
+
+        { "Instruction": "HeaderText2" },
+        { "Instruction": "PrintStaticText", "Data": "DAILY REPORT" },
+
+        { "Instruction": "NormalText" },
+        { "Instruction": "AlignLeft" },
+        { "Instruction": "PrintFormatLine", "Data": "{\"format\":\"=\",\"repeat\":32}" },
+
+        { "Instruction": "PrintReportDate", "RuntimeTag": "Report.Date" },
+        { "Instruction": "PrintReportCustomerCount", "RuntimeTag": "Report.CustomerCount" },
+        { "Instruction": "PrintReportGross", "RuntimeTag": "Report.GrossSales" },
+
+        { "Instruction": "FeedLine" },
+        { "Instruction": "PrintReportPromo", "RuntimeTag": "Report.Promos" },
+
+        { "Instruction": "FeedLine" },
+        { "Instruction": "PrintFormatLine", "Data": "{\"format\":\"-\",\"repeat\":32}" },
+
+        { "Instruction": "PrintReportSales", "RuntimeTag": "Report.SalesByProduct" },
+
+        { "Instruction": "FeedLines", "Data": "2" },
+        { "Instruction": "CutPaperFull" }
+      ]
+    }
+  ]
+}
