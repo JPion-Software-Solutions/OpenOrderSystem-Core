@@ -129,7 +129,7 @@ main > header {
     grid-template-columns: auto 1fr 200px;
     grid-template-rows: repeat(4, 1fr);
     
-    .identiy-info {
+    .identity-info {
         grid-row: span 3;
         margin-left: 20px;
         margin-right: 20px;
