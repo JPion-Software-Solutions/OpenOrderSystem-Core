@@ -20,8 +20,9 @@ Ordering processes every order, whatever channel it comes from.
 | Order queries (single orders, queue, stages, stage boards) | **Built** | [Queries](Queries/README.md) |
 | Order reports (sections built on demand through `OrderReportBob`) | **Built** | [Reporting](Reporting/README.md) |
 | Configuration keys | — | [Configuration.md](Configuration.md) |
-| Stage entry/exit effects (tickets, sounds, notifications) | **Not built** (deferred with stage rules) | — |
-| Stage setup | **Not built** (comes with initial setup) | — |
+| Stage chain rules and the chain editor (`IOrderStageChainEditor`) | **Built**; no UI yet | [Stages](Stages/README.md#chain-rules) |
+| Stage entry/exit effects (tickets, sounds, notifications) | **Not built** | — |
+| Stage setup UI | **Not built** (comes with initial setup) | — |
 | Cancel / comp / waste | **Not designed**; the flags exist and reports count them, but nothing sets them | — |
 | End-of-day job (raises `business-day.closed`) | **Built**; nothing processes the event until the event bus dispatcher exists | [Jobs](Jobs/README.md) |
 | V2 API | **Not built**; this slice stops at the service layer | — |
@@ -41,8 +42,8 @@ All live in `Data/DataModels/V2/Ordering/` and already have tables in the V2 mig
 | `OrderLine` | One line on an order, with its display data frozen: `ProductName`, `VariantName`, `UnitPrice`, `Quantity`, `SelectedOptionsJson` (`OrderLineOption` records), plus `ProductSnapshotId`. |
 | `CustomerRecord` | Customer contact and notification preferences captured at placement. |
 | `OrderQueue` | Orders waiting for their time slot: `OrderHeaderId`, `ScheduledFor` (the slot), `EntryStageId` (the stage it enters on promotion). |
-| `OrderStageHeader` | A stage chain. A **main chain** (`ShadowOfHeaderId` null) is what orders move along. A **shadow chain** is a coarser view of one main chain, such as a customer board, and is never entered. |
-| `OrderStage` | A user-defined workflow stage in one chain (`HeaderId`). Stages form a doubly-linked list (`PreviousStageId`/`NextStageId`) with `OrderStageFlags` (`IsInitial`, `IsTerminal`, `IsOrderLocked`, `PrintsOrderTicket`, `PlaysAudibleSound`, `NotifiesCustomerOnStart`/`OnFinish`, `IsCollapsed`) and an optional `AutoCompleteTime`. A shadow stage's `ShadowAnchorStageId` is the first main-chain stage it covers. |
+| `OrderStageHeader` | A stage chain: one initial stage, one terminal stage, one path between them, 2 to 6 stages ([rules](Stages/README.md#chain-rules)). A **main chain** (`ShadowOfHeaderId` null) is what orders move along. A **shadow chain** is a coarser view of one main chain, such as a customer board, and is never entered. |
+| `OrderStage` | A user-defined workflow stage in one chain (`HeaderId`). Stages form a doubly-linked list (`PreviousStageId`/`NextStageId`) with `OrderStageFlags` (`IsInitial`, `IsTerminal`, `IsOrderLocked`, `PrintsOrderTicket`, `PlaysAudibleSound`, `NotifiesCustomerOnStart`/`OnFinish`, `IsCollapsed`) and an optional `AutoCompleteTime`. A shadow stage's `ShadowAnchorStageId` is the last main-chain stage it rolls up. |
 | `OrderStageHistory` | Owned by `OrderHeader`: `StageId`, `EnteredAt`, `ExitedAt`. |
 
 `TimeSlot.cs` also exists in this folder but is **not** in `OosDbContext`, and it stores holds as rows

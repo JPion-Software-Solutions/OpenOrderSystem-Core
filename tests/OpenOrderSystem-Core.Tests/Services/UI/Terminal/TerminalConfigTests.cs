@@ -56,7 +56,7 @@ public sealed class TerminalConfigTests : IAsyncLifetime
         public OosDbContext CreateDbContext() => create();
     }
 
-    /// <summary>Main chain Received → Ready; a shadow chain "Board" with one stage anchored at Received.</summary>
+    /// <summary>Main chain Received → Ready; a shadow chain "Board": "Waiting" anchored at Received, "Up" at Ready.</summary>
     private async Task SeedChainsAsync()
     {
         await using var db = new SqliteOosDbContext(_options);
@@ -67,13 +67,17 @@ public sealed class TerminalConfigTests : IAsyncLifetime
 
         var received = new OrderStage { Name = "Received", HeaderId = main.Id, Flags = OrderStageFlags.IsInitial };
         var ready = new OrderStage { Name = "Ready", HeaderId = main.Id, Flags = OrderStageFlags.IsTerminal };
-        var board = new OrderStage { Name = "On the board", HeaderId = shadow.Id, Flags = OrderStageFlags.IsInitial | OrderStageFlags.IsTerminal };
-        db.OrderStages.AddRange(received, ready, board);
+        var waiting = new OrderStage { Name = "Waiting", HeaderId = shadow.Id, Flags = OrderStageFlags.IsInitial };
+        var up = new OrderStage { Name = "Up", HeaderId = shadow.Id, Flags = OrderStageFlags.IsTerminal };
+        db.OrderStages.AddRange(received, ready, waiting, up);
         await db.SaveChangesAsync();
 
         received.NextStageId = ready.Id;
         ready.PreviousStageId = received.Id;
-        board.ShadowAnchorStageId = received.Id;
+        waiting.NextStageId = up.Id;
+        up.PreviousStageId = waiting.Id;
+        waiting.ShadowAnchorStageId = received.Id;
+        up.ShadowAnchorStageId = ready.Id;
         await db.SaveChangesAsync();
 
         (_mainChainId, _shadowChainId, _receivedId, _readyId) = (main.Id, shadow.Id, received.Id, ready.Id);

@@ -24,8 +24,8 @@ UI and API layers.
 
 The stage methods take either chain type. A **shadow** stage holds the orders on every main-chain stage it covers,
 and a shadow board resolves each order from its main-chain stage. Both use `IOrderStageService.GetChainViewAsync`,
-so every stage-level view places orders the same way. On a board, orders that don't appear in the chain (for
-example, before a shadow chain's first anchor) are left out. Stages are listed in chain order from the stage
+so every stage-level view places orders the same way. On a board, orders that don't appear in the chain (only
+possible on a chain that breaks the [chain rules](../Stages/README.md#chain-rules)) are left out. Stages are listed in chain order from the stage
 flagged `IsInitial`.
 
 ## Filtering stages: `OrderStageFilter`

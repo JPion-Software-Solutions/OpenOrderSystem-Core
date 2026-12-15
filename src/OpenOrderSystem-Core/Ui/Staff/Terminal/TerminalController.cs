@@ -96,8 +96,8 @@ public class TerminalController(
         foreach (var chain in await queries.GetStageChainsAsync())
         {
             var view = await stages.GetChainViewAsync(chain.HeaderId);
-            if (view is null)
-                continue; // Deleted between the two reads.
+            if (view is null || !view.IsValid)
+                continue; // Deleted between the two reads, or not set up correctly: a terminal can't follow it.
 
             chains.Add(new SetupChainOption(
                 chain.HeaderId,

@@ -34,7 +34,7 @@ public sealed class OrderStageChainView
     /// <summary>
     /// Returns the stage of this chain that an order on the given main-chain stage appears in, or
     /// <see langword="null"/> when the order doesn't appear in this chain (not yet active, on a different
-    /// main chain, or before the first anchor of a shadow chain).
+    /// main chain, or past the last anchor of an invalid shadow chain).
     /// </summary>
     /// <param name="mainStageId">The order's <c>CurrentStageId</c>.</param>
     public OrderStage? Resolve(Guid? mainStageId)
@@ -61,27 +61,39 @@ public sealed class OrderStageChainView
     public OrderStageFlags EffectiveFlags(OrderStage stage) => stage.Flags.Effective(Header.IsShadow);
 
     /// <summary>
+    /// What is wrong with the chain under <see cref="OrderStageChainRules"/>; empty when it is valid. A view of
+    /// an invalid chain still lays out what it can, but setup screens shouldn't offer the chain.
+    /// </summary>
+    public IReadOnlyList<OrderStageChainProblem> Problems { get; private init; } = [];
+
+    /// <summary><see langword="true"/> when the chain follows every rule in <see cref="OrderStageChainRules"/>.</summary>
+    public bool IsValid => Problems.Count == 0;
+
+    /// <summary>
     /// Builds a view of <paramref name="header"/>.
     /// </summary>
     /// <param name="header">The chain to view.</param>
     /// <param name="chainStages">All stages belonging to <paramref name="header"/>.</param>
+    /// <param name="mainHeader">For a shadow chain, the chain it shadows (or <see langword="null"/> if missing); ignored for a main chain.</param>
     /// <param name="mainStages">For a shadow chain, all stages of the chain it shadows; ignored for a main chain.</param>
     /// <remarks>
-    /// A shadow stage covers its anchor and every following main-chain stage until the next anchor is met.
-    /// The main chain is walked in order, so the result doesn't depend on how the shadow chain is ordered.
-    /// If two shadow stages share an anchor, the later one in shadow-chain order wins.
+    /// A shadow stage rolls up every main-chain stage after the previous anchor, up to and including its own
+    /// anchor. The main chain is walked in order, so the result doesn't depend on how the shadow chain is
+    /// ordered. On an invalid shadow, main stages after the last anchor resolve to nothing, and if two shadow
+    /// stages share an anchor, the later one in shadow-chain order wins.
     /// </remarks>
-    internal static OrderStageChainView Build(OrderStageHeader header, IEnumerable<OrderStage> chainStages,
-        IEnumerable<OrderStage> mainStages)
+    internal static OrderStageChainView Build(OrderStageHeader header, IReadOnlyCollection<OrderStage> chainStages,
+        OrderStageHeader? mainHeader, IReadOnlyCollection<OrderStage> mainStages)
     {
-        var stages = Walk(chainStages);
+        var problems = OrderStageChainRules.Check(header, chainStages, mainHeader, mainStages);
+        var stages = OrderStageChainRules.Walk(chainStages);
         var byMainStage = new Dictionary<Guid, OrderStage?>();
 
         if (!header.IsShadow)
         {
             foreach (var stage in stages)
                 byMainStage[stage.Id] = stage;
-            return new OrderStageChainView(header, stages, byMainStage);
+            return new OrderStageChainView(header, stages, byMainStage) { Problems = problems };
         }
 
         var byAnchor = new Dictionary<Guid, OrderStage>();
@@ -89,34 +101,19 @@ public sealed class OrderStageChainView
             if (stage.ShadowAnchorStageId is { } anchorId)
                 byAnchor[anchorId] = stage;
 
-        OrderStage? current = null;
-        foreach (var mainStage in Walk(mainStages))
+        var pending = new List<Guid>();
+        foreach (var mainStage in OrderStageChainRules.Walk(mainStages))
         {
-            if (byAnchor.TryGetValue(mainStage.Id, out var anchored))
-                current = anchored;
-            byMainStage[mainStage.Id] = current;
+            pending.Add(mainStage.Id);
+            if (!byAnchor.TryGetValue(mainStage.Id, out var anchored))
+                continue;
+            foreach (var id in pending)
+                byMainStage[id] = anchored;
+            pending.Clear();
         }
+        foreach (var id in pending)
+            byMainStage[id] = null;
 
-        return new OrderStageChainView(header, stages, byMainStage);
-    }
-
-    /// <summary>
-    /// Orders a chain's stages by following next-stage links from the initial stage (the stage flagged
-    /// <see cref="OrderStageFlags.IsInitial"/>, else the first stage with no previous stage). Stops at the
-    /// end of the chain or on a loop.
-    /// </summary>
-    private static List<OrderStage> Walk(IEnumerable<OrderStage> chainStages)
-    {
-        var all = chainStages.ToList();
-        var byId = all.ToDictionary(s => s.Id);
-        var start = all.FirstOrDefault(s => s.Flags.HasFlag(OrderStageFlags.IsInitial))
-                    ?? all.FirstOrDefault(s => s.PreviousStageId is null);
-
-        var ordered = new List<OrderStage>();
-        var seen = new HashSet<Guid>();
-        for (var stage = start; stage is not null && seen.Add(stage.Id);
-             stage = stage.NextStageId is { } next ? byId.GetValueOrDefault(next) : null)
-            ordered.Add(stage);
-        return ordered;
+        return new OrderStageChainView(header, stages, byMainStage) { Problems = problems };
     }
 }

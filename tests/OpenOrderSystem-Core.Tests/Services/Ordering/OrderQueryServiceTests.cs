@@ -65,8 +65,8 @@ public sealed class OrderQueryServiceTests : IDisposable
     private static int Number(DateOnly day, int sequence) => Numbering.RangeFor(day).First + sequence - 1;
 
     /// <summary>
-    /// Main chain: Received → Prep → Ready → Done. Shadow: "Working" anchored at Prep (covers Prep and Ready),
-    /// "Picked up" anchored at Done. Received is before the first anchor.
+    /// Main chain: Received → Prep → Ready → Done. Shadow: "Working" anchored at Prep (rolls up Received and Prep),
+    /// "Picked up" anchored at Done (rolls up Ready and Done).
     /// </summary>
     private async Task<(Dictionary<string, OrderStage> main, Dictionary<string, OrderStage> shadow, Guid mainId, Guid shadowId)> SeedChainsAsync()
     {
@@ -184,11 +184,14 @@ public sealed class OrderQueryServiceTests : IDisposable
 
         var service = NewService();
         var working = await service.GetOrdersInStageAsync(shadow["Working"].Id);
-        Assert.Equal([Number(Today, 2), Number(Today, 3)], working!.Select(o => o.OrderNumber));
+        Assert.Equal([Number(Today, 1), Number(Today, 2)], working!.Select(o => o.OrderNumber));
+        var pickedUp = await service.GetOrdersInStageAsync(shadow["Picked up"].Id);
+        Assert.Equal([Number(Today, 3)], pickedUp!.Select(o => o.OrderNumber));
 
+        // Every main stage rolls up into a shadow stage, so the board shows every order.
         var board = await service.GetStageBoardAsync(shadowId);
         Assert.True(board!.IsShadow);
-        Assert.DoesNotContain(board.Stages.SelectMany(s => s.Orders), o => o.OrderNumber == Number(Today, 1));
+        Assert.Equal(3, board.Stages.SelectMany(s => s.Orders).Count());
     }
 
     [Fact]

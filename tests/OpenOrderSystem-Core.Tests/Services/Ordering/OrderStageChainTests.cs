@@ -64,7 +64,8 @@ public sealed class OrderStageChainTests : IDisposable
 
     /// <summary>
     /// Main chain: Received → Prep → Cook → Ready → Done.
-    /// Shadow: "In progress" anchored at Prep, "Ready" anchored at Ready. Received is before the first anchor.
+    /// Shadow: "In progress" anchored at Cook (rolls up Received, Prep and Cook), "Ready" anchored at Ready, "Done"
+    /// anchored at Done.
     /// </summary>
     private async Task<(Dictionary<string, OrderStage> main, Dictionary<string, OrderStage> shadow, Guid mainId, Guid shadowId)> SeedAsync(
         bool reverseShadowOrder = false)
@@ -78,7 +79,7 @@ public sealed class OrderStageChainTests : IDisposable
         await db.SaveChangesAsync();
 
         var mainNames = new[] { "Received", "Prep", "Cook", "Ready", "Done" };
-        var shadowNames = reverseShadowOrder ? new[] { "Ready", "In progress" } : new[] { "In progress", "Ready" };
+        var shadowNames = reverseShadowOrder ? new[] { "Done", "Ready", "In progress" } : new[] { "In progress", "Ready", "Done" };
         var main = mainNames.Select(n => new OrderStage { Name = n, HeaderId = mainHeader.Id }).ToDictionary(s => s.Name);
         var shadow = shadowNames.Select(n => new OrderStage { Name = n, HeaderId = shadowHeader.Id }).ToDictionary(s => s.Name);
         db.OrderStages.AddRange(main.Values);
@@ -86,10 +87,12 @@ public sealed class OrderStageChainTests : IDisposable
         await db.SaveChangesAsync();
 
         // Doubly-linked rows can't be inserted already linked in one save (EF sees a cycle); link them after.
+        // The reversed shadow is stored in a different row order but still linked in chain order.
         Link(mainNames.Select(n => main[n]).ToList());
-        Link(shadowNames.Select(n => shadow[n]).ToList());
-        shadow["In progress"].ShadowAnchorStageId = main["Prep"].Id;
+        Link(new[] { "In progress", "Ready", "Done" }.Select(n => shadow[n]).ToList());
+        shadow["In progress"].ShadowAnchorStageId = main["Cook"].Id;
         shadow["Ready"].ShadowAnchorStageId = main["Ready"].Id;
+        shadow["Done"].ShadowAnchorStageId = main["Done"].Id;
         shadow["Ready"].Flags |= OrderStageFlags.PlaysAudibleSound | OrderStageFlags.NotifiesCustomerOnStart;
         await db.SaveChangesAsync();
         return (main, shadow, mainHeader.Id, shadowHeader.Id);
@@ -120,16 +123,18 @@ public sealed class OrderStageChainTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Shadow_stage_covers_its_anchor_up_to_the_next_anchor(bool reverseShadowOrder)
+    public async Task Shadow_stage_rolls_up_every_main_stage_up_to_and_including_its_anchor(bool reverseShadowOrder)
     {
         var (main, _, _, shadowId) = await SeedAsync(reverseShadowOrder);
         var view = Assert.IsType<OrderStageChainView>(await NewService().GetChainViewAsync(shadowId));
 
-        Assert.Null(view.Resolve(main["Received"].Id));
+        Assert.True(view.IsValid);
+        Assert.Equal(["In progress", "Ready", "Done"], view.Stages.Select(s => s.Name));
+        Assert.Equal("In progress", view.Resolve(main["Received"].Id)?.Name);
         Assert.Equal("In progress", view.Resolve(main["Prep"].Id)?.Name);
         Assert.Equal("In progress", view.Resolve(main["Cook"].Id)?.Name);
         Assert.Equal("Ready", view.Resolve(main["Ready"].Id)?.Name);
-        Assert.Equal("Ready", view.Resolve(main["Done"].Id)?.Name);
+        Assert.Equal("Done", view.Resolve(main["Done"].Id)?.Name);
         Assert.Null(view.Resolve(null));
         Assert.Null(view.Resolve(Guid.NewGuid()));
     }
@@ -144,7 +149,7 @@ public sealed class OrderStageChainTests : IDisposable
         var flags = view.EffectiveFlags(ready);
         Assert.True(flags.HasFlag(OrderStageFlags.PlaysAudibleSound));
         Assert.False(flags.HasFlag(OrderStageFlags.NotifiesCustomerOnStart));
-        Assert.True(flags.HasFlag(OrderStageFlags.IsTerminal));
+        Assert.True(view.EffectiveFlags(view.Stages[^1]).HasFlag(OrderStageFlags.IsTerminal));
     }
 
     [Fact]

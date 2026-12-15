@@ -34,6 +34,8 @@ public class TerminalConfigValidator(IOrderStageService stages, PrinterDirectory
         var chain = await stages.GetChainViewAsync(config.ChainId);
         if (chain is null)
             Add(nameof(TerminalConfig.ChainId), "Choose a stage chain that exists.");
+        else if (!chain.IsValid)
+            Add(nameof(TerminalConfig.ChainId), $"'{chain.Header.Name}' isn't set up correctly: {chain.Problems[0].Message}");
 
         // A JSON body can send null for any of these, whatever the C# defaults say.
         if (config.Layout is null)

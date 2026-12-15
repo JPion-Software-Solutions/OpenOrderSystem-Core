@@ -120,8 +120,9 @@ public class OrderPlacementService : IOrderPlacementService
     {
         await using (var db = await _contextFactory.CreateDbContextAsync())
         {
-            // Orders only ever sit on main-chain stages; a shadow stage is treated as not found.
-            if (!await db.OrderStages.AnyAsync(s => s.Id == entryStageId && s.Header!.ShadowOfHeaderId == null))
+            // Orders enter a main chain at its one initial stage; any other stage is treated as not found.
+            if (!await db.OrderStages.AnyAsync(s => s.Id == entryStageId && s.Header!.ShadowOfHeaderId == null
+                                                    && (s.Flags & OrderStageFlags.IsInitial) != 0))
                 return Fail(OrderPlacementStatus.StageNotFound, "Ordering isn't set up correctly. Please contact the store.");
         }
 

@@ -25,7 +25,7 @@ towards the system being ready to accept orders. Both render the same `Index` vi
 
 | Property | Holds |
 |---|---|
-| `ChainId` | The stage chain shown. A shadow chain is allowed (a customer board) but offers no actions |
+| `ChainId` | The stage chain shown. A shadow chain is allowed (a customer board) but offers no actions. The chain must follow the [chain rules](../../Ordering/Stages/README.md#chain-rules); setup only offers chains that do |
 | `Layout` | `Orientation` (`Landscape`, `Portrait`: the monitor the board is laid out for) and `ShowHeader` |
 | `StageHues` | OKLCH hue overrides by stage ID, in degrees from 0 up to 360. A stage not listed uses its own hue |
 | `DefaultPrinterId` | The printer tickets go to unless another is picked, and whose status the header shows. Optional |

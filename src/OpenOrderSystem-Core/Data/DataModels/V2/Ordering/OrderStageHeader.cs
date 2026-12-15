@@ -12,13 +12,16 @@ namespace OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 /// </para>
 /// <para>
 /// A shadow chain is a second, usually coarser, view of its main chain, e.g. a customer status board that
-/// shows "In progress" and "Ready" instead of every prep stage. Its stages form an ordinary linked chain of
-/// their own, so views walk and display it exactly like a main chain. Each shadow stage covers a run of
-/// main-chain stages starting at its <see cref="OrderStage.ShadowAnchorStageId"/>; an order's stage in the
-/// shadow chain is resolved from its main-chain stage, never stored.
+/// shows "In progress", "Ready" and "Done" instead of every prep stage. Its stages form an ordinary linked
+/// chain of their own, so views walk and display it exactly like a main chain. Each shadow stage rolls up the
+/// run of main-chain stages ending at its <see cref="OrderStage.ShadowAnchorStageId"/>, so every main-chain
+/// stage shows up in exactly one shadow stage; an order's stage in the shadow chain is resolved from its
+/// main-chain stage, never stored.
 /// </para>
 /// <para>
-/// A shadow chain must shadow a main chain; shadows of shadows are not supported.
+/// A shadow chain must shadow a main chain; shadows of shadows are not supported. Every chain is a funnel:
+/// one initial stage, one terminal stage, one path between them, 2 to 6 stages (a shadow at most as many as its
+/// main chain). See <c>OrderStageChainRules</c>.
 /// </para>
 /// </remarks>
 public class OrderStageHeader

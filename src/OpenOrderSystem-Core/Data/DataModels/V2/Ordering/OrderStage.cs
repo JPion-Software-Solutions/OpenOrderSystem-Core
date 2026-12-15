@@ -11,12 +11,13 @@ namespace OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 /// Stages are organized as doubly-linked lists, where each stage references its predecessor and
 /// successor within its own chain (<see cref="Header"/>). Each chain is anchored by
 /// <see cref="OrderStageFlags.IsInitial"/> and <see cref="OrderStageFlags.IsTerminal"/> flags on its
-/// endpoint stages. Previous/next links never cross chains.
+/// endpoint stages. Previous/next links never cross chains. The full rules are in
+/// <c>OrderStageChainRules</c>, and only <c>IOrderStageChainEditor</c> writes stages.
 /// </para>
 /// <para>
 /// A stage in a shadow chain (see <see cref="OrderStageHeader"/>) sets <see cref="ShadowAnchorStageId"/> and
-/// covers the main-chain stages from its anchor up to, but not including, the next anchor met walking the
-/// main chain. Orders never sit on a shadow stage, and shadow stages ignore order-scoped flags and
+/// rolls up every main-chain stage after the previous shadow stage's anchor, up to and including its own
+/// anchor. Orders never sit on a shadow stage, and shadow stages ignore order-scoped flags and
 /// <see cref="AutoCompleteTime"/>.
 /// </para>
 /// </remarks>
@@ -71,9 +72,10 @@ public class OrderStage
     public OrderStage? NextStage { get; set; } = null;
 
     /// <summary>
-    /// Shadow-chain stages only: the main-chain stage where this stage's coverage begins. This stage covers
-    /// the anchor and every following main-chain stage up to the next anchor. <see langword="null"/> on
-    /// main-chain stages; on a shadow stage it means the stage covers nothing.
+    /// Shadow-chain stages only: the last main-chain stage this stage rolls up. This stage covers every
+    /// main-chain stage after the previous shadow stage's anchor, up to and including this one. Required on
+    /// shadow stages, and the shadow's terminal stage is anchored to the main chain's terminal stage.
+    /// <see langword="null"/> on main-chain stages.
     /// </summary>
     /// <remarks>
     /// Deleting the anchor stage clears this link (client-side set null: the shadow stages must be loaded
@@ -105,10 +107,8 @@ public class OrderStage
     /// All other properties remain configurable.
     /// </summary>
     /// <remarks>
-    /// Protected stages are seeded by the bootstrapper to guarantee the stage chain
-    /// always has a valid entry and exit point. At least one stage should carry
-    /// <see cref="OrderStageFlags.IsInitial"/> and one should carry
-    /// <see cref="OrderStageFlags.IsTerminal"/> among the protected stages.
+    /// Protected stages are seeded by the bootstrapper. A protected stage can't be removed from its chain,
+    /// but it can move within it, so it isn't guaranteed to stay the chain's entry or exit point.
     /// </remarks>
     public bool IsProtected { get; set; } = false;
 
@@ -224,12 +224,13 @@ public enum OrderStageFlags
 
     /// <summary>
     /// Structural. Marks this as the first stage in its chain. Orders enter a main chain at this stage.
+    /// Exactly one stage per chain carries it.
     /// </summary>
     IsInitial = 1 << 0,
 
     /// <summary>
     /// Structural. Marks this as the last stage in its chain. Orders reaching this stage of a main chain
-    /// are considered complete.
+    /// are considered complete. Exactly one stage per chain carries it, and never the initial stage.
     /// </summary>
     IsTerminal = 1 << 1,
 

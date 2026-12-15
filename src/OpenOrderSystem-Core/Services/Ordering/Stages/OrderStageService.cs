@@ -148,11 +148,15 @@ public class OrderStageService : IOrderStageService
             return null;
 
         var stages = await db.OrderStages.AsNoTracking().Where(s => s.HeaderId == headerId).ToListAsync();
-        var mainStages = header.ShadowOfHeaderId is { } mainId
-            ? await db.OrderStages.AsNoTracking().Where(s => s.HeaderId == mainId).ToListAsync()
-            : [];
+        OrderStageHeader? mainHeader = null;
+        List<OrderStage> mainStages = [];
+        if (header.ShadowOfHeaderId is { } mainId)
+        {
+            mainHeader = await db.OrderStageHeaders.AsNoTracking().FirstOrDefaultAsync(h => h.Id == mainId);
+            mainStages = await db.OrderStages.AsNoTracking().Where(s => s.HeaderId == mainId).ToListAsync();
+        }
 
-        return OrderStageChainView.Build(header, stages, mainStages);
+        return OrderStageChainView.Build(header, stages, mainHeader, mainStages);
     }
 
     private static void Promote(OosDbContext db, OrderQueue entry, DateTimeOffset now)

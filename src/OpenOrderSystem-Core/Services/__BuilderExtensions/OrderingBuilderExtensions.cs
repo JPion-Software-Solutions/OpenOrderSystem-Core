@@ -76,6 +76,7 @@ public static class OrderingBuilderExtensions
         bob.Services.AddScoped<IConfirmationNumberCodec, ConfirmationNumberCodec>();
         bob.Services.AddScoped<IOrderPlacementService, OrderPlacementService>();
         bob.Services.AddScoped<IOrderStageService, OrderStageService>();
+        bob.Services.AddScoped<IOrderStageChainEditor, OrderStageChainEditor>();
         bob.Services.AddScoped<IOrderQueryService, DatabaseOrderQueryService>();
         bob.Services.AddScoped<IOrderReportingService, DatabaseOrderReportingService>();
 
