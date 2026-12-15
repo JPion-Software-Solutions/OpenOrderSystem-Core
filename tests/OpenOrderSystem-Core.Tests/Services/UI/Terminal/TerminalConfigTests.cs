@@ -286,6 +286,27 @@ public sealed class TerminalConfigTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Validation_rejects_a_chain_that_breaks_the_chain_rules()
+    {
+        // One stage that is both first and last: the chain exists, but no terminal can follow it.
+        Guid brokenId;
+        await using (var db = new SqliteOosDbContext(_options))
+        {
+            var broken = new OrderStageHeader { Name = "Broken" };
+            db.Add(broken);
+            db.OrderStages.Add(new OrderStage { Name = "Only", Header = broken, Flags = OrderStageFlags.IsInitial | OrderStageFlags.IsTerminal });
+            await db.SaveChangesAsync();
+            brokenId = broken.Id;
+        }
+
+        var errors = await NewValidator().ValidateAsync(new TerminalConfig { ChainId = brokenId });
+
+        var (key, messages) = Assert.Single(errors);
+        Assert.Equal(nameof(TerminalConfig.ChainId), key);
+        Assert.Contains(messages, m => m.Contains("'Broken' isn't set up correctly"));
+    }
+
+    [Fact]
     public async Task Validation_rejects_off_chain_stages()
     {
         var offChain = Guid.NewGuid();

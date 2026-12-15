@@ -251,4 +251,152 @@ public sealed class OrderStageChainEditorTests : IAsyncLifetime
         Assert.Equal([Code.StageInUse], (await NewEditor().DeleteChainAsync(main.Header.Id)).Problems.Select(p => p.Code));
         Assert.Equal(OrderStageChainEditStatus.NotFound, (await NewEditor().DeleteChainAsync(Guid.NewGuid())).Status);
     }
+
+    /// <summary>
+    /// Writes a shadow chain straight to the database, bypassing the editor, so it can break the rules. Stages are
+    /// linked in the order given, first initial and last terminal.
+    /// </summary>
+    private async Task<Guid> InsertRawShadowAsync(Guid mainId, params (string Name, Guid Anchor)[] stages)
+    {
+        await using var db = NewContext();
+        var header = new OrderStageHeader { Name = "Raw board", ShadowOfHeaderId = mainId };
+        var rows = stages.Select(s => new OrderStage { Name = s.Name, HeaderId = header.Id, ShadowAnchorStageId = s.Anchor }).ToList();
+        db.Add(header);
+        db.OrderStages.AddRange(rows);
+        await db.SaveChangesAsync();
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            rows[i].PreviousStageId = i > 0 ? rows[i - 1].Id : null;
+            rows[i].NextStageId = i < rows.Count - 1 ? rows[i + 1].Id : null;
+        }
+        rows[0].Flags |= OrderStageFlags.IsInitial;
+        rows[^1].Flags |= OrderStageFlags.IsTerminal;
+        await db.SaveChangesAsync();
+        return header.Id;
+    }
+
+    [Fact]
+    public async Task Removing_a_main_stage_an_invalid_shadow_anchors_clears_that_anchor()
+    {
+        var main = await CreateMainAsync("Received", "Prep", "Ready", "Done");
+        // Already broken (anchors out of order), so the editor doesn't protect it.
+        var shadowId = await InsertRawShadowAsync(main.Header.Id, ("Late", IdOf(main, "Ready")), ("Early", IdOf(main, "Prep")));
+
+        var result = await NewEditor().SaveChainAsync(new OrderStageChainDraft(main.Header.Id, "Pickup", "", null,
+            [Stage("Received", IdOf(main, "Received")), Stage("Ready", IdOf(main, "Ready")), Stage("Done", IdOf(main, "Done"))]));
+
+        Assert.True(result.IsSuccess, string.Join(" ", result.Problems.Select(p => p.Message)));
+        await using var db = NewContext();
+        Assert.Null((await db.OrderStages.SingleAsync(s => s.HeaderId == shadowId && s.Name == "Early")).ShadowAnchorStageId);
+        Assert.Equal(IdOf(main, "Ready"), (await db.OrderStages.SingleAsync(s => s.HeaderId == shadowId && s.Name == "Late")).ShadowAnchorStageId);
+    }
+
+    [Fact]
+    public async Task Reverses_a_whole_chain_in_one_save()
+    {
+        var view = await CreateMainAsync("A", "B", "C", "D");
+
+        var result = await NewEditor().SaveChainAsync(new OrderStageChainDraft(view.Header.Id, "Pickup", "", null,
+            new[] { "D", "C", "B", "A" }.Select(n => Stage(n, IdOf(view, n))).ToList()));
+        Assert.True(result.IsSuccess, string.Join(" ", result.Problems.Select(p => p.Message)));
+
+        var after = (await NewStageService().GetChainViewAsync(view.Header.Id))!;
+        Assert.True(after.IsValid);
+        Assert.Equal(["D", "C", "B", "A"], after.Stages.Select(s => s.Name));
+        Assert.Equal(IdOf(view, "D"), after.Stages[0].Id);
+        Assert.Equal(OrderStageFlags.IsInitial, after.Stages[0].Flags);
+        Assert.Equal(OrderStageFlags.IsTerminal, after.Stages[^1].Flags);
+    }
+
+    [Fact]
+    public async Task Edits_a_shadow_moving_an_anchor_and_refuses_a_bad_one()
+    {
+        var main = await CreateMainAsync("Received", "Prep", "Ready", "Done");
+        var shadow = await CreateShadowAsync(main);
+        OrderStageDraft Shadow(string name, string anchor) => Stage(name, IdOf(shadow, name), IdOf(main, anchor));
+
+        // "In progress" now ends at Received, so Prep rolls up into "Ready".
+        var moved = await NewEditor().SaveChainAsync(new OrderStageChainDraft(shadow.Header.Id, "Board", "", main.Header.Id,
+            [Shadow("In progress", "Received"), Shadow("Ready", "Ready"), Shadow("Done", "Done")]));
+        Assert.True(moved.IsSuccess);
+        var after = (await NewStageService().GetChainViewAsync(shadow.Header.Id))!;
+        Assert.Equal("Ready", after.Resolve(IdOf(main, "Prep"))?.Name);
+
+        var outOfOrder = await NewEditor().SaveChainAsync(new OrderStageChainDraft(shadow.Header.Id, "Board", "", main.Header.Id,
+            [Shadow("In progress", "Ready"), Shadow("Ready", "Prep"), Shadow("Done", "Done")]));
+        Assert.Equal([Code.AnchorsOutOfOrder], outOfOrder.Problems.Select(p => p.Code));
+    }
+
+    [Fact]
+    public async Task Drops_draft_fields_that_do_not_apply_to_the_chain_kind()
+    {
+        var main = await CreateMainAsync("Received", "Done");
+        var anchored = await NewEditor().SaveChainAsync(new OrderStageChainDraft(main.Header.Id, "Pickup", "", null,
+            [Stage("Received", IdOf(main, "Received"), anchor: Guid.NewGuid(), autoAdvance: 10), Stage("Done", IdOf(main, "Done"))]));
+        Assert.True(anchored.IsSuccess);
+
+        var shadow = await NewEditor().SaveChainAsync(new OrderStageChainDraft(null, "Board", "", main.Header.Id,
+            [Stage("Waiting", anchor: IdOf(main, "Received"), autoAdvance: 5), Stage("Done", anchor: IdOf(main, "Done"))]));
+        Assert.True(shadow.IsSuccess);
+
+        await using var db = NewContext();
+        var received = await db.OrderStages.SingleAsync(s => s.Id == IdOf(main, "Received"));
+        Assert.Null(received.ShadowAnchorStageId);
+        Assert.Equal(10, received.AutoCompleteTime);
+        Assert.Null((await db.OrderStages.SingleAsync(s => s.HeaderId == shadow.HeaderId && s.Name == "Waiting")).AutoCompleteTime);
+    }
+
+    [Fact]
+    public async Task Null_metadata_keeps_it_and_empty_metadata_clears_it()
+    {
+        var view = await CreateMainAsync("Received", "Done");
+        var hue = new Dictionary<string, JsonElement> { ["hue"] = JsonSerializer.SerializeToElement(30) };
+        async Task<string?> SaveAsync(IReadOnlyDictionary<string, JsonElement>? metadata)
+        {
+            var result = await NewEditor().SaveChainAsync(new OrderStageChainDraft(view.Header.Id, "Pickup", "", null,
+                [new OrderStageDraft(IdOf(view, "Received"), "Received", Metadata: metadata), Stage("Done", IdOf(view, "Done"))]));
+            Assert.True(result.IsSuccess);
+            await using var db = NewContext();
+            return (await db.OrderStages.SingleAsync(s => s.Id == IdOf(view, "Received"))).MetadataJson;
+        }
+
+        Assert.NotNull(await SaveAsync(hue));
+        Assert.Contains("hue", await SaveAsync(null));
+        Assert.Null(await SaveAsync(new Dictionary<string, JsonElement>()));
+    }
+
+    [Fact]
+    public async Task Refuses_deleting_a_protected_chain_and_a_blank_chain_name()
+    {
+        var view = await CreateMainAsync("Received", "Done");
+        await using (var db = NewContext())
+        {
+            (await db.OrderStageHeaders.SingleAsync()).IsProtected = true;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal([Code.Protected], (await NewEditor().DeleteChainAsync(view.Header.Id)).Problems.Select(p => p.Code));
+
+        var blank = await NewEditor().SaveChainAsync(new OrderStageChainDraft(view.Header.Id, "  ", "", null,
+            [Stage("Received", IdOf(view, "Received")), Stage("Done", IdOf(view, "Done"))]));
+        Assert.Equal([Code.BlankName], blank.Problems.Select(p => p.Code));
+    }
+
+    [Fact]
+    public async Task View_of_an_invalid_shadow_reports_problems_and_leaves_uncovered_stages_out()
+    {
+        var main = await CreateMainAsync("Received", "Prep", "Ready", "Done");
+        // Ends at Prep: Ready and Done aren't covered.
+        var shadowId = await InsertRawShadowAsync(main.Header.Id, ("New", IdOf(main, "Received")), ("Cooking", IdOf(main, "Prep")));
+
+        var view = (await NewStageService().GetChainViewAsync(shadowId))!;
+
+        Assert.False(view.IsValid);
+        Assert.Equal([Code.TerminalNotCovered], view.Problems.Select(p => p.Code));
+        Assert.Equal("Cooking", view.Resolve(IdOf(main, "Prep"))?.Name);
+        Assert.Null(view.Resolve(IdOf(main, "Ready")));
+        Assert.Null(view.Resolve(IdOf(main, "Done")));
+        Assert.Equal(2, view.CoveredMainStages.Count);
+    }
 }
