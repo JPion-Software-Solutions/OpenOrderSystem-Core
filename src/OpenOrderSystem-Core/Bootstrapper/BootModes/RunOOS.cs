@@ -34,6 +34,8 @@ using OpenOrderSystem.Core.Services.EventBus.Diagnostics;
 using OpenOrderSystem.Core.Services.EventBus.Jobs;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
+using OpenOrderSystem.Core.Services.UI.Theme.Icons;
+using OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface;
 using OpenOrderSystem.Core.Services.UI.Terminal;
@@ -104,6 +106,9 @@ public class RunOosBootstrap : IBootMode
         if (_app.Environment.IsDevelopment())
         {
             _app.EnsureDevEnvironmentReady().Wait()/*  */;
+
+            // Sample nav nodes for the dashboard layout test pages (/dev/layouttest).
+            LayoutTestNav.Register(_app.Services.GetRequiredService<IAdminNavService>());
         }
         else
         {
@@ -179,6 +184,7 @@ public class RunOosBootstrap : IBootMode
         _bob.Services.AddSingleton<CartService>();
         _bob.Services.AddSingleton<PrintSpoolerService>();
         _bob.Services.AddSingleton<IIconProvider, DefaultIconPack>();
+        _bob.Services.AddSingleton<IIconResolverService, IconResolverService>();
         _bob.Services.AddSingleton<IAdminNavService, AdminNavService>();
         _bob.Services.AddScoped<TerminalConfigValidator>();
         _bob.Services.AddScoped<UnenrolledTerminalConfigStore>();

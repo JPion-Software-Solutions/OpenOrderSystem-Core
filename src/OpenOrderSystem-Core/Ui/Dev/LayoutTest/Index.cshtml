@@ -1,0 +1,131 @@
+@*
+    Development-only overview page for the dashboard layout test: headline numbers, two sample charts drawn as inline
+    SVG (no chart library), and placeholder text. All numbers are made up. The charts carry their own colors through
+    SVG attributes, so they draw correctly before dashboard.css has any rules.
+*@
+@{
+    Layout = "/Ui/Staff/Dashboard/_DashboardLayout.cshtml";
+    ViewData["Title"] = "Overview";
+
+    const string seriesColor = "#257de0"; // dataviz reference palette, categorical slot 1
+    const string gridColor = "#e5e5e5";
+    const string axisTextColor = "#666666";
+
+    // Orders by hour (bar chart).
+    (string Hour, int Orders)[] byHour =
+    [
+        ("11a", 6), ("12p", 14), ("1p", 11), ("2p", 5), ("3p", 4), ("4p", 7),
+        ("5p", 15), ("6p", 19), ("7p", 13), ("8p", 8), ("9p", 3),
+    ];
+
+    // Weekly sales in dollars (line chart).
+    (string Week, int Sales)[] byWeek =
+    [
+        ("Wk 1", 4200), ("Wk 2", 4650), ("Wk 3", 4380), ("Wk 4", 5120),
+        ("Wk 5", 5560), ("Wk 6", 5310), ("Wk 7", 6040), ("Wk 8", 6280),
+    ];
+
+    // Shared plot geometry, in viewBox units.
+    const int width = 640, height = 240, left = 48, right = 32, top = 16, bottom = 32;
+    const int plotWidth = width - left - right, plotHeight = height - top - bottom;
+    const int baseline = top + plotHeight;
+
+    const int hourMax = 20;
+    var slot = (double)plotWidth / byHour.Length;
+    var barWidth = slot - 6;
+
+    const int weekMin = 3000, weekMax = 7000;
+    double WeekX(int i) => left + plotWidth * i / (double)(byWeek.Length - 1);
+    double WeekY(int sales) => baseline - plotHeight * (sales - weekMin) / (double)(weekMax - weekMin);
+    var linePoints = string.Join(" ", byWeek.Select((w, i) => $"{WeekX(i):0.#},{WeekY(w.Sales):0.#}"));
+
+    // Razor reserves <text> inside code blocks, so SVG labels are written through this (content is encoded).
+    Microsoft.AspNetCore.Html.HtmlString SvgText(double x, double y, string anchor, string content) =>
+        new($"<text x=\"{x:0.#}\" y=\"{y:0.#}\" text-anchor=\"{anchor}\" fill=\"{axisTextColor}\">" +
+            $"{System.Net.WebUtility.HtmlEncode(content)}</text>");
+
+    // A bar with its top corners rounded and its base square on the baseline.
+    string BarPath(double x, double y, double w)
+    {
+        var r = Math.Min(4, Math.Min(w / 2, baseline - y));
+        return $"M{x:0.#},{baseline} V{y + r:0.#} Q{x:0.#},{y:0.#} {x + r:0.#},{y:0.#} " +
+               $"H{x + w - r:0.#} Q{x + w:0.#},{y:0.#} {x + w:0.#},{y + r:0.#} V{baseline} Z";
+    }
+}
+
+<h1>Overview</h1>
+
+@if (TempData["LayoutTestNotice"] is string notice)
+{
+    <p role="status"><strong>@notice</strong></p>
+}
+
+<p>Sample data for checking the dashboard layout. None of these numbers are real.</p>
+
+<section aria-label="Today at a glance">
+    <dl>
+        <div><dt>Orders today</dt><dd>105</dd></div>
+        <div><dt>Sales today</dt><dd>$1,842.50</dd></div>
+        <div><dt>Average ticket</dt><dd>$17.55</dd></div>
+        <div><dt>Open orders</dt><dd>7</dd></div>
+    </dl>
+</section>
+
+<section>
+    <h2>Orders by hour</h2>
+    <svg viewBox="0 0 @width @height" width="100%" role="img" aria-labelledby="orders-by-hour-desc"
+         font-family="system-ui, sans-serif" font-size="12">
+        <desc id="orders-by-hour-desc">Bar chart of orders per hour from 11 a.m. to 9 p.m. The peak is 19 orders at 6 p.m.</desc>
+        @for (var tick = 0; tick <= hourMax; tick += 5)
+        {
+            var y = baseline - plotHeight * tick / (double)hourMax;
+            <line x1="@left" x2="@(width - right)" y1="@y.ToString("0.#")" y2="@y.ToString("0.#")" stroke="@gridColor" />
+            @SvgText(left - 8, y + 4, "end", tick.ToString())
+        }
+        @for (var i = 0; i < byHour.Length; i++)
+        {
+            var (hour, orders) = byHour[i];
+            var x = left + i * slot + 3;
+            var y = baseline - plotHeight * orders / (double)hourMax;
+            <g>
+                <title>@hour: @orders orders</title>
+                @* Hit target covers the full column, so short bars are easy to hover. *@
+                <rect x="@((left + i * slot).ToString("0.#"))" y="@top" width="@slot.ToString("0.#")" height="@plotHeight" fill="transparent" />
+                <path d="@BarPath(x, y, barWidth)" fill="@seriesColor" />
+            </g>
+            @SvgText(x + barWidth / 2, baseline + 18, "middle", hour)
+        }
+    </svg>
+</section>
+
+<section>
+    <h2>Weekly sales</h2>
+    <svg viewBox="0 0 @width @height" width="100%" role="img" aria-labelledby="weekly-sales-desc"
+         font-family="system-ui, sans-serif" font-size="12">
+        <desc id="weekly-sales-desc">Line chart of weekly sales over eight weeks, rising from $4,200 to $6,280.</desc>
+        @for (var tick = weekMin; tick <= weekMax; tick += 1000)
+        {
+            var y = WeekY(tick);
+            <line x1="@left" x2="@(width - right)" y1="@y.ToString("0.#")" y2="@y.ToString("0.#")" stroke="@gridColor" />
+            @SvgText(left - 8, y + 4, "end", $"${tick / 1000}k")
+        }
+        <polyline points="@linePoints" fill="none" stroke="@seriesColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        @for (var i = 0; i < byWeek.Length; i++)
+        {
+            var (week, sales) = byWeek[i];
+            var x = WeekX(i);
+            var y = WeekY(sales);
+            <g>
+                <title>@week: @sales.ToString("C0")</title>
+                <circle cx="@x.ToString("0.#")" cy="@y.ToString("0.#")" r="12" fill="transparent" />
+                <circle cx="@x.ToString("0.#")" cy="@y.ToString("0.#")" r="4" fill="@seriesColor" stroke="#ffffff" stroke-width="2" />
+            </g>
+            @SvgText(x, baseline + 18, "middle", week)
+        }
+    </svg>
+</section>
+
+<section>
+    <h2>Notes</h2>
+    <partial name="_LoremText" model="4" />
+</section>

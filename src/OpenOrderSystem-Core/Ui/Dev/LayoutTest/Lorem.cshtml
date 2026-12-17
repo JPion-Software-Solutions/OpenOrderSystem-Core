@@ -1,0 +1,9 @@
+@*
+    Development-only placeholder page for the dashboard layout test. Title and paragraph count come from ViewData.
+*@
+@{
+    Layout = "/Ui/Staff/Dashboard/_DashboardLayout.cshtml";
+}
+
+<h1>@ViewData["Title"]</h1>
+<partial name="_LoremText" model="@(ViewData["Paragraphs"] as int? ?? 3)" />

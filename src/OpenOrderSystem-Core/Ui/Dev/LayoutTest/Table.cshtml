@@ -1,0 +1,46 @@
+@*
+    Development-only page for the dashboard layout test: a table wider than most screens, to check horizontal
+    overflow in the main area. Sample data only.
+*@
+@{
+    Layout = "/Ui/Staff/Dashboard/_DashboardLayout.cshtml";
+    ViewData["Title"] = "Wide table";
+    string[] columns = ["Order", "Placed", "Customer", "Phone", "Items", "Subtotal", "Tax", "Tip", "Total", "Stage", "Terminal", "Pickup", "Notes"];
+}
+
+<h1>Wide table</h1>
+<p>Sample data. Thirteen columns and 40 rows, to push past the width and height of the main area.</p>
+
+<table>
+    <thead>
+        <tr>
+            @foreach (var column in columns)
+            {
+                <th scope="col">@column</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @for (var row = 1; row <= 40; row++)
+        {
+            var subtotal = 8.5m + row * 1.75m;
+            var tax = Math.Round(subtotal * 0.07m, 2);
+            var tip = row % 3 == 0 ? 2.00m : 0m;
+            <tr>
+                <td>#@(1000 + row)</td>
+                <td>@DateTime.Today.AddHours(11).AddMinutes(row * 7).ToString("h:mm tt")</td>
+                <td>Lorem Ipsum @row</td>
+                <td>555-01@(row.ToString("00"))</td>
+                <td>@(row % 5 + 1)</td>
+                <td>@subtotal.ToString("C")</td>
+                <td>@tax.ToString("C")</td>
+                <td>@tip.ToString("C")</td>
+                <td>@((subtotal + tax + tip).ToString("C"))</td>
+                <td>@(row % 4 == 0 ? "Ready" : "In progress")</td>
+                <td>Front counter</td>
+                <td>@DateTime.Today.AddHours(11).AddMinutes(row * 7 + 20).ToString("h:mm tt")</td>
+                <td>Consectetur adipiscing elit, sed do eiusmod tempor.</td>
+            </tr>
+        }
+    </tbody>
+</table>

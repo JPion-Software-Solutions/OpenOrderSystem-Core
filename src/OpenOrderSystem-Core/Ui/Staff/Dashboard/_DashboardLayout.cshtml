@@ -1,8 +1,181 @@
-@model TModel
+@using Microsoft.AspNetCore.Authorization
+@using OpenOrderSystem.Core.Services.Config.Interfaces
+@using OpenOrderSystem.Core.Services.UI.Nav
+@using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface
+@using OpenOrderSystem.Core.Services.UI.Theme.Icons
+@using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface
+@inject IAdminNavService _navService
+@inject IIconResolverService _iconResolver
+@inject IAuthorizationService _authorizationService
+@inject ILoggerFactory _loggerFactory
+@inject IConfigurationStore _config
 
 @{
-    ViewBag.Title = "title";
-    Layout = "_Layout";
+    var activeTopLevelMenu = ViewData["active"];
+    var menu = await _navService.GetMenuAsync(User, _authorizationService, NavLocation.From(Context));
+    var logger = _loggerFactory.CreateLogger("OpenOrderSystem.Core.Ui.Staff.Dashboard.DashboardLayout");
+    var popoverCount = 0;
+    Layout = "_HtmlBaseLayout";
+
+    // Depth 1: top level. Depth 2: inside a top-level submenu, which expands in place.
+    // Depth 3: inside a nested submenu, which opens as a context popover. RegisterNode caps the
+    // tree at 3, so a depth-3 item is always a link.
+    // Async because tag helpers (the links and the form) can only run inside an async Task.
+    async Task RenderItem(NavMenuItem item, int depth)
+    {
+        if (!item.IsSubmenu)
+        {
+            await RenderLink(item, depth);
+        }
+        else if (depth == 1)
+        {
+            <details class="nav-submenu" open="@(item.State == NavItemState.ContainsActive)">
+                <summary class="nav-item @StateClass(item)">
+                    @{ RenderContent(item, depth); }
+                    <span class="nav-item-chevron">@_iconResolver.Resolve(IconKeys.Ui.Expand)</span>
+                </summary>
+                <ul class="nav-list nav-list-sub">
+                    @foreach (var child in item.Children)
+                    {
+                        <li>@{ await RenderItem(child, depth + 1); }</li>
+                    }
+                </ul>
+            </details>
+        }
+        else
+        {
+            // Ids come from a counter rather than the node key, which may hold characters not allowed in an id.
+            var popoverId = $"nav-popover-{++popoverCount}";
+            <button type="button" class="nav-item nav-popover-toggle @StateClass(item)" popovertarget="@popoverId">
+                @{ RenderContent(item, depth); }
+                <span class="nav-item-chevron">@_iconResolver.Resolve(IconKeys.Ui.Next)</span>
+            </button>
+            <div id="@popoverId" class="nav-popover" popover>
+                <ul class="nav-list nav-list-popover">
+                    @foreach (var child in item.Children)
+                    {
+                        <li>@{ await RenderItem(child, depth + 1); }</li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+
+    async Task RenderLink(NavMenuItem item, int depth)
+    {
+        var ariaCurrent = item.State == NavItemState.Active ? "page" : null;
+        switch (item.Node.Target)
+        {
+            case ControllerRoute route:
+                <a class="nav-item @StateClass(item)" aria-current="@ariaCurrent"
+                   asp-area="@route.Area"
+                   asp-controller="@route.Controller"
+                   asp-action="@route.Action"
+                   asp-all-route-data="@ToRouteData(route.RouteValues)">
+                    @{ RenderContent(item, depth); }
+                </a>
+                break;
+
+            case PageRoute route:
+                <a class="nav-item @StateClass(item)" aria-current="@ariaCurrent"
+                   asp-area="@route.Area"
+                   asp-page="@route.Page"
+                   asp-all-route-data="@ToRouteData(route.RouteValues)">
+                    @{ RenderContent(item, depth); }
+                </a>
+                break;
+
+            case ExternalLink link:
+                <a class="nav-item nav-item-external" href="@link.Url" target="_blank" rel="noopener noreferrer">
+                    @{ RenderContent(item, depth); }
+                    <span class="nav-item-external-icon">@_iconResolver.Resolve(IconKeys.Ui.ExternalLink)</span>
+                </a>
+                break;
+
+            case FormLink form:
+                <form class="nav-item-form" method="post" action="@form.HandlerPath" asp-antiforgery="true">
+                    @foreach (var field in form.FormData ?? new Dictionary<string, string>())
+                    {
+                        <input type="hidden" name="@field.Key" value="@field.Value" />
+                    }
+                    <button type="submit" class="nav-item">
+                        @{ RenderContent(item, depth); }
+                    </button>
+                </form>
+                break;
+
+            default:
+                logger.LogWarning("Nav node '{Key}' has a target type the dashboard can't render: {TargetType}.",
+                    item.Node.Key, item.Node.Target?.GetType().Name);
+                break;
+        }
+    }
+
+    // Only top-level items show their icon; deeper levels are label only.
+    void RenderContent(NavMenuItem item, int depth)
+    {
+        if (depth == 1)
+        {
+            <span class="nav-item-icon">@_iconResolver.Resolve(item.Node.IconKey)</span>
+        }
+        <span class="nav-item-label">@item.Node.Label</span>
+    }
+
+    static string StateClass(NavMenuItem item) => item.State switch
+    {
+        NavItemState.Active => "active",
+        NavItemState.ContainsActive => "contains-active",
+        _ => ""
+    };
+
+    static Dictionary<string, string>? ToRouteData(IReadOnlyDictionary<string, string>? values) =>
+        values is null ? null : new Dictionary<string, string>(values);
 }
 
-<h2>title</h2>
+<nav class="dashboard-nav" aria-label="Main">
+    <div class="nav-header">
+        @{
+            var logoUrl = await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
+            var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+            var hasLogo = !string.IsNullOrEmpty(logoUrl);
+        }
+        @if (hasLogo)
+        {
+            <div class="logo-container">
+                <img class="logo" src="@logoUrl" alt="" />
+            </div>
+        }
+        <div class="nav-brand">
+            <h1>@storeName</h1>
+            <h2>Open Order System</h2>
+        </div>
+    </div>
+    <ul class="nav-list">
+        @foreach (var item in menu)
+        {
+            <li>
+                @{ await RenderItem(item, 1); }
+            </li>
+        }
+    </ul>
+</nav>
+<main>
+    @RenderBody()
+</main>
+<footer>
+
+</footer>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+@section AppendHead {
+    @await RenderSectionAsync("AppendHead", required: false)
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+@section PrependBody {
+    @await RenderSectionAsync("PrependBody", required: false)
+}
+@section AppendBody {
+    @await RenderSectionAsync("AppendBody", required: false)
+}

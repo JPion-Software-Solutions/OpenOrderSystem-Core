@@ -33,9 +33,12 @@ instead of hand-written view markup such as `Areas/Staff/Views/Shared/_AdminNavL
   in. `null` means top level.
 - **Submenus.** A node with `Target = null` is a submenu. It opens to show its children and doesn't
   navigate anywhere itself.
+- **Depth.** At most 3 levels (`AdminNavService.MaxDepth`): top level, a submenu that expands in place,
+  and a nested submenu that opens as a context popover. A node at depth 3 must be a link.
 - **Order.** Siblings sort by `Order`, lowest first. Ties sort alphabetically by `Label`.
 - **Icons.** `IconKey` is a semantic icon key (see [Icons](../Theme/Icons/README.md)), so the nav follows
-  whichever icon pack is active. Empty means no icon.
+  whichever icon pack is active. Empty means no icon. The dashboard shows icons on top-level items only, and
+  ignores `IconKey` on deeper nodes.
 - **Visibility.** `Policy` names an authorization policy. Items whose policy the user fails are left out
   of the menu. Empty means no check.
 
@@ -51,6 +54,8 @@ instead of hand-written view markup such as `Areas/Staff/Views/Shared/_AdminNavL
 | A node with the same `Key` is already registered (keys are case-sensitive) | `InvalidOperationException` |
 | `ParentKey` names a node that isn't registered yet | `InvalidOperationException` |
 | The parent has a `Target`, so it's a link, not a submenu | `InvalidOperationException` |
+| The node would sit deeper than 3 levels | `InvalidOperationException` |
+| The node is a submenu at depth 3, so it could never have children | `InvalidOperationException` |
 
 **Parents must be registered before their children.** This also rules out cycles. Plugins should namespace
 keys (`pluginid:name`) so they can't collide with core or each other.
@@ -75,7 +80,7 @@ keys (`pluginid:name`) so they can't collide with core or each other.
 Pass a `NavLocation` to `GetMenuAsync`, and each `NavMenuItem` gets a `State`:
 
 - **`Active`** is the link for the current page. At most one item per menu is active, and possibly none.
-- **`ContainsActive`** is set on every submenu above the active item, at any depth. It's typically rendered
+- **`ContainsActive`** is set on every submenu above the active item, at both submenu levels. It's typically rendered
   expanded.
 - **`None`** is everything else. Nothing below an item is affected, because only links can be active and
   links have no children.
