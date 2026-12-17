@@ -16,6 +16,7 @@ Views ask for a key, not a specific icon, so the whole UI can be reskinned by sw
 | Type | Role |
 |---|---|
 | `IIconProvider` | A source of icon markup. Returns `null` to pass a key on to the next provider, `""` to show no icon, or HTML. |
+| `IIconResolverService` | What views use. `Resolve(key)` returns the first provider's answer, or empty markup. Never `null`. |
 | `IconKeys` | The key contract as string constants (`IconKeys.Nav.Orders`), plus `IconKeys.All`. Generated. |
 | `DefaultIconPack` | The pack that ships with OOS (`Name` = `"Default"`). Lucide icons, covers every key in `IconKeys`. |
 | `DefaultPackIconMap` | Internal key → sprite symbol map, in `DefaultIconPack.cs` so the pack is one file. Edited by hand. |
@@ -80,9 +81,10 @@ Default Pack fills it in until they add it.
 
 ## Registration
 
-`RunOOS.cs` registers `DefaultIconPack` as a singleton `IIconProvider`.
+`RunOOS.cs` registers `DefaultIconPack` as a singleton `IIconProvider`, and `IconResolverService` as the
+singleton `IIconResolverService`. Views inject the resolver and call `Resolve(key)`.
 
 ## Known issues
 
-- **No resolver yet.** Nothing walks the priority ladder or calls `ResolveIcon` from views, so the
-  Default Pack is registered but not used anywhere in the UI.
+- **Resolver is a stub.** `IconResolverService` asks providers in DI registration order, not a stored
+  priority ladder, and doesn't cache. Unresolved or blank keys render as nothing.

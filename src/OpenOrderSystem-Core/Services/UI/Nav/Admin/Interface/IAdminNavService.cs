@@ -25,7 +25,9 @@ public interface IAdminNavService
     /// <exception cref="InvalidOperationException">
     /// A node with the same <see cref="NavNode.Key"/> is already registered; or
     /// <see cref="NavNode.ParentKey"/> names a node that hasn't been registered yet (parents must be
-    /// registered before their children); or the parent isn't a submenu (it has a <see cref="NavNode.Target"/>).
+    /// registered before their children); or the parent isn't a submenu (it has a <see cref="NavNode.Target"/>);
+    /// or the node would sit deeper than <c>AdminNavService.MaxDepth</c> (3: top level, submenu, context
+    /// popover); or it is a submenu at that deepest level, where it could never have children.
     /// </exception>
     /// <remarks>
     /// Keys are compared case-sensitively. Plugins should namespace their keys (<c>pluginid:name</c>)

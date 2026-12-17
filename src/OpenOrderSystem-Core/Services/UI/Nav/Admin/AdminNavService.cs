@@ -23,6 +23,12 @@ public sealed class AdminNavService(ILogger<AdminNavService>? logger = null) : I
         return result;
     });
 
+    /// <summary>
+    /// The deepest a node can sit: 1 is the top level, 2 is inside a top-level submenu, 3 is inside a
+    /// nested submenu (shown as a context popover). A node at this depth must be a link.
+    /// </summary>
+    public const int MaxDepth = 3;
+
     private readonly object _lock = new();
     private readonly List<NavNode> _nodes = [];
     private readonly Dictionary<string, NavNode> _byKey = new(StringComparer.Ordinal);
@@ -58,9 +64,26 @@ public sealed class AdminNavService(ILogger<AdminNavService>? logger = null) : I
                         $"Nav node '{node.Key}' names parent '{node.ParentKey}', which is a link, not a submenu. Only nodes with no target can have children.");
             }
 
+            var depth = DepthOf(node);
+            if (depth > MaxDepth)
+                throw new InvalidOperationException(
+                    $"Nav node '{node.Key}' would sit at depth {depth}; the admin menu is at most {MaxDepth} levels deep.");
+            if (depth == MaxDepth && node.Target is null)
+                throw new InvalidOperationException(
+                    $"Nav node '{node.Key}' is a submenu at depth {MaxDepth}, the deepest level, so it could never have children. Give it a target.");
+
             _nodes.Add(node);
             _byKey.Add(node.Key, node);
         }
+    }
+
+    /// <summary>1 for a top-level node. Call under <see cref="_lock"/>; parents are always registered first.</summary>
+    private int DepthOf(NavNode node)
+    {
+        var depth = 1;
+        for (var parentKey = node.ParentKey; parentKey is not null; parentKey = _byKey[parentKey].ParentKey)
+            depth++;
+        return depth;
     }
 
     /// <inheritdoc />
