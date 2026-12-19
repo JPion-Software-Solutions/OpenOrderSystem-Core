@@ -5,7 +5,8 @@
       "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "OOS_DATAROOT": "../../dataroot"
+        "OOS_DATAROOT": "../../dataroot",
+        "OOS_UI_STATIC_ROOT": "Ui/static"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:7088"
@@ -15,7 +16,8 @@
       "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "OOS_DATAROOT": "../../dataroot"
+        "OOS_DATAROOT": "../../dataroot",
+        "OOS_UI_STATIC_ROOT": "Ui/static"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7088"
@@ -25,7 +27,8 @@
       "launchBrowser": false,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "OOS_DATAROOT": "../../dataroot"
+        "OOS_DATAROOT": "../../dataroot",
+        "OOS_UI_STATIC_ROOT": "Ui/static"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7088"
