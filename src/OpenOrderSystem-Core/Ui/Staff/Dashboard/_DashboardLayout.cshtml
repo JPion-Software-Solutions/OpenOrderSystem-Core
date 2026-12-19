@@ -20,6 +20,8 @@
     // Depth 1: top level. Depth 2: inside a top-level submenu, which expands in place.
     // Depth 3: inside a nested submenu, which opens as a context popover. RegisterNode caps the
     // tree at 3, so a depth-3 item is always a link.
+    // Icon-only mode has no room to expand in place, so a depth-1 submenu also renders as a popover
+    // ("flyout"); main.css shows the <details> or the flyout to match the mode.
     // Async because tag helpers (the links and the form) can only run inside an async Task.
     async Task RenderItem(NavMenuItem item, int depth)
     {
@@ -41,24 +43,38 @@
                     }
                 </ul>
             </details>
+            await RenderPopoverMenu(item, depth, flyout: true);
         }
         else
         {
-            // Ids come from a counter rather than the node key, which may hold characters not allowed in an id.
-            var popoverId = $"nav-popover-{++popoverCount}";
-            <button type="button" class="nav-item nav-popover-toggle @StateClass(item)" popovertarget="@popoverId">
-                @{ RenderContent(item, depth); }
-                <span class="nav-item-chevron">@_iconResolver.Resolve(IconKeys.Ui.Next)</span>
-            </button>
-            <div id="@popoverId" class="nav-popover" popover>
-                <ul class="nav-list nav-list-popover">
-                    @foreach (var child in item.Children)
-                    {
-                        <li>@{ await RenderItem(child, depth + 1); }</li>
-                    }
-                </ul>
-            </div>
+            await RenderPopoverMenu(item, depth, flyout: false);
         }
+    }
+
+    // A submenu as a toggle button plus a popover that opens to its right. The popover is anchored to
+    // its toggle through a unique anchor-name; main.css does the placement. A flyout (depth 1, icon-only
+    // mode) also shows the submenu's label as a title, since the toggle shows only the icon.
+    async Task RenderPopoverMenu(NavMenuItem item, int depth, bool flyout)
+    {
+        // Ids come from a counter rather than the node key, which may hold characters not allowed in an id.
+        var popoverId = $"nav-popover-{++popoverCount}";
+        <button type="button" class="nav-item nav-popover-toggle @(flyout ? "nav-flyout-toggle" : "") @StateClass(item)"
+                popovertarget="@popoverId" style="anchor-name: --@popoverId">
+            @{ RenderContent(item, depth); }
+            <span class="nav-item-chevron">@_iconResolver.Resolve(IconKeys.Ui.Next)</span>
+        </button>
+        <div id="@popoverId" class="nav-popover" popover style="position-anchor: --@popoverId">
+            @if (flyout)
+            {
+                <div class="nav-popover-title">@item.Node.Label</div>
+            }
+            <ul class="nav-list nav-list-popover">
+                @foreach (var child in item.Children)
+                {
+                    <li>@{ await RenderItem(child, depth + 1); }</li>
+                }
+            </ul>
+        </div>
     }
 
     async Task RenderLink(NavMenuItem item, int depth)
@@ -71,7 +87,8 @@
                    asp-area="@route.Area"
                    asp-controller="@route.Controller"
                    asp-action="@route.Action"
-                   asp-all-route-data="@ToRouteData(route.RouteValues)">
+                   asp-all-route-data="@ToRouteData(route.RouteValues)"
+                   title="@item.Node.Label">
                     @{ RenderContent(item, depth); }
                 </a>
                 break;
@@ -80,13 +97,14 @@
                 <a class="nav-item @StateClass(item)" aria-current="@ariaCurrent"
                    asp-area="@route.Area"
                    asp-page="@route.Page"
-                   asp-all-route-data="@ToRouteData(route.RouteValues)">
+                   asp-all-route-data="@ToRouteData(route.RouteValues)"
+                   title="@item.Node.Label">
                     @{ RenderContent(item, depth); }
                 </a>
                 break;
 
             case ExternalLink link:
-                <a class="nav-item nav-item-external" href="@link.Url" target="_blank" rel="noopener noreferrer">
+                <a class="nav-item nav-item-external" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@item.Node.Label">
                     @{ RenderContent(item, depth); }
                     <span class="nav-item-external-icon">@_iconResolver.Resolve(IconKeys.Ui.ExternalLink)</span>
                 </a>
@@ -98,7 +116,7 @@
                     {
                         <input type="hidden" name="@field.Key" value="@field.Value" />
                     }
-                    <button type="submit" class="nav-item">
+                    <button type="submit" class="nav-item" title="@item.Node.Label">
                         @{ RenderContent(item, depth); }
                     </button>
                 </form>
@@ -131,25 +149,36 @@
     static Dictionary<string, string>? ToRouteData(IReadOnlyDictionary<string, string>? values) =>
         values is null ? null : new Dictionary<string, string>(values);
 }
-
+<header>
+    <label id="nav-toggle-btn" for="nav_toggle">@_iconResolver.Resolve(IconKeys.Ui.MenuToggle)</label>
+</header>
 <nav class="dashboard-nav" aria-label="Main">
-    <div class="nav-header">
-        @{
-            var logoUrl = await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
-            var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
-            var hasLogo = !string.IsNullOrEmpty(logoUrl);
-        }
-        @if (hasLogo)
-        {
-            <div class="logo-container">
-                <img class="logo" src="@logoUrl" alt="" />
+    <input type="checkbox" id="nav_toggle" hidden checked />
+    <input type="checkbox" id="icon_toggle" hidden />
+    @* Brand and the icon-only toggle share a row; icon-only mode hides the brand and keeps the toggle. *@
+    <div class="nav-top">
+        <div class="nav-header">
+            @{
+                var logoUrl = await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
+                var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+                var hasLogo = !string.IsNullOrEmpty(logoUrl);
+            }
+            @if (hasLogo)
+            {
+                <div class="logo-container">
+                    <img class="logo" src="@logoUrl" alt="" />
+                </div>
+            }
+            <div class="nav-brand">
+                <h1>@storeName</h1>
+                <h2>Open Order System</h2>
             </div>
-        }
-        <div class="nav-brand">
-            <h1>@storeName</h1>
-            <h2>Open Order System</h2>
         </div>
+        <label class="nav-icon-toggle" for="icon_toggle">
+            @_iconResolver.Resolve(IconKeys.Ui.Previous)
+        </label>
     </div>
+    <hr />
     <ul class="nav-list">
         @foreach (var item in menu)
         {
@@ -162,16 +191,107 @@
 <main>
     @RenderBody()
 </main>
-<footer>
 
-</footer>
+@* Confirms before an external nav link opens. The script below fills in the address. *@
+<dialog id="external-link-dialog" class="external-link-dialog" aria-labelledby="external-link-title">
+    <form method="dialog">
+        <h2 id="external-link-title">Leaving Open Order System</h2>
+        <p>This link opens <strong class="external-link-host"></strong> in a new tab.</p>
+        <p class="external-link-url"></p>
+        <div class="dialog-actions">
+            <button type="submit" value="cancel" class="dialog-button" autofocus>Cancel</button>
+            <button type="submit" value="continue" class="dialog-button dialog-button-primary">Open link</button>
+        </div>
+    </form>
+</dialog>
 
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        const toggle = document.getElementById("nav_toggle");
+        const iconToggle = document.getElementById("icon_toggle");
+        const updateNav = () => {
+            let current = toggle.checked;
+            if (current) {
+                document.querySelector('nav').classList.remove('hidden');
+            }
+            else {
+                document.querySelector('nav').classList.add('hidden');
+            }
+        }
+        const updateIconMode = () => {
+            let current = iconToggle.checked;
+            if (current) {
+                document.querySelector('nav').classList.add('icon-only');
+            }
+            else {
+                document.querySelector('nav').classList.remove('icon-only');
+            }
+            // A popover opened in one mode would be left hanging off a toggle the other mode hides.
+            document.querySelectorAll('.nav-popover:popover-open').forEach(p => p.hidePopover());
+        }
+
+        // Browsers without CSS anchor positioning: place each nav popover beside its toggle by hand.
+        if (!CSS.supports('position-area', 'right')) {
+            document.querySelectorAll('.nav-popover').forEach(popover => {
+                const invoker = () => document.querySelector(`[popovertarget="${popover.id}"]`).getBoundingClientRect();
+                popover.addEventListener('beforetoggle', e => {
+                    if (e.newState !== 'open') return;
+                    popover.style.left = `${invoker().right}px`;
+                    popover.style.top = `${invoker().top}px`;
+                });
+                // Once open it has a height, so pull it up if it runs off the bottom of the window.
+                popover.addEventListener('toggle', e => {
+                    if (e.newState !== 'open') return;
+                    const top = Math.min(invoker().top, innerHeight - popover.offsetHeight);
+                    popover.style.top = `${Math.max(0, top)}px`;
+                });
+            });
+        }
+        toggle.addEventListener('input', updateNav);
+        iconToggle.addEventListener('input', updateIconMode);
+        updateNav();
+        updateIconMode();
+    </script>
+    <script>
+        // External nav links ask first. Delegated, so links inside popovers are covered too.
+        // A middle-click sends auxclick, not click, so it still opens the link directly.
+        (() => {
+            const dialog = document.getElementById('external-link-dialog');
+            let pendingUrl = null;
+
+            document.addEventListener('click', e => {
+                const link = e.target.closest('a.nav-item-external');
+                if (!link) return;
+                e.preventDefault();
+                pendingUrl = link.href;
+                dialog.querySelector('.external-link-host').textContent = new URL(pendingUrl).host;
+                dialog.querySelector('.external-link-url').textContent = pendingUrl;
+                // Close any nav popover the link sat in, so it isn't left open behind the dialog.
+                link.closest('.nav-popover:popover-open')?.hidePopover();
+                dialog.returnValue = '';
+                dialog.showModal();
+            });
+
+            // Clicking the backdrop (outside the dialog box) cancels, like Esc.
+            dialog.addEventListener('click', e => {
+                if (e.target === dialog) dialog.close('cancel');
+            });
+
+            dialog.addEventListener('close', () => {
+                // Opened from the Open link click, so the browser treats it as user-initiated.
+                if (dialog.returnValue === 'continue' && pendingUrl)
+                    window.open(pendingUrl, '_blank', 'noopener,noreferrer');
+                pendingUrl = null;
+            });
+        })();
+    </script>
+    <script src="~/js/dashboard/theme-support.js" asp-append-version="true"></script>
 }
 @section AppendHead {
     @await RenderSectionAsync("AppendHead", required: false)
-    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard/main.css" asp-append-version="true" />
 }
 @section PrependBody {
     @await RenderSectionAsync("PrependBody", required: false)

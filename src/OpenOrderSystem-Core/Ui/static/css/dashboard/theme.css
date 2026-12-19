@@ -1,0 +1,434 @@
+/*!
+ * Color tokens, light/dark mode and themes for the staff dashboard.
+ *
+ * Open Order System (OOS) Core
+ * Copyright (C) 2025-2026 JPion Software Solutions, LLC
+ * Contact: contact@jpion.codes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* ==========================================================================
+   Mode:   automatic (follows OS), override with data-mode="light" | "dark"
+   Theme:  data-theme="blue | sky | teal | indigo | violet | plum |
+                       crimson | amber | green | slate | stone"
+           (blue is the default when no data-theme is set)
+
+   Both attributes work on <html> or on any subtree element.
+
+   How it works:
+   - Every theme sets --base. All accent + neutral tokens derive from it
+     with relative OKLCH: oklch(from var(--base) L C h).
+   - A theme can also override any token where the derived default doesn't
+     suit it (see the theme blocks at the end of section 3). Write overrides
+     relative to var(--base) where you can, so they still follow the theme.
+   - light-dark() picks the value for the element's resolved color-scheme,
+     so a single token definition covers both modes.
+   - Semantic colors (success / warning / error / info) use fixed hues and
+     never derive from --base, so no theme can clobber them.
+
+   Full support: Chrome 123+, Safari 18+, Firefox 128+
+   (needs CSS nesting, relative color syntax, light-dark()).
+
+   Older browsers get a static fallback: the blue theme in light/dark,
+   no theme switching, data-mode only honored on <html>. Pair with
+   theme-support.js to reveal hidden [data-unsupported="theme"] notices.
+   Everything outside section 3 avoids nesting so old browsers parse it.
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1. Mode
+   -------------------------------------------------------------------------- */
+
+:root {
+    color-scheme: light dark; /* auto: follow the OS */
+}
+
+[data-mode="light"] { color-scheme: light; }
+[data-mode="dark"]  { color-scheme: dark; }
+
+
+/* --------------------------------------------------------------------------
+   2. Shared tokens (work in every browser)
+   -------------------------------------------------------------------------- */
+
+:root,
+[data-theme] {
+    --shadow-sm: 0 1px 2px var(--shadow-color);
+    --shadow-md: 0 2px 4px var(--shadow-color), 0 4px 12px var(--shadow-color);
+    --shadow-lg: 0 4px 8px var(--shadow-color), 0 12px 32px var(--shadow-color);
+}
+
+
+/* --------------------------------------------------------------------------
+   3. Modern tokens
+   Declared on :root AND any [data-theme] element so a theme set on a
+   subtree re-derives everything from its own --base.
+   -------------------------------------------------------------------------- */
+
+@supports (color: light-dark(red, red)) and (color: oklch(from red l c h)) {
+    :root,
+    [data-theme] {
+
+        /* ---- Base (default theme: blue) ------------------------------------- */
+        --base: oklch(0.55 0.17 255);
+
+
+        /* ---- Semantic hues (fixed, theme-independent) ----------------------- */
+        --hue-error:   25;
+        --hue-warning: 75;
+        --hue-success: 150;
+        --hue-info:    245;
+
+
+        /* ---- Surfaces (tinted neutrals) ------------------------------------- */
+        /*            light                                  dark                                   */
+        --bg:             light-dark(oklch(from var(--base) 0.970 0.006 h), oklch(from var(--base) 0.160 0.010 h)); /* page */
+        --surface:        light-dark(oklch(from var(--base) 0.995 0.003 h), oklch(from var(--base) 0.200 0.012 h)); /* cards, panels */
+        --surface-raised: light-dark(oklch(from var(--base) 1.000 0     h), oklch(from var(--base) 0.240 0.014 h)); /* popovers, menus, modals */
+        --surface-hover:  light-dark(oklch(from var(--base) 0.945 0.008 h), oklch(from var(--base) 0.260 0.014 h)); /* row / item hover */
+        --surface-sunken: light-dark(oklch(from var(--base) 0.950 0.007 h), oklch(from var(--base) 0.140 0.010 h)); /* inputs, wells, code */
+
+
+        /* ---- Sidebar (saturated tint of --base, stands out from content) ----- */
+        --sidebar:             light-dark(oklch(from var(--base) 0.900 calc(c * 0.35) h), oklch(from var(--base) 0.250 calc(c * 0.40) h));
+        --sidebar-hover:       light-dark(oklch(from var(--base) 0.860 calc(c * 0.45) h), oklch(from var(--base) 0.310 calc(c * 0.45) h));
+        --sidebar-accent-text: light-dark(oklch(from var(--base) calc(l - 0.12) c h),    var(--accent-text)); /* darker than --accent-text so it holds 4.5:1 on the tint */
+
+
+        /* ---- Borders -------------------------------------------------------- */
+        --border-subtle:  light-dark(oklch(from var(--base) 0.900 0.010 h), oklch(from var(--base) 0.280 0.014 h));
+        --border:         light-dark(oklch(from var(--base) 0.850 0.012 h), oklch(from var(--base) 0.340 0.016 h));
+        --border-strong:  light-dark(oklch(from var(--base) 0.720 0.016 h), oklch(from var(--base) 0.460 0.018 h));
+
+
+        /* ---- Text ----------------------------------------------------------- */
+        --text-1: light-dark(oklch(from var(--base) 0.220 0.020 h), oklch(from var(--base) 0.950 0.006 h)); /* primary: values, headings */
+        --text-2: light-dark(oklch(from var(--base) 0.450 0.020 h), oklch(from var(--base) 0.760 0.012 h)); /* secondary: labels */
+        --text-3: light-dark(oklch(from var(--base) 0.600 0.016 h), oklch(from var(--base) 0.580 0.012 h)); /* muted: hints, timestamps */
+        --text-disabled: light-dark(oklch(from var(--base) 0.720 0.010 h), oklch(from var(--base) 0.440 0.010 h));
+
+
+        /* ---- Accent (derived from --base) ----------------------------------- */
+        --accent:        light-dark(oklch(from var(--base) l c h),                       oklch(from var(--base) 0.700 calc(c * 0.9) h));
+        --accent-hover:  light-dark(oklch(from var(--base) calc(l - 0.06) c h),          oklch(from var(--base) 0.760 calc(c * 0.9) h));
+        --accent-active: light-dark(oklch(from var(--base) calc(l - 0.10) c h),          oklch(from var(--base) 0.640 calc(c * 0.9) h));
+        --accent-soft:   light-dark(oklch(from var(--base) 0.950 calc(c * 0.25) h),     oklch(from var(--base) 0.280 calc(c * 0.35) h)); /* selected row, active nav bg */
+        --accent-text:   light-dark(oklch(from var(--base) calc(l - 0.05) c h),          oklch(from var(--base) 0.780 calc(c * 0.8) h));  /* links, active nav label */
+        --accent-border: light-dark(oklch(from var(--base) 0.800 calc(c * 0.5) h),      oklch(from var(--base) 0.450 calc(c * 0.6) h));
+        --on-accent:     light-dark(oklch(1 0 0),                                        oklch(from var(--base) 0.180 0.020 h));          /* text on solid accent */
+        --focus-ring:    light-dark(oklch(from var(--base) l c h / 0.45),                oklch(from var(--base) 0.720 c h / 0.55));
+
+
+        /* ---- Semantic: error ------------------------------------------------ */
+        --error:        light-dark(oklch(0.550 0.190 var(--hue-error)), oklch(0.680 0.170 var(--hue-error)));
+        --error-hover:  light-dark(oklch(0.500 0.190 var(--hue-error)), oklch(0.740 0.160 var(--hue-error)));
+        --error-soft:   light-dark(oklch(0.960 0.030 var(--hue-error)), oklch(0.260 0.050 var(--hue-error)));
+        --error-text:   light-dark(oklch(0.480 0.170 var(--hue-error)), oklch(0.780 0.120 var(--hue-error)));
+        --error-border: light-dark(oklch(0.850 0.080 var(--hue-error)), oklch(0.400 0.090 var(--hue-error)));
+        --on-error:     light-dark(oklch(1 0 0),                        oklch(0.180 0.030 var(--hue-error)));
+
+        /* ---- Semantic: warning (solid is light, so text on it is dark) ------ */
+        --warning:        light-dark(oklch(0.780 0.160 var(--hue-warning)), oklch(0.800 0.150 var(--hue-warning)));
+        --warning-hover:  light-dark(oklch(0.730 0.160 var(--hue-warning)), oklch(0.850 0.140 var(--hue-warning)));
+        --warning-soft:   light-dark(oklch(0.970 0.040 var(--hue-warning)), oklch(0.270 0.050 var(--hue-warning)));
+        --warning-text:   light-dark(oklch(0.500 0.120 var(--hue-warning)), oklch(0.830 0.120 var(--hue-warning)));
+        --warning-border: light-dark(oklch(0.870 0.090 var(--hue-warning)), oklch(0.430 0.080 var(--hue-warning)));
+        --on-warning:     oklch(0.220 0.040 var(--hue-warning));
+
+        /* ---- Semantic: success ---------------------------------------------- */
+        --success:        light-dark(oklch(0.550 0.140 var(--hue-success)), oklch(0.700 0.150 var(--hue-success)));
+        --success-hover:  light-dark(oklch(0.500 0.140 var(--hue-success)), oklch(0.760 0.140 var(--hue-success)));
+        --success-soft:   light-dark(oklch(0.960 0.035 var(--hue-success)), oklch(0.260 0.045 var(--hue-success)));
+        --success-text:   light-dark(oklch(0.460 0.120 var(--hue-success)), oklch(0.790 0.120 var(--hue-success)));
+        --success-border: light-dark(oklch(0.850 0.080 var(--hue-success)), oklch(0.400 0.080 var(--hue-success)));
+        --on-success:     light-dark(oklch(1 0 0),                          oklch(0.180 0.030 var(--hue-success)));
+
+        /* ---- Semantic: info ------------------------------------------------- */
+        --info:        light-dark(oklch(0.550 0.150 var(--hue-info)), oklch(0.700 0.130 var(--hue-info)));
+        --info-hover:  light-dark(oklch(0.500 0.150 var(--hue-info)), oklch(0.760 0.120 var(--hue-info)));
+        --info-soft:   light-dark(oklch(0.960 0.030 var(--hue-info)), oklch(0.260 0.045 var(--hue-info)));
+        --info-text:   light-dark(oklch(0.480 0.140 var(--hue-info)), oklch(0.790 0.100 var(--hue-info)));
+        --info-border: light-dark(oklch(0.850 0.070 var(--hue-info)), oklch(0.400 0.080 var(--hue-info)));
+        --on-info:     light-dark(oklch(1 0 0),                       oklch(0.180 0.030 var(--hue-info)));
+
+
+        /* ---- Overlays & shadows --------------------------------------------- */
+        --overlay:   light-dark(oklch(from var(--base) 0.200 0.020 h / 0.40), oklch(0 0 0 / 0.60)); /* modal backdrop */
+        --shadow-color: light-dark(oklch(from var(--base) 0.250 0.030 h / 0.10), oklch(0 0 0 / 0.45));
+
+
+        /* ---- Themes ---------------------------------------------------------- */
+        /* Each theme sets --base, plus overrides for any token the derived  */
+        /* default doesn't suit. These rules out-rank the defaults above.    */
+
+        &[data-theme="blue"]   { --base: oklch(0.55 0.17 255); }
+
+        &[data-theme="sky"] {
+            --base: oklch(0.58 0.12 230);
+            /* the default dips to 4.4:1 on --sidebar-hover */
+            --sidebar-accent-text: light-dark(oklch(from var(--base) calc(l - 0.15) c h), var(--accent-text));
+        }
+
+        &[data-theme="teal"]   { --base: oklch(0.56 0.10 195); }
+        &[data-theme="indigo"] { --base: oklch(0.52 0.18 275); }
+        &[data-theme="violet"] { --base: oklch(0.54 0.20 300); }
+        &[data-theme="plum"]   { --base: oklch(0.55 0.18 335); }
+
+        /* Warm and green themes: each shares a hue with a semantic color, */
+        /* so it moves that semantic hue away to keep the two apart.        */
+        &[data-theme="crimson"] {
+            --base: oklch(0.52 0.20 12);
+            --hue-error: 36;   /* red-orange, clear of the crimson accent */
+        }
+
+        &[data-theme="amber"] {
+            --base: oklch(0.72 0.16 60);
+            --hue-warning: 95; /* yellow, clear of the amber accent */
+            /* the solid accent is light, so text on it is dark (like warning) */
+            --on-accent:           light-dark(oklch(from var(--base) 0.220 0.040 h), oklch(from var(--base) 0.180 0.020 h));
+            /* the derived defaults are too light to read on light surfaces */
+            --accent-text:         light-dark(oklch(from var(--base) 0.500 c h),     oklch(from var(--base) 0.780 calc(c * 0.8) h));
+            --sidebar-accent-text: light-dark(oklch(from var(--base) 0.460 c h),     var(--accent-text));
+        }
+
+        &[data-theme="green"] {
+            --base: oklch(0.55 0.15 135);
+            --hue-success: 172; /* emerald, clear of the green accent */
+        }
+
+        /* Gray themes: --base chroma is too low for a scaled sidebar tint, */
+        /* so the sidebar gets a fixed chroma instead.                      */
+        &[data-theme="slate"] {
+            --base: oklch(0.50 0.03 255);
+            --sidebar:       light-dark(oklch(from var(--base) 0.900 0.040 h), oklch(from var(--base) 0.250 0.035 h));
+            --sidebar-hover: light-dark(oklch(from var(--base) 0.860 0.050 h), oklch(from var(--base) 0.310 0.040 h));
+        }
+
+        &[data-theme="stone"] {
+            --base: oklch(0.50 0.02 60);
+            --sidebar:       light-dark(oklch(from var(--base) 0.900 0.040 h), oklch(from var(--base) 0.250 0.035 h));
+            --sidebar-hover: light-dark(oklch(from var(--base) 0.860 0.050 h), oklch(from var(--base) 0.310 0.040 h));
+        }
+    }
+}
+
+
+/* --------------------------------------------------------------------------
+   4. Fallback tokens (older browsers)
+   Static hex values of the blue theme, generated from the modern tokens,
+   so it matches data-theme="blue" on a current browser.
+   -------------------------------------------------------------------------- */
+
+@supports not ((color: light-dark(red, red)) and (color: oklch(from red l c h))) {
+
+    /* Light (default) */
+    :root {
+        --bg:             #f2f5f9;
+        --surface:        #fcfdff;
+        --surface-raised: #ffffff;
+        --surface-hover:  #e9edf2;
+        --surface-sunken: #ebeff3;
+        --sidebar:             #c4e1ff;
+        --sidebar-hover:       #b0d4ff;
+        --sidebar-accent-text: #004ba9;
+        --border-subtle:  #dadee5;
+        --border:         #c9ced6;
+        --border-strong:  #9ea5af;
+        --text-1:         #141b24;
+        --text-2:         #4e5661;
+        --text-3:         #7a818a;
+        --text-disabled:  #a0a5ab;
+        --accent:         #1570d1;
+        --accent-hover:   #005eb9;
+        --accent-active:  #0053a5;
+        --accent-soft:    #e4f0ff;
+        --accent-text:    #0061be;
+        --accent-border:  #99c1f4;
+        --on-accent:      #ffffff;
+        --focus-ring:     rgba(21, 112, 209, 0.45);
+        --error:          #c92f33;
+        --error-hover:    #b71824;
+        --error-soft:     #ffedeb;
+        --error-text:     #a92227;
+        --error-border:   #febab4;
+        --on-error:       #ffffff;
+        --warning:        #f2a618;
+        --warning-hover:  #df9700;
+        --warning-soft:   #fff3e4;
+        --warning-text:   #865900;
+        --warning-border: #f7cc91;
+        --on-warning:     #251804;
+        --success:        #1c8742;
+        --success-hover:  #007835;
+        --success-soft:   #e2f9e6;
+        --success-text:   #0f6a31;
+        --success-border: #a9ddb2;
+        --on-success:     #ffffff;
+        --info:           #0077bc;
+        --info-hover:     #0068a5;
+        --info-soft:      #e7f4ff;
+        --info-text:      #00629c;
+        --info-border:    #a8d3f9;
+        --on-info:        #ffffff;
+        --overlay:        rgba(16, 23, 31, 0.4);
+        --shadow-color:   rgba(24, 34, 48, 0.1);
+    }
+
+    /* Dark: OS preference, unless forced light */
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-mode="light"]) {
+            --bg:             #0a0e12;
+            --surface:        #12161b;
+            --surface-raised: #1b2026;
+            --surface-hover:  #20242b;
+            --surface-sunken: #07090d;
+            --sidebar:             #072241;
+            --sidebar-hover:       #123156;
+            --sidebar-accent-text: #85baff;
+            --border-subtle:  #242930;
+            --border:         #323840;
+            --border-strong:  #515962;
+            --text-1:         #eceff2;
+            --text-2:         #acb2b9;
+            --text-3:         #767b81;
+            --text-disabled:  #4f5358;
+            --accent:         #57a0fb;
+            --accent-hover:   #79b4ff;
+            --accent-active:  #448de6;
+            --accent-soft:    #132946;
+            --accent-text:    #85baff;
+            --accent-border:  #2a568c;
+            --on-accent:      #0c121a;
+            --focus-ring:     rgba(96, 167, 255, 0.55);
+            --error:          #ef6661;
+            --error-hover:    #ff7e77;
+            --error-soft:     #391917;
+            --error-text:     #fb9890;
+            --error-border:   #70312e;
+            --on-error:       #1d0c0b;
+            --warning:        #f5ae39;
+            --warning-hover:  #ffc166;
+            --warning-soft:   #352206;
+            --warning-text:   #f5bc69;
+            --warning-border: #694914;
+            --on-warning:     #251804;
+            --success:        #4cb86a;
+            --success-hover:  #68ca80;
+            --success-soft:   #122a18;
+            --success-text:   #7fd091;
+            --success-border: #235430;
+            --on-success:     #07150a;
+            --info:           #4fa6e9;
+            --info-hover:     #6bb9f8;
+            --info-soft:      #0f2638;
+            --info-text:      #82c2f7;
+            --info-border:    #1c4b70;
+            --on-info:        #06131e;
+            --overlay:        rgba(0, 0, 0, 0.6);
+            --shadow-color:   rgba(0, 0, 0, 0.45);
+        }
+    }
+
+    /* Dark: forced */
+    :root[data-mode="dark"] {
+        --bg:             #0a0e12;
+        --surface:        #12161b;
+        --surface-raised: #1b2026;
+        --surface-hover:  #20242b;
+        --surface-sunken: #07090d;
+        --sidebar:             #072241;
+        --sidebar-hover:       #123156;
+        --sidebar-accent-text: #85baff;
+        --border-subtle:  #242930;
+        --border:         #323840;
+        --border-strong:  #515962;
+        --text-1:         #eceff2;
+        --text-2:         #acb2b9;
+        --text-3:         #767b81;
+        --text-disabled:  #4f5358;
+        --accent:         #57a0fb;
+        --accent-hover:   #79b4ff;
+        --accent-active:  #448de6;
+        --accent-soft:    #132946;
+        --accent-text:    #85baff;
+        --accent-border:  #2a568c;
+        --on-accent:      #0c121a;
+        --focus-ring:     rgba(96, 167, 255, 0.55);
+        --error:          #ef6661;
+        --error-hover:    #ff7e77;
+        --error-soft:     #391917;
+        --error-text:     #fb9890;
+        --error-border:   #70312e;
+        --on-error:       #1d0c0b;
+        --warning:        #f5ae39;
+        --warning-hover:  #ffc166;
+        --warning-soft:   #352206;
+        --warning-text:   #f5bc69;
+        --warning-border: #694914;
+        --on-warning:     #251804;
+        --success:        #4cb86a;
+        --success-hover:  #68ca80;
+        --success-soft:   #122a18;
+        --success-text:   #7fd091;
+        --success-border: #235430;
+        --on-success:     #07150a;
+        --info:           #4fa6e9;
+        --info-hover:     #6bb9f8;
+        --info-soft:      #0f2638;
+        --info-text:      #82c2f7;
+        --info-border:    #1c4b70;
+        --on-info:        #06131e;
+        --overlay:        rgba(0, 0, 0, 0.6);
+        --shadow-color:   rgba(0, 0, 0, 0.45);
+    }
+}
+
+
+/* --------------------------------------------------------------------------
+   5. Minimal base (optional, delete if you style these elsewhere)
+   -------------------------------------------------------------------------- */
+
+body {
+    background: var(--bg);
+    color: var(--text-1);
+}
+
+::selection {
+    background: var(--accent-soft);
+    color: var(--text-1);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+
+/* --------------------------------------------------------------------------
+   6. Unsupported-feature notices
+   Put the hidden attribute on them in the HTML; theme-support.js removes it
+   for any feature that fails. No display value is set here, so the hidden
+   attribute keeps working.
+   Flat selectors (no nesting) on purpose: this has to work on old browsers.
+   -------------------------------------------------------------------------- */
+
+.unsupported-notice {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--warning-border);
+    border-radius: 6px;
+    background: var(--warning-soft);
+    color: var(--warning-text);
+}
