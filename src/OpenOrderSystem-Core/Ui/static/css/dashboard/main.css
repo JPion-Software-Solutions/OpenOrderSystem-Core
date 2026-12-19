@@ -35,10 +35,20 @@ html, body {
     width: 100dvw;
 }
 
+/* Breakpoints (match js/dashboard/nav.js): phone under 768px, tablet 768-1199px, desktop 1200px and up. */
+
 body {
+    /* Shared sizes. The nav rail (icon-only) is the larger icon plus the item padding on both sides, +1px border. */
+    --header-height: 50px;
+    --nav-pad-x: 0.875rem;
+    --nav-gap: 0.75rem;
+    --nav-icon: 1.375rem;
+    --nav-icon-compact: 1.625rem;
+    --nav-rail: calc(var(--nav-icon-compact) + 2 * var(--nav-pad-x) + 1px);
+
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 50px 1fr;
+    grid-template-rows: var(--header-height) 1fr;
     overflow: hidden;
     background-color: var(--bg);
     color: var(--text-1);
@@ -89,7 +99,12 @@ body {
         }
         
         #nav-toggle-btn {
+            display: flex;
+            align-items: center;
             padding: 3px;
+            background: none;
+            border: none;
+            cursor: pointer;
             
             .oos-icon {
                 --size: 44px;
@@ -99,19 +114,20 @@ body {
         }
     }
     
-    nav {
-        /* Shared sizes. The icon-only width is the larger icon plus the item padding on both sides. */
-        --nav-pad-x: 0.875rem;
-        --nav-gap: 0.75rem;
-        --nav-icon: 1.375rem;
-        --nav-icon-compact: 1.625rem;
+    /* An overlaid nav on a tablet leaves its column, so hold the rail's width to keep the content still. */
+    &:has(> nav.is-overlay[data-screen="tablet"]) {
+        grid-template-columns: var(--nav-rail) minmax(0, 1fr);
+    }
 
+    nav {
+        grid-column: 1;
+        grid-row: 2;
         display: flex;
         flex-direction: column;
         background-color: var(--sidebar);
         border-right: 1px solid var(--border);
         width: clamp(250px, 30rem, 350px);
-        transition: ease-in-out 150ms;
+        transition: width 150ms ease-in-out;
 
         /* Brand on the left, icon-only toggle on the right. */
         .nav-top {
@@ -304,6 +320,8 @@ body {
         /* Sized like the nav item icons, so it lines up with them in icon-only mode. */
         .nav-icon-toggle {
             display: flex;
+            background: none;
+            border: none;
             color: var(--text-2);
             cursor: pointer;
 
@@ -323,8 +341,7 @@ body {
         }
 
         &.icon-only {
-            /* +1px for the right border. */
-            width: calc(var(--nav-icon-compact) + 2 * var(--nav-pad-x) + 1px);
+            width: var(--nav-rail);
             overflow-x: clip;
 
             /* Logo on top, toggle under it. The brand text goes; the header goes too when there's no logo. */
@@ -382,13 +399,60 @@ body {
             }
         }
 
+        /* Phone: always out of the grid, so opening it overlays the content. No icon rail. */
+        &[data-screen="phone"] {
+            width: min(85vw, 320px);
+
+            .nav-icon-toggle {
+                display: none;
+            }
+        }
+
+        /* The full nav over the content: a tablet with labels expanded, or a phone with the nav open. */
+        &.is-overlay,
+        &[data-screen="phone"] {
+            position: fixed;
+            top: var(--header-height);
+            bottom: 0;
+            left: 0;
+            z-index: 20;
+            overflow-y: auto;
+        }
+
+        &.is-overlay {
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Nested popovers fit beside the toggle on a wide nav; on a phone they drop below it instead. */
+        &[data-screen="phone"] .nav-popover {
+            position-try-fallbacks: flip-block, bottom span-right;
+        }
+
+        /* Hidden also leaves the tab order, but only once the slide-out has finished. */
         &.hidden {
             width: 0;
             overflow-x: clip;
+            visibility: hidden;
+            transition: width 150ms ease-in-out, visibility 0s 150ms;
+        }
+
+        /* Set by nav.js while it applies the starting mode, so the page doesn't animate into it. */
+        &.nav-init,
+        &.nav-init * {
+            transition: none !important;
         }
     }
 
+    .nav-backdrop {
+        position: fixed;
+        inset: var(--header-height) 0 0 0;
+        z-index: 19;
+        background-color: var(--overlay);
+    }
+
     main {
+        grid-column: 2;
+        grid-row: 2;
         overflow: auto;
     }
 

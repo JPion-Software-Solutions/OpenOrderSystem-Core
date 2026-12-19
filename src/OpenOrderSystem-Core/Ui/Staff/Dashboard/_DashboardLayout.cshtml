@@ -150,7 +150,9 @@
         values is null ? null : new Dictionary<string, string>(values);
 }
 <header>
-    <label id="nav-toggle-btn" for="nav_toggle">@_iconResolver.Resolve(IconKeys.Ui.MenuToggle)</label>
+    <button type="button" id="nav-toggle-btn" aria-controls="dashboard-nav" aria-expanded="true" aria-label="Menu">
+        @_iconResolver.Resolve(IconKeys.Ui.MenuToggle)
+    </button>
     @* Placeholders, not wired up yet. *@
     <div class="system-tray">
         <div class="tray-icon help-icon">
@@ -171,9 +173,8 @@
         </time>
     </div>
 </header>
-<nav class="dashboard-nav" aria-label="Main">
-    <input type="checkbox" id="nav_toggle" hidden checked />
-    <input type="checkbox" id="icon_toggle" hidden />
+@* js/dashboard/nav.js sets the mode (full, icon or hidden) for the screen size; see its header. *@
+<nav id="dashboard-nav" class="dashboard-nav" aria-label="Main">
     @* Brand and the icon-only toggle share a row; icon-only mode hides the brand and keeps the toggle. *@
     <div class="nav-top">
         <div class="nav-header">
@@ -193,9 +194,10 @@
                 <h2>Open Order System</h2>
             </div>
         </div>
-        <label class="nav-icon-toggle" for="icon_toggle">
+        <button type="button" class="nav-icon-toggle" aria-controls="dashboard-nav" aria-expanded="true"
+                aria-label="Collapse menu to icons">
             @_iconResolver.Resolve(IconKeys.Ui.Previous)
-        </label>
+        </button>
     </div>
     <hr />
     <ul class="nav-list">
@@ -207,6 +209,9 @@
         }
     </ul>
 </nav>
+<div id="nav-backdrop" class="nav-backdrop" hidden></div>
+@* Right after the nav, so the mode is set before the first paint. *@
+<script src="~/js/dashboard/nav.js" asp-append-version="true"></script>
 <main>
     @RenderBody()
 </main>
@@ -226,52 +231,6 @@
 
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)
-    <script>
-        const toggle = document.getElementById("nav_toggle");
-        const iconToggle = document.getElementById("icon_toggle");
-        const updateNav = () => {
-            let current = toggle.checked;
-            if (current) {
-                document.querySelector('nav').classList.remove('hidden');
-            }
-            else {
-                document.querySelector('nav').classList.add('hidden');
-            }
-        }
-        const updateIconMode = () => {
-            let current = iconToggle.checked;
-            if (current) {
-                document.querySelector('nav').classList.add('icon-only');
-            }
-            else {
-                document.querySelector('nav').classList.remove('icon-only');
-            }
-            // A popover opened in one mode would be left hanging off a toggle the other mode hides.
-            document.querySelectorAll('.nav-popover:popover-open').forEach(p => p.hidePopover());
-        }
-
-        // Browsers without CSS anchor positioning: place each nav popover beside its toggle by hand.
-        if (!CSS.supports('position-area', 'right')) {
-            document.querySelectorAll('.nav-popover').forEach(popover => {
-                const invoker = () => document.querySelector(`[popovertarget="${popover.id}"]`).getBoundingClientRect();
-                popover.addEventListener('beforetoggle', e => {
-                    if (e.newState !== 'open') return;
-                    popover.style.left = `${invoker().right}px`;
-                    popover.style.top = `${invoker().top}px`;
-                });
-                // Once open it has a height, so pull it up if it runs off the bottom of the window.
-                popover.addEventListener('toggle', e => {
-                    if (e.newState !== 'open') return;
-                    const top = Math.min(invoker().top, innerHeight - popover.offsetHeight);
-                    popover.style.top = `${Math.max(0, top)}px`;
-                });
-            });
-        }
-        toggle.addEventListener('input', updateNav);
-        iconToggle.addEventListener('input', updateIconMode);
-        updateNav();
-        updateIconMode();
-    </script>
     <script>
         // External nav links ask first. Delegated, so links inside popovers are covered too.
         // A middle-click sends auxclick, not click, so it still opens the link directly.
