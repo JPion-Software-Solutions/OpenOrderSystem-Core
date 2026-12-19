@@ -530,10 +530,7 @@ body {
         }
     }
     
-    footer {
-        background-color: var(--surface);
-        border-top: 1px solid var(--border);
-        color: var(--text-2);
-        grid-column: span 2;
+    main {
+        padding: 1.5rem;
     }
 }
