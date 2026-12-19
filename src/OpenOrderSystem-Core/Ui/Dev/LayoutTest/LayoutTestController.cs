@@ -22,6 +22,10 @@ public class LayoutTestController(IWebHostEnvironment env) : Controller
     [HttpGet]
     public IActionResult Table() => env.IsDevelopment() ? View() : NotFound();
 
+    /// <summary>Theme picker and preview: every token, semantic color and text color, for every theme and mode.</summary>
+    [HttpGet]
+    public IActionResult Themes() => env.IsDevelopment() ? View() : NotFound();
+
     // The actions below exist so each nav link has its own page to land on. Matching is by action, so a
     // shared action would light up the wrong item.
 

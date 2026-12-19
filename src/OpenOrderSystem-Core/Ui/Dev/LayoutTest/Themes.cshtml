@@ -1,0 +1,321 @@
+@*
+    Development-only theme preview for the dashboard layout test. The picker sets data-theme and data-mode on <html>,
+    so the header and sidebar change along with the page. The token sections show the live values; the gallery at the
+    end renders every theme in light and dark at once, using data-theme and data-mode on subtrees.
+    The theme list mirrors css/dashboard/theme.css by hand: add new themes to both.
+*@
+@{
+    Layout = "/Ui/Staff/Dashboard/_DashboardLayout.cshtml";
+    ViewData["Title"] = "Themes";
+
+    string[] themes = ["blue", "sky", "teal", "indigo", "violet", "plum", "crimson", "amber", "green", "slate", "stone"];
+    string[] semantics = ["error", "warning", "success", "info"];
+
+    (string Token, string Use)[] surfaces =
+    [
+        ("bg", "Page"),
+        ("surface", "Cards, panels"),
+        ("surface-raised", "Popovers, menus, modals"),
+        ("surface-hover", "Row / item hover"),
+        ("surface-sunken", "Inputs, wells, code"),
+        ("sidebar", "Sidebar"),
+        ("sidebar-hover", "Sidebar item hover"),
+    ];
+
+    (string Token, string Use)[] texts =
+    [
+        ("text-1", "Primary: values, headings"),
+        ("text-2", "Secondary: labels"),
+        ("text-3", "Muted: hints, timestamps"),
+        ("text-disabled", "Disabled"),
+        ("accent-text", "Links, active labels"),
+        ("sidebar-accent-text", "Active label in the sidebar"),
+    ];
+
+    string[] textBackgrounds = ["bg", "surface", "surface-raised", "sidebar"];
+    string[] borders = ["border-subtle", "border", "border-strong"];
+    string[] shadows = ["shadow-sm", "shadow-md", "shadow-lg"];
+}
+
+@section AppendHead {
+    <style>
+        .tt { padding: 1.5rem; display: grid; gap: 2rem; }
+        .tt h1 { font-size: 1.75rem; }
+        .tt h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+        .tt p { color: var(--text-2); }
+        .tt code { font-size: 0.85em; }
+
+        .tt-controls { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+        .tt-controls fieldset { border: none; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+        .tt-controls legend { color: var(--text-2); font-size: 0.85rem; margin-bottom: 0.5rem; }
+
+        .tt-btn {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.4rem 0.75rem; border-radius: 6px; cursor: pointer;
+            background: var(--surface); color: var(--text-1); border: 1px solid var(--border);
+        }
+        .tt-btn:hover { background: var(--surface-hover); }
+        .tt-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+        .tt-btn[aria-pressed="true"]:hover { background: var(--accent-hover); }
+        .tt-dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--accent); border: 1px solid var(--border); }
+
+        .tt-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+        .tt-swatch { border: 1px solid var(--border-subtle); border-radius: 8px; overflow: hidden; background: var(--surface); }
+        .tt-chip { height: 4.5rem; padding: 0.6rem; display: flex; align-items: flex-end; font-weight: 600; }
+        .tt-meta { padding: 0.5rem 0.6rem; font-size: 0.8rem; display: grid; gap: 0.15rem; color: var(--text-2); border-top: 1px solid var(--border-subtle); }
+        .tt-meta code { color: var(--text-1); }
+        .tt-hex { color: var(--text-3); font-family: ui-monospace, monospace; }
+
+        .tt-table { border-collapse: collapse; width: 100%; }
+        .tt-table th, .tt-table td { padding: 0.6rem 0.75rem; text-align: left; border: 1px solid var(--border-subtle); }
+        .tt-table thead th { font-weight: 600; color: var(--text-2); font-size: 0.85rem; background: var(--surface); }
+        .tt-table tbody th { font-weight: 400; background: var(--surface); }
+        .tt-table tbody th small { display: block; color: var(--text-3); }
+
+        .tt-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+        .tt-solid { padding: 0.5rem 0.9rem; border-radius: 6px; font-weight: 600; border: none; }
+        .tt-focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        .tt-soft { padding: 0.6rem 0.9rem; border-radius: 6px; border: 1px solid; }
+
+        .tt-semantic { display: grid; gap: 0.75rem; }
+        .tt-semantic > div { display: grid; gap: 0.5rem; grid-template-columns: 6rem repeat(3, auto) 1fr; align-items: center; }
+
+        .tt-border { height: 3rem; border-radius: 6px; background: var(--surface); display: flex; align-items: center; padding: 0 0.75rem; }
+        .tt-shadow { height: 5rem; border-radius: 8px; background: var(--surface-raised); display: flex; align-items: center; justify-content: center; }
+
+        .tt-overlay { position: relative; height: 8rem; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--border-subtle); }
+        .tt-overlay > p { padding: 0.75rem; }
+        .tt-overlay > div { position: absolute; inset: 0 0 0 40%; background: var(--overlay); display: flex; align-items: center; justify-content: center; }
+        .tt-overlay > div > span { background: var(--surface-raised); color: var(--text-1); padding: 0.75rem 1rem; border-radius: 8px; box-shadow: var(--shadow-lg); }
+
+        .tt-gallery { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+        .tt-card { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; text-align: left; padding: 0; background: none; }
+        .tt-card:hover { box-shadow: var(--shadow-md); }
+        .tt-mini { display: grid; grid-template-columns: 2.25rem 1fr; background: var(--bg); color: var(--text-1); min-height: 11rem; }
+        .tt-mini-side { background: var(--sidebar); border-right: 1px solid var(--border); display: grid; align-content: start; gap: 0.3rem; padding: 0.4rem 0.3rem; }
+        .tt-mini-side span { height: 0.5rem; border-radius: 3px; background: var(--sidebar-hover); }
+        .tt-mini-side span.on { background: var(--accent); }
+        .tt-mini-body { padding: 0.6rem; display: grid; gap: 0.3rem; align-content: start; font-size: 0.8rem; }
+        .tt-mini-body strong { font-size: 0.95rem; }
+        .tt-mini-body .t2 { color: var(--text-2); }
+        .tt-mini-body .t3 { color: var(--text-3); }
+        .tt-mini-body .acc { color: var(--accent-text); text-decoration: underline; }
+        .tt-mini-btn { justify-self: start; padding: 0.2rem 0.55rem; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+        .tt-mini-sem { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+        .tt-mini-sem span { padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+    </style>
+}
+
+<div class="tt">
+    <div class="unsupported-notice" data-unsupported="theme" hidden>
+        This browser doesn't support theme switching, so it shows the blue fallback in every case.
+    </div>
+
+    <header>
+        <h1>Themes</h1>
+        <p>
+            Pick a theme and mode to apply them to the whole page, header and sidebar included. The swatches show each
+            token's resolved value. The gallery at the end shows every theme at once; click a card to apply it.
+        </p>
+    </header>
+
+    <div class="tt-controls">
+        <fieldset id="tt-theme">
+            <legend>Theme</legend>
+            <button type="button" class="tt-btn" data-value="" aria-pressed="false">Default</button>
+            @foreach (var theme in themes)
+            {
+                <button type="button" class="tt-btn" data-value="@theme" aria-pressed="false">
+                    <span class="tt-dot" data-theme="@theme"></span>@theme
+                </button>
+            }
+        </fieldset>
+        <fieldset id="tt-mode">
+            <legend>Mode</legend>
+            <button type="button" class="tt-btn" data-value="" aria-pressed="false">Auto (OS)</button>
+            <button type="button" class="tt-btn" data-value="light" aria-pressed="false">Light</button>
+            <button type="button" class="tt-btn" data-value="dark" aria-pressed="false">Dark</button>
+        </fieldset>
+    </div>
+
+    <section>
+        <h2>Surfaces</h2>
+        <div class="tt-grid">
+            @foreach (var (token, use) in surfaces)
+            {
+                <div class="tt-swatch">
+                    <div class="tt-chip" style="background: var(--@token); color: var(--text-1)" data-hex>Aa</div>
+                    <div class="tt-meta"><code>--@token</code><span>@use</span><span class="tt-hex"></span></div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section>
+        <h2>Text</h2>
+        <table class="tt-table">
+            <thead>
+                <tr>
+                    <th scope="col">Token</th>
+                    @foreach (var bg in textBackgrounds)
+                    {
+                        <th scope="col">on <code>--@bg</code></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (token, use) in texts)
+                {
+                    <tr>
+                        <th scope="row"><code>--@token</code><small>@use</small></th>
+                        @foreach (var bg in textBackgrounds)
+                        {
+                            <td style="background: var(--@bg); color: var(--@token)">The quick brown fox, 12:45 PM</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Borders</h2>
+        <div class="tt-grid">
+            @foreach (var token in borders)
+            {
+                <div class="tt-border" style="border: 2px solid var(--@token)"><code>--@token</code></div>
+            }
+        </div>
+    </section>
+
+    <section>
+        <h2>Accent</h2>
+        <div class="tt-row">
+            <span class="tt-solid" style="background: var(--accent); color: var(--on-accent)">Accent</span>
+            <span class="tt-solid" style="background: var(--accent-hover); color: var(--on-accent)">Hover</span>
+            <span class="tt-solid" style="background: var(--accent-active); color: var(--on-accent)">Active</span>
+            <span class="tt-solid tt-focus" style="background: var(--surface); color: var(--text-1)">Focus ring</span>
+            <span class="tt-soft" style="background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text)">Soft, with accent text and border</span>
+            <a href="#" class="tt-solid" style="color: var(--accent-text); text-decoration: underline">A link</a>
+        </div>
+    </section>
+
+    <section>
+        <h2>Semantic</h2>
+        <p>Theme-independent, except where a theme moves one away from its accent (crimson: error, amber: warning, green: success).</p>
+        <div class="tt-semantic" style="margin-top: 0.75rem">
+            @foreach (var s in semantics)
+            {
+                <div>
+                    <strong style="color: var(--@(s)-text)">@s</strong>
+                    <span class="tt-solid" style="background: var(--@s); color: var(--on-@s)">Solid</span>
+                    <span class="tt-solid" style="background: var(--@(s)-hover); color: var(--on-@s)">Hover</span>
+                    <span style="color: var(--@(s)-text)">Text on page</span>
+                    <span class="tt-soft" style="background: var(--@(s)-soft); border-color: var(--@(s)-border); color: var(--@(s)-text)">
+                        Soft alert: the @s tint, border and text together.
+                    </span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section>
+        <h2>Shadows and overlay</h2>
+        <div class="tt-grid">
+            @foreach (var token in shadows)
+            {
+                <div class="tt-shadow" style="box-shadow: var(--@token)"><code>--@token</code></div>
+            }
+        </div>
+        <div class="tt-overlay" style="margin-top: 1rem">
+            <p>Page content under a modal backdrop (<code>--overlay</code>).</p>
+            <div><span>A modal on <code>--surface-raised</code></span></div>
+        </div>
+    </section>
+
+    <section>
+        <h2>All themes</h2>
+        <p>Light on the left, dark on the right. Click a card to apply that theme.</p>
+        <div class="tt-gallery" style="margin-top: 0.75rem">
+            @foreach (var theme in themes)
+            {
+                <button type="button" class="tt-card" data-value="@theme" aria-label="Apply the @theme theme">
+                    @foreach (var mode in new[] { "light", "dark" })
+                    {
+                        <span class="tt-mini" data-theme="@theme" data-mode="@mode">
+                            <span class="tt-mini-side"><span class="on"></span><span></span><span></span></span>
+                            <span class="tt-mini-body">
+                                <strong>@theme</strong>
+                                <span class="t2">Secondary text</span>
+                                <span class="t3">Muted, 12:45 PM</span>
+                                <span class="acc">Accent link</span>
+                                <span class="tt-mini-btn">Button</span>
+                                <span class="tt-mini-sem">
+                                    @foreach (var s in semantics)
+                                    {
+                                        <span style="background: var(--@s); color: var(--on-@s)">@s</span>
+                                    }
+                                </span>
+                                <span class="tt-mini-sem">
+                                    @foreach (var s in semantics)
+                                    {
+                                        <span style="background: var(--@(s)-soft); color: var(--@(s)-text); border: 1px solid var(--@(s)-border)">@s</span>
+                                    }
+                                </span>
+                            </span>
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const themeButtons = document.querySelectorAll("#tt-theme .tt-btn");
+            const modeButtons = document.querySelectorAll("#tt-mode .tt-btn");
+
+            // Resolve any CSS color (oklch, light-dark, ...) to hex by painting it on a 1x1 canvas.
+            const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+            const toHex = color => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+            };
+
+            const refresh = () => {
+                const theme = root.dataset.theme ?? "";
+                const mode = root.dataset.mode ?? "";
+                themeButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.value === theme));
+                modeButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.value === mode));
+                document.querySelectorAll("[data-hex]").forEach(chip => {
+                    const hex = chip.closest(".tt-swatch").querySelector(".tt-hex");
+                    hex.textContent = toHex(getComputedStyle(chip).backgroundColor);
+                });
+            };
+
+            const set = (key, value) => {
+                if (value) root.dataset[key] = value;
+                else delete root.dataset[key];
+                refresh();
+            };
+
+            themeButtons.forEach(b => b.addEventListener("click", () => set("theme", b.dataset.value)));
+            modeButtons.forEach(b => b.addEventListener("click", () => set("mode", b.dataset.value)));
+            document.querySelectorAll(".tt-card").forEach(c => c.addEventListener("click", () => {
+                set("theme", c.dataset.value);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }));
+
+            // Auto mode follows the OS, so an OS switch changes the resolved values.
+            matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
+            refresh();
+        })();
+    </script>
+}

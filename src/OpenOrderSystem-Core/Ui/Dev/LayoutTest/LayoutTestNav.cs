@@ -66,11 +66,18 @@ public static class LayoutTestNav
             Target = new ControllerRoute(Controller, "Sms"),
         });
 
+        // Theme picker and preview.
+        nav.RegisterNode(new NavNode
+        {
+            Key = Prefix + "themes", Label = "Themes", IconKey = IconKeys.Nav.Configuration, Order = 30,
+            Target = new ControllerRoute(Controller, "Themes"),
+        });
+
         // External link and form link.
         nav.RegisterNode(new NavNode
         {
             Key = Prefix + "docs", Label = "Docs (external)", IconKey = IconKeys.Nav.Docs, Order = 90,
-            Target = new ExternalLink(new Uri("https://example.com/")),
+            Target = new ExternalLink(new Uri("https://openorder.cloud/")),
         });
         nav.RegisterNode(new NavNode
         {
