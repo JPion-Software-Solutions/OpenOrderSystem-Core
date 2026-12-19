@@ -53,6 +53,40 @@ body {
         grid-column: span 2;
         background-color: var(--surface);
         border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        padding-right: 1rem;
+        
+        .system-tray {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: .6rem;
+        }
+
+        /* Store status: one storefront icon, with the state in words and color. */
+        .store-status {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background-color: var(--surface-sunken);
+            color: var(--text-2);
+
+            &.is-open {
+                background-color: var(--success-soft);
+                color: var(--success-text);
+            }
+
+            &.is-paused {
+                background-color: var(--warning-soft);
+                color: var(--warning-text);
+            }
+        }
         
         #nav-toggle-btn {
             padding: 3px;

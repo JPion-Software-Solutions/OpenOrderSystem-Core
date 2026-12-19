@@ -151,6 +151,25 @@
 }
 <header>
     <label id="nav-toggle-btn" for="nav_toggle">@_iconResolver.Resolve(IconKeys.Ui.MenuToggle)</label>
+    @* Placeholders, not wired up yet. *@
+    <div class="system-tray">
+        <div class="tray-icon help-icon">
+            @_iconResolver.Resolve(IconKeys.Nav.Help)
+        </div>
+        <div class="tray-icon notification-icon">
+            @_iconResolver.Resolve(IconKeys.Pool.Bell)
+        </div>
+        <div class="tray-icon account-icon">
+            @_iconResolver.Resolve(IconKeys.Nav.Profile)
+        </div>
+        <div class="tray-icon store-status is-open">
+            @_iconResolver.Resolve(IconKeys.Pool.Store)
+            <span class="store-status-label">Open</span>
+        </div>
+        <time class="terminal-clock numeric" data-format="12:h:mm">
+            <span class="hour"></span>:<span class="minute"></span> <span class="ampm"></span>
+        </time>
+    </div>
 </header>
 <nav class="dashboard-nav" aria-label="Main">
     <input type="checkbox" id="nav_toggle" hidden checked />
@@ -285,6 +304,11 @@
                 pendingUrl = null;
             });
         })();
+    </script>
+    <script type="module">
+        // The terminal's clock module keeps every .terminal-clock on the page current, on its shared 200 ms tick.
+        import clock from '/js/shared/ui/clock.js';
+        clock.start();
     </script>
     <script src="~/js/dashboard/theme-support.js" asp-append-version="true"></script>
 }
