@@ -28,8 +28,8 @@
  */
 
 import { settings } from './settings.js';
-import clockUpdater from './ui/clock.js';
-import timers from './ui/timer.js';
+import clockUpdater from '../shared/ui/clock.js';
+import timers from '../shared/ui/timer.js';
 
 clockUpdater.start();
 timers.upgradeTimers();

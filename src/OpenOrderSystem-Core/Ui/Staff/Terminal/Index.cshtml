@@ -38,7 +38,7 @@
                         {
                             inStage = TimeSpan.Zero;
                         }
-                        @* Placement isn't settled. Counted by ui/timer.js from data-timer-since (Unix ms); the text here
+                        @* Placement isn't settled. Counted by shared/ui/timer.js from data-timer-since (Unix ms); the text here
                            is only what shows before the script starts, in the same mm:ss format. *@
                         <span class="stage-timer" aria-label="Time in stage" data-timer-since="@enteredAt.ToUnixTimeMilliseconds()">@(((int)inStage.TotalMinutes).ToString("D2")):@inStage.Seconds.ToString("D2")</span>
                     }

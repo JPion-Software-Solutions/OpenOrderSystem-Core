@@ -1,5 +1,5 @@
 /*!
- * The tick loop that drives the OOS Core Staff Terminal.
+ * The shared tick loop for OOS Core staff pages (the staff terminal and the dashboard).
  *
  * Open Order System (OOS) Core
  * Copyright (C) 2025-2026 JPion Software Solutions, LLC
@@ -37,7 +37,7 @@ export const TICK_MS = 200;
 /**
  * What every tick handler receives.
  * @typedef {object} Tick
- * @property {number} count    Ticks since the terminal started, from 1. For debugging only, not for timing.
+ * @property {number} count    Ticks since the page loaded, from 1. For debugging only, not for timing.
  * @property {number} wallTime The clock time, as `Date.now()`. Use it for what the screen shows, such as an order's age.
  * @property {number} monoTime Milliseconds from `performance.now()`. It never jumps when the system clock is
  *                             corrected, so use it to measure intervals.

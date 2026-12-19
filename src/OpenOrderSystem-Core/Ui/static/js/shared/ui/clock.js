@@ -1,5 +1,5 @@
 /*!
- * Wall clocks for the OOS Core Staff Terminal.
+ * Wall clocks for OOS Core staff pages (the staff terminal and the dashboard).
  *
  * Open Order System (OOS) Core
  * Copyright (C) 2025-2026 JPion Software Solutions, LLC
@@ -38,7 +38,7 @@
  * uses {@link DEFAULT_FORMAT}.
  */
 
-import { onTick } from '../tick.js';
+import { onTick } from './tick.js';
 
 /** The format a clock uses when it has no `data-format`. */
 export const DEFAULT_FORMAT = '12:hh:mm';

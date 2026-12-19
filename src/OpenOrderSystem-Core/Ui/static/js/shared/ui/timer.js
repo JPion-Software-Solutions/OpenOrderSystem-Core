@@ -1,5 +1,5 @@
 /*!
- * Count-up and countdown timers for the OOS Core Staff Terminal.
+ * Count-up and countdown timers for OOS Core staff pages (the staff terminal and the dashboard).
  *
  * Open Order System (OOS) Core
  * Copyright (C) 2025-2026 JPion Software Solutions, LLC
@@ -20,7 +20,7 @@
  */
 
 /**
- * @file Timers driven by the terminal tick, the successor to `ActiveTimer`.
+ * @file Timers driven by the shared tick, the successor to `ActiveTimer`.
  *
  * A timer is anchored to a moment rather than counting seconds itself, so it
  * never drifts and is right again on the first tick after the browser has
@@ -64,7 +64,7 @@
  * once its element has been on the page and is then removed.
  */
 
-import { onTick } from '../tick.js';
+import { onTick } from './tick.js';
 
 const HANDLER_KEY = 'timers';
 const ZERO_EVENT = 'timer-zero';
