@@ -79,6 +79,7 @@
     <Folder Include="API\V2\Orders\" />
     <Folder Include="Services\Ordering\Reporting\ReportBob\" />
     <Folder Include="Store\DevPacks\" />
+    <Folder Include="Ui\Staff\Permissions\" />
     <Folder Include="Ui\Staff\Terminal\Orders\" />
     <Folder Include="Ui\static\lib\" />
   </ItemGroup>

@@ -1,7 +1,7 @@
 using OpenOrderSystem.Core.Services.Permissions;
 using OpenOrderSystem.Core.Services.Permissions.Interfaces;
 
-namespace OpenOrderSystem.Core.Ui.Staff.Permissions;
+namespace OpenOrderSystem.Core.Permissions;
 
 public class TerminalPermissions: IPermissionSet
 {
