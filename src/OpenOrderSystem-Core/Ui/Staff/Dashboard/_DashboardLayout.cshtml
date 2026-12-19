@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Authorization
 @using OpenOrderSystem.Core.Services.Config.Interfaces
+@using OpenOrderSystem.Core.Services.UI.Help.Interfaces
 @using OpenOrderSystem.Core.Services.UI.Nav
 @using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface
 @using OpenOrderSystem.Core.Services.UI.Theme.Icons
@@ -9,6 +10,8 @@
 @inject IAuthorizationService _authorizationService
 @inject ILoggerFactory _loggerFactory
 @inject IConfigurationStore _config
+@inject IHelpService _helpService
+@inject IWebHostEnvironment _env
 
 @{
     var activeTopLevelMenu = ViewData["active"];
@@ -16,6 +19,45 @@
     var logger = _loggerFactory.CreateLogger("OpenOrderSystem.Core.Ui.Staff.Dashboard.DashboardLayout");
     var popoverCount = 0;
     Layout = "_HtmlBaseLayout";
+
+    // Help for this page: the page's own topic (ViewData["HelpKey"], else its nav node), else the nearest section
+    // above it with help, else "Using the dashboard". The panel says which it fell back to, so it's never a dead end.
+    var navPath = PathToCurrent(menu);
+    var pageKeys = new List<string>();
+    if (ViewData["HelpKey"] is string explicitHelpKey) pageKeys.Add(explicitHelpKey);
+    if (navPath.Count > 0 && navPath[^1].State == NavItemState.Active) pageKeys.Add(navPath[^1].Node.Key);
+    var sectionKeys = navPath.Where(i => i.State == NavItemState.ContainsActive).Reverse().Select(i => i.Node.Key);
+
+    var helpKey = pageKeys.FirstOrDefault(_helpService.HasTopic);
+    var helpFallback = "page";
+    if (helpKey is null && sectionKeys.FirstOrDefault(_helpService.HasTopic) is { } sectionKey)
+    {
+        helpKey = sectionKey;
+        helpFallback = "section";
+    }
+    if (helpKey is null && _helpService.HasTopic("dashboard"))
+    {
+        helpKey = "dashboard";
+        helpFallback = "dashboard";
+    }
+    if (helpKey is null)
+    {
+        helpKey = pageKeys.FirstOrDefault() ?? "dashboard";
+        helpFallback = "none";
+    }
+
+    // The items from the top of the menu down to the current page (or the deepest open section, for a page that
+    // only declares its owner). Empty when the page isn't in the menu.
+    static List<NavMenuItem> PathToCurrent(IReadOnlyList<NavMenuItem> items)
+    {
+        foreach (var item in items)
+        {
+            if (item.State == NavItemState.None) continue;
+            var below = PathToCurrent(item.Children);
+            return [item, .. below];
+        }
+        return [];
+    }
 
     // Depth 1: top level. Depth 2: inside a top-level submenu, which expands in place.
     // Depth 3: inside a nested submenu, which opens as a context popover. RegisterNode caps the
@@ -150,21 +192,23 @@
         values is null ? null : new Dictionary<string, string>(values);
 }
 <header>
-    <button type="button" id="nav-toggle-btn" aria-controls="dashboard-nav" aria-expanded="true" aria-label="Menu">
+    <button type="button" id="nav-toggle-btn" aria-controls="dashboard-nav" aria-expanded="true" aria-label="Menu"
+            data-help="dashboard.menu-button">
         @_iconResolver.Resolve(IconKeys.Ui.MenuToggle)
     </button>
     @* Placeholders, not wired up yet. *@
     <div class="system-tray">
-        <div class="tray-icon help-icon">
+        <button type="button" id="help-toggle" class="tray-icon help-icon" aria-controls="help-panel"
+                aria-expanded="false" aria-label="Help" data-help="dashboard.help">
             @_iconResolver.Resolve(IconKeys.Nav.Help)
-        </div>
+        </button>
         <div class="tray-icon notification-icon">
             @_iconResolver.Resolve(IconKeys.Pool.Bell)
         </div>
         <div class="tray-icon account-icon">
             @_iconResolver.Resolve(IconKeys.Nav.Profile)
         </div>
-        <div class="tray-icon store-status is-open">
+        <div class="tray-icon store-status is-open" data-help="dashboard.store-status">
             @_iconResolver.Resolve(IconKeys.Pool.Store)
             <span class="store-status-label">Open</span>
         </div>
@@ -174,7 +218,7 @@
     </div>
 </header>
 @* js/dashboard/nav.js sets the mode (full, icon or hidden) for the screen size; see its header. *@
-<nav id="dashboard-nav" class="dashboard-nav" aria-label="Main">
+<nav id="dashboard-nav" class="dashboard-nav" aria-label="Main" data-help="dashboard.nav">
     @* Brand and the icon-only toggle share a row; icon-only mode hides the brand and keeps the toggle. *@
     <div class="nav-top">
         <div class="nav-header">
@@ -194,7 +238,7 @@
                 <h2>Open Order System</h2>
             </div>
         </div>
-        <button type="button" class="nav-icon-toggle" aria-controls="dashboard-nav" aria-expanded="true"
+        <button type="button" class="nav-icon-toggle" aria-controls="dashboard-nav" aria-expanded="true" data-help="dashboard.nav-collapse"
                 aria-label="Collapse menu to icons">
             @_iconResolver.Resolve(IconKeys.Ui.Previous)
         </button>
@@ -216,6 +260,20 @@
     @RenderBody()
 </main>
 
+@* Page help. js/shared/ui/help-panel.js fills it from /api/v2/help; data-help-fallback says how far it fell back
+   (page, section, dashboard or none) so the panel can say so. *@
+<aside id="help-panel" class="help-panel" aria-labelledby="help-panel-title" hidden
+       data-help-key="@helpKey" data-help-fallback="@helpFallback" data-help-page="@ViewData["Title"]"
+       data-help-dev="@(_env.IsDevelopment() ? "true" : null)">
+    <div class="help-panel-header">
+        <h2 id="help-panel-title" class="help-panel-title" tabindex="-1">Help</h2>
+        <button type="button" class="help-panel-close" aria-label="Close help">
+            @_iconResolver.Resolve(IconKeys.Ui.Close)
+        </button>
+    </div>
+    <div class="help-panel-body"></div>
+</aside>
+
 @* Confirms before an external nav link opens. The script below fills in the address. *@
 <dialog id="external-link-dialog" class="external-link-dialog" aria-labelledby="external-link-title">
     <form method="dialog">
@@ -232,14 +290,15 @@
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)
     <script>
-        // External nav links ask first. Delegated, so links inside popovers are covered too.
+        // External links ask first: nav links, and help links (data-confirm-external). Delegated, so links in
+        // popovers and the help panel are covered too.
         // A middle-click sends auxclick, not click, so it still opens the link directly.
         (() => {
             const dialog = document.getElementById('external-link-dialog');
             let pendingUrl = null;
 
             document.addEventListener('click', e => {
-                const link = e.target.closest('a.nav-item-external');
+                const link = e.target.closest('a.nav-item-external, a[data-confirm-external]');
                 if (!link) return;
                 e.preventDefault();
                 pendingUrl = link.href;
@@ -269,11 +328,20 @@
         import clock from '/js/shared/ui/clock.js';
         clock.start();
     </script>
+    <script type="module">
+        import helpPanel from '/js/shared/ui/help-panel.js';
+        helpPanel.init({
+            panel: document.getElementById('help-panel'),
+            toggle: document.getElementById('help-toggle'),
+            endpoint: '/api/v2/help/topics',
+        });
+    </script>
     <script src="~/js/dashboard/theme-support.js" asp-append-version="true"></script>
 }
 @section AppendHead {
     @await RenderSectionAsync("AppendHead", required: false)
     <link rel="stylesheet" href="~/css/dashboard/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shared/help-panel.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard/main.css" asp-append-version="true" />
 }
 @section PrependBody {

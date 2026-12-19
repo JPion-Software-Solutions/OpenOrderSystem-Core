@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample help for the layout test overview page. Doubles as the test bed for the help panel. -->
+<OosHelpTopic key="dev-layout:overview" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../Help/OosHelp.xsd">
+    <title>Overview</title>
+    <summary>
+        <p>Today's numbers at a glance, and how orders and sales are trending. All of it is sample data.</p>
+    </summary>
+
+    <entry id="today" target="layout-test.today">
+        <term>Today at a glance</term>
+        <body>
+            <p>Orders and sales since the store opened today. <strong>Open orders</strong> counts orders that
+                haven't been picked up yet.</p>
+        </body>
+    </entry>
+
+    <entry id="by-hour" target="layout-test.orders-by-hour">
+        <term>Orders by hour</term>
+        <body>
+            <p>How many orders came in each hour. Hover over a bar to see its exact count.</p>
+        </body>
+    </entry>
+
+    <entry id="weekly" target="layout-test.weekly-sales">
+        <term>Weekly sales</term>
+        <body>
+            <p>Total sales for each of the last eight weeks.</p>
+            <ul>
+                <li>Hover over a point for that week's total.</li>
+                <li>Use <kbd>Tab</kbd> to move between points.</li>
+            </ul>
+        </body>
+    </entry>
+
+    <entry id="average-ticket">
+        <term>Average ticket</term>
+        <body>
+            <p>Sales divided by orders. An entry with no target, so it has no <strong>Show me</strong>.</p>
+        </body>
+    </entry>
+
+    <entry id="missing" target="layout-test.not-on-this-page">
+        <term>A missing target</term>
+        <body>
+            <p>Targets an element that isn't on the page, so <strong>Show me</strong> is disabled, and in
+                Development the console warns about it.</p>
+        </body>
+    </entry>
+
+    <related topic="dev-layout:orders" />
+    <related topic="dev-layout:themes" />
+    <docs href="https://openorder.cloud/" />
+</OosHelpTopic>

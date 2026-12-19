@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample help for the layout test's Orders section. Its pages have no help of their own, so they fall back to this. -->
+<OosHelpTopic key="dev-layout:orders" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../Help/OosHelp.xsd">
+    <title>Orders</title>
+    <summary>
+        <p>Sample pages for checking long content and wide tables in the dashboard layout.</p>
+    </summary>
+
+    <entry id="menu" target="dashboard.nav">
+        <term>Orders menu</term>
+        <body>
+            <p>Opens the long article, the wide table and the reports pages.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

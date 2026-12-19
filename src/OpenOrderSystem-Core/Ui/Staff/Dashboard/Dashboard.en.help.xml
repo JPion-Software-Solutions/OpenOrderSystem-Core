@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The last fallback: the help panel shows this on any page without help of its own (or of its section). -->
+<OosHelpTopic key="dashboard" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../Help/OosHelp.xsd">
+    <title>Using the dashboard</title>
+    <summary>
+        <p>How to get around: the menu on the left, the bar across the top, and this help panel.</p>
+    </summary>
+
+    <entry id="menu" target="dashboard.nav">
+        <term>Menu</term>
+        <body>
+            <p>Every area of the dashboard. Sections with an arrow open to show their pages; the page you're on is
+                highlighted.</p>
+        </body>
+    </entry>
+
+    <entry id="menu-button" target="dashboard.menu-button">
+        <term>Show or hide the menu</term>
+        <body>
+            <p>Hides the menu to give the page more room, and brings it back. On a phone, it opens the menu over the
+                page.</p>
+        </body>
+    </entry>
+
+    <entry id="collapse" target="dashboard.nav-collapse">
+        <term>Icons only</term>
+        <body>
+            <p>Shrinks the menu to its icons. Select an icon to open that section. Your choice is remembered on this
+                device.</p>
+        </body>
+    </entry>
+
+    <entry id="store-status" target="dashboard.store-status">
+        <term>Store status</term>
+        <body>
+            <p>Whether the store is taking orders right now: <strong>Open</strong>, <strong>Paused</strong> or
+                <strong>Closed</strong>.</p>
+        </body>
+    </entry>
+
+    <entry id="help" target="dashboard.help">
+        <term>Help</term>
+        <body>
+            <p>Opens this panel. It shows help for the page you're on, and stays open as you move between pages.
+                Use <strong>Show me</strong> to see where something is.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

@@ -46,8 +46,9 @@ body {
     --nav-icon-compact: 1.625rem;
     --nav-rail: calc(var(--nav-icon-compact) + 2 * var(--nav-pad-x) + 1px);
 
+    /* Nav, content, help panel. A hidden help panel takes no column width. */
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: var(--header-height) 1fr;
     overflow: hidden;
     background-color: var(--bg);
@@ -60,7 +61,7 @@ body {
     }
 
     header {
-        grid-column: span 2;
+        grid-column: 1 / -1;
         background-color: var(--surface);
         border-bottom: 1px solid var(--border);
         display: flex;
@@ -73,6 +74,15 @@ body {
             justify-content: center;
             align-items: center;
             gap: .6rem;
+        }
+
+        /* Tray icons that do something are buttons; keep them looking like the rest. */
+        button.tray-icon {
+            display: flex;
+            padding: 0;
+            background: none;
+            border: none;
+            cursor: pointer;
         }
 
         /* Store status: one storefront icon, with the state in words and color. */
@@ -116,7 +126,7 @@ body {
     
     /* An overlaid nav on a tablet leaves its column, so hold the rail's width to keep the content still. */
     &:has(> nav.is-overlay[data-screen="tablet"]) {
-        grid-template-columns: var(--nav-rail) minmax(0, 1fr);
+        grid-template-columns: var(--nav-rail) minmax(0, 1fr) auto;
     }
 
     nav {
@@ -440,6 +450,24 @@ body {
         &.nav-init,
         &.nav-init * {
             transition: none !important;
+        }
+    }
+
+    /* Help: docked on the right from 1200px (css/shared/help-panel.css makes it a bottom sheet below that). */
+    @media (min-width: 1200px) {
+        .help-panel {
+            grid-column: 3;
+            grid-row: 2;
+            width: 22rem;
+            border-left: 1px solid var(--border);
+            position: relative;
+        }
+    }
+
+    /* Below 1200px the sheet covers the bottom of the page, so leave room to scroll the end of it into view. */
+    @media (max-width: 1199.98px) {
+        &:has(> .help-panel:not([hidden])) main {
+            padding-bottom: calc(min(55dvh, 32rem) + 1.5rem); /* the sheet height in help-panel.css */
         }
     }
 

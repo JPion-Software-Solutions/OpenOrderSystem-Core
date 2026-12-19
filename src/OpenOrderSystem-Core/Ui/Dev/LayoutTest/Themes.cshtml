@@ -121,7 +121,7 @@
         </p>
     </header>
 
-    <div class="tt-controls">
+    <div class="tt-controls" data-help="layout-test.theme-picker">
         <fieldset id="tt-theme">
             <legend>Theme</legend>
             <button type="button" class="tt-btn" data-value="" aria-pressed="false">Default</button>
@@ -238,7 +238,7 @@
     <section>
         <h2>All themes</h2>
         <p>Light on the left, dark on the right. Click a card to apply that theme.</p>
-        <div class="tt-gallery" style="margin-top: 0.75rem">
+        <div class="tt-gallery" style="margin-top: 0.75rem" data-help="layout-test.theme-gallery">
             @foreach (var theme in themes)
             {
                 <button type="button" class="tt-card" data-value="@theme" aria-label="Apply the @theme theme">

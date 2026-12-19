@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample help for the theme preview page. -->
+<OosHelpTopic key="dev-layout:themes" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../Help/OosHelp.xsd">
+    <title>Themes</title>
+    <summary>
+        <p>Preview every theme and mode before choosing one.</p>
+    </summary>
+
+    <entry id="picker" target="layout-test.theme-picker">
+        <term>Theme and mode</term>
+        <body>
+            <p>Applies a theme and light or dark mode to the whole dashboard, so you can see it in place.
+                <strong>Auto</strong> follows your device's setting.</p>
+        </body>
+    </entry>
+
+    <entry id="gallery" target="layout-test.theme-gallery">
+        <term>All themes</term>
+        <body>
+            <p>Every theme in light and dark, side by side. Select a card to apply it.</p>
+        </body>
+    </entry>
+</OosHelpTopic>
