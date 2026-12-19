@@ -38,6 +38,14 @@
     padding: 0;
 }
 
+body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.numeric {
+    font-variant-numeric: tabular-nums;
+}
+
 body html {
     min-height: 100dvh;
     min-width: 100dvw;
