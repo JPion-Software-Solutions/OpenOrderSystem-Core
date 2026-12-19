@@ -37,6 +37,8 @@ using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons;
 using OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
+using OpenOrderSystem.Core.Services.UI.Help;
+using OpenOrderSystem.Core.Services.UI.Help.Interfaces;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface;
 using OpenOrderSystem.Core.Services.UI.Terminal;
 using OpenOrderSystem.Core.Ui;
@@ -186,6 +188,12 @@ public class RunOosBootstrap : IBootMode
         _bob.Services.AddSingleton<IIconProvider, DefaultIconPack>();
         _bob.Services.AddSingleton<IIconResolverService, IconResolverService>();
         _bob.Services.AddSingleton<IAdminNavService, AdminNavService>();
+
+        // Page help: core's embedded files, then the integrator's in dataroot/help. Plugins add their own providers.
+        _bob.Services.AddSingleton<IHelpProvider>(new EmbeddedHelpProvider(typeof(RunOosBootstrap).Assembly, "Open Order System"));
+        _bob.Services.AddSingleton<IHelpProvider>(
+            new DirectoryHelpProvider(Path.Combine(OpenOrderSystemApplication.DataRootPath, "help"), "Support"));
+        _bob.Services.AddSingleton<IHelpService, HelpService>();
         _bob.Services.AddScoped<TerminalConfigValidator>();
         _bob.Services.AddScoped<UnenrolledTerminalConfigStore>();
         _bob.Services.AddSingleton<IDeviceJobQueue, NoOpDeviceJobQueue>();

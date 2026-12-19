@@ -23,6 +23,15 @@
     <None Remove="wwwroot\lib\mdbootstrap\**" />
   </ItemGroup>
 
+  <!-- Page help: every Ui/**/*.help.xml, next to the page it describes, plus the schema. Embedded under "OosHelp/"
+       (see EmbeddedHelpProvider and HelpDocumentParser). -->
+  <ItemGroup>
+    <None Remove="Ui\**\*.help.xml" />
+    <None Remove="Ui\Help\OosHelp.xsd" />
+    <EmbeddedResource Include="Ui\**\*.help.xml" LogicalName="OosHelp/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Ui\Help\OosHelp.xsd" LogicalName="OosHelp/OosHelp.xsd" />
+  </ItemGroup>
+
   <!-- Ui/static is the source of the app's static files (the old wwwroot). Its contents are copied to
        <output>/static on build and publish, keeping the folder structure. TargetPath (not Link) sets the
        output location, so IDEs still show the files under Ui/static. -->

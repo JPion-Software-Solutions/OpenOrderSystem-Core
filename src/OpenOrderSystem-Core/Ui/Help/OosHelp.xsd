@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Schema for Open Order System help files.
+
+    A file is one of:
+    - <OosHelpTopic key="...">      help for one page.
+    - <OosHelpTopic extends="...">  entries added to another topic, listed under the file's group.
+    - <OosHelpGeneral>              help shown on every page, such as how to reach support.
+
+    Rich text (summary, entry and general bodies) allows only: p, ul, ol, li, strong, em, code, kbd, br,
+    and a with an href that is http(s) or a site path starting with "/".
+
+    To validate in an editor, add to the root element:
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="OosHelp.xsd"
+
+    See docs/Services/UI/Help/README.md.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+    <!-- Topic keys and data-help targets: no spaces, so a target can be matched as one word of data-help. -->
+    <xs:simpleType name="key">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[^\s]+" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:complexType name="rich" mixed="true">
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="p" type="rich" />
+            <xs:element name="ul" type="list" />
+            <xs:element name="ol" type="list" />
+            <xs:element name="strong" type="rich" />
+            <xs:element name="em" type="rich" />
+            <xs:element name="code" type="rich" />
+            <xs:element name="kbd" type="rich" />
+            <xs:element name="br">
+                <xs:complexType />
+            </xs:element>
+            <xs:element name="a">
+                <xs:complexType mixed="true">
+                    <xs:complexContent>
+                        <xs:extension base="rich">
+                            <xs:attribute name="href" type="xs:anyURI" use="required" />
+                        </xs:extension>
+                    </xs:complexContent>
+                </xs:complexType>
+            </xs:element>
+        </xs:choice>
+    </xs:complexType>
+
+    <xs:complexType name="list">
+        <xs:sequence>
+            <xs:element name="li" type="rich" maxOccurs="unbounded" />
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="entry">
+        <xs:sequence>
+            <xs:element name="term" type="xs:string" />
+            <xs:element name="body" type="rich" />
+        </xs:sequence>
+        <xs:attribute name="id" type="key" use="required" />
+        <xs:attribute name="target" type="key" />
+        <xs:attribute name="group" type="xs:string" />
+    </xs:complexType>
+
+    <xs:element name="OosHelpTopic">
+        <xs:complexType>
+            <xs:sequence>
+                <!-- title, summary, related and docs: only with key, not extends. -->
+                <xs:element name="title" type="xs:string" minOccurs="0" />
+                <xs:element name="summary" type="rich" minOccurs="0" />
+                <xs:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded" />
+                <xs:element name="related" minOccurs="0" maxOccurs="unbounded">
+                    <xs:complexType>
+                        <xs:attribute name="topic" type="key" use="required" />
+                    </xs:complexType>
+                </xs:element>
+                <xs:element name="docs" minOccurs="0">
+                    <xs:complexType>
+                        <xs:attribute name="href" type="xs:anyURI" use="required" />
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <!-- Exactly one of key and extends. -->
+            <xs:attribute name="key" type="key" />
+            <xs:attribute name="extends" type="key" />
+            <xs:attribute name="group" type="xs:string" />
+            <xs:attribute name="lang" type="xs:language" use="required" />
+        </xs:complexType>
+        <xs:unique name="uniqueEntryId">
+            <xs:selector xpath="entry" />
+            <xs:field xpath="@id" />
+        </xs:unique>
+    </xs:element>
+
+    <xs:element name="OosHelpGeneral">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="title" type="xs:string" minOccurs="0" />
+                <xs:element name="body" type="rich" />
+            </xs:sequence>
+            <xs:attribute name="lang" type="xs:language" use="required" />
+        </xs:complexType>
+    </xs:element>
+</xs:schema>
