@@ -7,7 +7,7 @@ namespace OpenOrderSystem.Core.Services.Ordering.Timekeeping.Scheduling;
 /// <para>
 /// Most sites have one schedule with no <see cref="Schedule.Channels"/>: the site schedule, which is the business
 /// hours. A channel with different hours, such as online ordering that stops before close, gets a schedule that
-/// lists it. See <see cref="Resolve"/>.
+/// lists it. A channel's hours never reach outside the site schedule's: see <see cref="GetWindow"/>.
 /// </para>
 /// <para>
 /// Nothing here rejects duplicates. Two schedules for the same channel, or two site schedules, are allowed; the
@@ -43,6 +43,35 @@ public sealed record ScheduleSet
         }
 
         return Schedules.FirstOrDefault(s => s.Channels is null);
+    }
+
+    /// <summary>
+    /// When a channel takes orders on a business day: its own schedule's hours, but only while the site schedule is
+    /// open too. A channel can close earlier or open later than the store, never the other way round, so closing the
+    /// store for a holiday closes every channel with it.
+    /// </summary>
+    /// <param name="businessDay">The business day.</param>
+    /// <param name="channel">The channel, compared ignoring case, or <see langword="null"/> for the site schedule.</param>
+    /// <param name="endOfDay">Local time the business day rolls over.</param>
+    /// <returns>
+    /// The open and close offsets from the start of the business day, close not included, or <see langword="null"/>
+    /// when closed: the site schedule is closed or missing, the channel's schedule is closed, or the two don't overlap.
+    /// </returns>
+    public (TimeSpan Open, TimeSpan Close)? GetWindow(DateOnly businessDay, string? channel, TimeOnly endOfDay)
+    {
+        if (Resolve(null)?.GetDay(businessDay).GetWindow(endOfDay) is not { } site)
+            return null;
+
+        var own = channel is null ? null : Schedules.FirstOrDefault(s => s.Channels?.Contains(channel) == true);
+        if (own is null)
+            return site;
+
+        if (own.GetDay(businessDay).GetWindow(endOfDay) is not { } window)
+            return null;
+
+        var open = window.Open > site.Open ? window.Open : site.Open;
+        var close = window.Close < site.Close ? window.Close : site.Close;
+        return close > open ? (open, close) : null;
     }
 
     /// <summary>

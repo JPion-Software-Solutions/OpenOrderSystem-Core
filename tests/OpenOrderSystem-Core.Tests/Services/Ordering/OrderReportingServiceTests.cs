@@ -192,7 +192,7 @@ public sealed class OrderReportingServiceTests : IDisposable
     public async Task Sales_by_hour_adds_an_out_of_hours_group_only_for_orders_outside_site_hours()
     {
         await SeedAsync();
-        await AddOrderAsync(State.InStage, Detroit(6, 30), "just-fucking-work", lines: ("Pizza", 10m, 1));
+        await AddOrderAsync(State.InStage, Detroit(6, 30), "kiosk", lines: ("Pizza", 10m, 1));
         await AddOrderAsync(State.InStage, Detroit(12), lines: ("Soda", 2m, 1));
         await AddOrderAsync(State.InStage, Detroit(21, 59), lines: ("Soda", 2m, 1));
         await AddOrderAsync(State.InStage, Detroit(22, 15), "web", lines: ("Wings", 9m, 1));

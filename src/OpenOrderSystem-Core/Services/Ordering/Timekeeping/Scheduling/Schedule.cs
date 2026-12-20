@@ -147,4 +147,8 @@ public record ScheduleDay(TimeOnly Start, TimeOnly End)
 /// </summary>
 /// <param name="Date">The business day it applies to.</param>
 /// <param name="Day">The hours that day: shortened or extended, or closed when <see cref="ScheduleDay.IsClosed"/>.</param>
-public record ScheduleOverride(DateOnly Date, ScheduleDay Day);
+/// <param name="Name">
+/// What the day is, for people managing hours ("Christmas"), or <see langword="null"/> when it has no name. It doesn't
+/// change the hours. Overrides saved before it existed read as <see langword="null"/>.
+/// </param>
+public record ScheduleOverride(DateOnly Date, ScheduleDay Day, string? Name = null);

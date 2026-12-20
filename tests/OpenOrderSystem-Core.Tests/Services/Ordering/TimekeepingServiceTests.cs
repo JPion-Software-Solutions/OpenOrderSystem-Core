@@ -92,14 +92,13 @@ public sealed class TimekeepingServiceTests : IDisposable
         Overrides = [.. overrides]
     };
 
-    /// <summary>The dev setup: the store 07:00–22:00, web 08:00–21:30, and a testing channel open around the clock.</summary>
+    /// <summary>The dev setup: the store 07:00–22:00 and web 08:00–21:30.</summary>
     private static ScheduleSet DevSchedules() => new()
     {
         Schedules =
         [
             Daily("Store", new(7, 0), new(22, 0)),
-            Daily("Web", new(8, 0), new(21, 30), ["web"]),
-            Daily("Just Fucking Work", new(0, 0), new(23, 59, 59, 999), ["just-fucking-work"])
+            Daily("Web", new(8, 0), new(21, 30), ["web"])
         ]
     };
 
@@ -136,6 +135,53 @@ public sealed class TimekeepingServiceTests : IDisposable
         Assert.False(await AcceptingAtAsync(OnFriday(21, 30), "web"));
         Assert.True(await AcceptingAtAsync(OnFriday(7, 30), "kiosk"));
         Assert.True(await AcceptingAtAsync(OnFriday(7, 30)));
+    }
+
+    [Fact]
+    public async Task A_channel_never_takes_orders_outside_the_store_hours()
+    {
+        await SeedAsync(new ScheduleSet
+        {
+            Schedules = [Daily("Store", new(7, 0), new(22, 0)), Daily("Web", new(6, 0), new(23, 0), ["web"])]
+        });
+
+        Assert.False(await AcceptingAtAsync(OnFriday(6, 30), "web"));
+        Assert.True(await AcceptingAtAsync(OnFriday(7, 0), "web"));
+        Assert.True(await AcceptingAtAsync(OnFriday(21, 59), "web"));
+        Assert.False(await AcceptingAtAsync(OnFriday(22, 0), "web"));
+
+        _clock.SetUtcNow(OnFriday(5));
+        var slots = await NewService().GetSlotsAsync(Friday, "web");
+        Assert.Equal(OnFriday(7, 0), slots[0].Slot);
+        Assert.Equal(OnFriday(21, 45), slots[^1].Slot);
+    }
+
+    [Fact]
+    public async Task Closing_the_store_for_a_date_closes_every_channel_and_a_short_day_shortens_them()
+    {
+        var closedFriday = new ScheduleOverride(Friday, new ScheduleDay(default, default));
+        var shortSaturday = new ScheduleOverride(Friday.AddDays(1), new ScheduleDay(new(7, 0), new(12, 0)));
+        await SeedAsync(new ScheduleSet
+        {
+            Schedules =
+            [
+                Daily("Store", new(7, 0), new(22, 0), null, closedFriday, shortSaturday),
+                Daily("Web", new(8, 0), new(21, 30), ["web"])
+            ]
+        });
+
+        Assert.False(await AcceptingAtAsync(OnFriday(12), "web"));
+        Assert.True(await AcceptingAtAsync(Detroit(2026, 11, 28, 11, 45), "web"));
+        Assert.False(await AcceptingAtAsync(Detroit(2026, 11, 28, 12, 0), "web"));
+        Assert.False(await AcceptingAtAsync(Detroit(2026, 11, 28, 7, 30), "web"));
+    }
+
+    [Fact]
+    public async Task Without_store_hours_no_channel_takes_orders()
+    {
+        await SeedAsync(new ScheduleSet { Schedules = [Daily("Web", new(8, 0), new(21, 30), ["web"])] });
+
+        Assert.False(await AcceptingAtAsync(OnFriday(12), "web"));
     }
 
     [Fact]
@@ -190,13 +236,13 @@ public sealed class TimekeepingServiceTests : IDisposable
     [Fact]
     public async Task A_schedule_closed_for_one_millisecond_is_open_until_that_last_millisecond()
     {
-        await SeedAsync(DevSchedules());
+        await SeedAsync(new ScheduleSet { Schedules = [Daily("Store", new(0, 0), new(23, 59, 59, 999))] });
 
-        Assert.True(await AcceptingAtAsync(OnFriday(0, 0), "just-fucking-work"));
-        Assert.True(await AcceptingAtAsync(Detroit(2026, 11, 27, 23, 59, 59, 998), "just-fucking-work"));
-        Assert.False(await AcceptingAtAsync(Detroit(2026, 11, 27, 23, 59, 59, 999), "just-fucking-work"));
+        Assert.True(await AcceptingAtAsync(OnFriday(0, 0)));
+        Assert.True(await AcceptingAtAsync(Detroit(2026, 11, 27, 23, 59, 59, 998)));
+        Assert.False(await AcceptingAtAsync(Detroit(2026, 11, 27, 23, 59, 59, 999)));
 
-        var slots = await NewService().GetSlotsAsync(Friday, "just-fucking-work");
+        var slots = await NewService().GetSlotsAsync(Friday);
         Assert.Equal(96, slots.Count);
         Assert.Equal(OnFriday(23, 45), slots[^1].Slot);
     }
@@ -263,9 +309,9 @@ public sealed class TimekeepingServiceTests : IDisposable
 
         var statuses = await NewService().GetChannelStatusesAsync();
 
-        Assert.Equal([null, "web", "just-fucking-work"], statuses.Select(s => s.Channel));
-        Assert.Equal(["Store", "Web", "Just Fucking Work"], statuses.Select(s => s.Schedule));
-        Assert.Equal([true, false, true], statuses.Select(s => s.IsAcceptingOrders));
+        Assert.Equal([null, "web"], statuses.Select(s => s.Channel));
+        Assert.Equal(["Store", "Web"], statuses.Select(s => s.Schedule));
+        Assert.Equal([true, false], statuses.Select(s => s.IsAcceptingOrders));
         Assert.Equal(OnFriday(8, 0), statuses[1].Opens);
         Assert.Equal(OnFriday(21, 30), statuses[1].Closes);
     }

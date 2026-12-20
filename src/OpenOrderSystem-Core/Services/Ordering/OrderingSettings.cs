@@ -48,13 +48,14 @@ internal sealed record OrderingSettings(
     public TimeSpan BusinessTimeOf(DateTimeOffset instant) => ShiftedLocal(instant).TimeOfDay;
 
     /// <summary>
-    /// The hours a channel is open on a business day, as time since the day began at <see cref="EndOfDay"/>.
+    /// The hours a channel is open on a business day, as time since the day began at <see cref="EndOfDay"/>. A
+    /// channel's own schedule only narrows the site schedule's hours (see <see cref="ScheduleSet.GetWindow"/>).
     /// </summary>
     /// <param name="businessDay">The business day.</param>
     /// <param name="channel">The channel, such as an order origin, or <see langword="null"/> for the site schedule.</param>
     /// <returns>The open and close offsets, close not included, or <see langword="null"/> when closed or no schedule applies.</returns>
     public (TimeSpan Open, TimeSpan Close)? WindowFor(DateOnly businessDay, string? channel) =>
-        Schedules.Resolve(channel)?.GetDay(businessDay).GetWindow(EndOfDay);
+        Schedules.GetWindow(businessDay, channel, EndOfDay);
 
     /// <summary>
     /// Converts a time into a business day to an instant, or <see langword="null"/> if that local time doesn't exist
