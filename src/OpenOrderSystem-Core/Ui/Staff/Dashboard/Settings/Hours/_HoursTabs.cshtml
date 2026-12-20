@@ -1,0 +1,18 @@
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
+@{
+    var active = ViewData[HoursController.TabKey] as string;
+
+    string? Current(string tab) => tab == active ? "page" : null;
+}
+
+@* The hours tabs. Each is a page of its own (HoursController), so each saves on its own. *@
+<nav class="page-tabs" aria-label="Hours">
+    <a asp-controller="Hours" asp-action="Index" aria-current="@Current("general")">General</a>
+    <a asp-controller="Hours" asp-action="Channels" aria-current="@Current("channels")">Channel hours</a>
+    <a asp-controller="Hours" asp-action="Holidays" aria-current="@Current("holidays")">Holidays</a>
+</nav>
+
+@if (TempData[HoursController.SavedMessageKey] is string saved)
+{
+    <p class="form-notice" role="status">@saved</p>
+}

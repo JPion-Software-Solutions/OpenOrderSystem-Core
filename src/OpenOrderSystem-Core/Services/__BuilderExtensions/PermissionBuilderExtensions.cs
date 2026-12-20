@@ -60,6 +60,8 @@ public static class PermissionBuilderExtensions
         bob.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, PermissionAuthorizationHandler>());
         bob.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, SystemAdminAuthorizationHandler>());
         bob.Services.TryAddScoped<IPermissionService, IdentityPermissionService>();
+        bob.Services.AddHttpContextAccessor();
+        bob.Services.TryAddScoped<CurrentUserPermissions>();
 
         // AddIdentity registers its managers with TryAdd, and Replace adds when nothing is there yet, so
         // these win in either order.

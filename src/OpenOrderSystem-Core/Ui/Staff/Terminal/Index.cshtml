@@ -6,7 +6,7 @@
 @inject IConfigurationStore _config
 
 @{
-    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
     var storeLogoUrl =  await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
     var hasStoreName = !string.IsNullOrWhiteSpace(storeName);
     var hasStoreLogoUrl = !string.IsNullOrWhiteSpace(storeLogoUrl);

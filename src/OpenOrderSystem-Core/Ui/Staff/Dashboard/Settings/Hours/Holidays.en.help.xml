@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the Hours page's Holidays tab. The key is set by the page (ViewData["HelpKey"]), since the tabs share one nav node. -->
+<OosHelpTopic key="dashboard.settings.hours.holidays" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../../Help/OosHelp.xsd">
+    <title>Holidays</title>
+    <summary>
+        <p>Days with different hours: a holiday closing, a short day, or a late night. They replace the usual hours
+            on that date, and disappear from the list once the day has passed.</p>
+    </summary>
+
+    <entry id="channels" target="dashboard.settings.hours.holidays">
+        <term>Channels on a holiday</term>
+        <body>
+            <p>When the store is closed, every way of ordering is closed too. When it's open, each channel keeps
+                its usual hours, shortened to the store's if needed. You can also give a channel the same hours as
+                the store that day, different hours, or close it.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

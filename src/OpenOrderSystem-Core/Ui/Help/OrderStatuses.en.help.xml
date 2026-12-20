@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What each order status means, wherever status counts are shown. Shared, not tied to one page: pages link to it
+    with <related topic="orders.statuses" />, and mark each count with data-help="order-status.<id>" so "Show me"
+    finds it. On a page without the counts, "Show me" is simply disabled.
+
+    The definitions follow the reporting service's status section (Services/Ordering/Reporting/ReportBob/StatusSection.cs).
+-->
+<OosHelpTopic key="orders.statuses" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="OosHelp.xsd">
+    <title>Order statuses</title>
+    <summary>
+        <p>Every order is in exactly one status, so Queued, In progress, Done and Canceled add up to Placed. Orders
+            count toward the day they were placed. Waste and comp orders count like any other.</p>
+    </summary>
+
+    <entry id="placed" target="order-status.placed">
+        <term>Placed</term>
+        <body>
+            <p>Every order placed that day, whatever has happened to it since: queued, in progress, done and canceled
+                orders all count here.</p>
+        </body>
+    </entry>
+
+    <entry id="queued" target="order-status.queued">
+        <term>Queued</term>
+        <body>
+            <p>Orders waiting in the queue because their pickup time isn't close enough to start them yet. An order
+                moves into its first stage once its pickup time is within the lead time.</p>
+            <p>That includes orders scheduled for later, and ASAP orders given a later pickup time because the
+                earlier ones were full.</p>
+        </body>
+    </entry>
+
+    <entry id="inprogress" target="order-status.inprogress">
+        <term>In progress</term>
+        <body>
+            <p>Orders that have left the queue and are in a stage, but haven't reached the last stage yet.</p>
+        </body>
+    </entry>
+
+    <entry id="done" target="order-status.done">
+        <term>Done</term>
+        <body>
+            <p>Orders that have reached the last stage, such as picked up. Like every status, it counts orders by
+                the day they were placed: an order placed yesterday and finished today counts toward yesterday.</p>
+        </body>
+    </entry>
+
+    <entry id="canceled" target="order-status.canceled">
+        <term>Canceled</term>
+        <body>
+            <p>Orders canceled for any reason. It also counts orders taken out of the flow without being canceled:
+                ones that are neither in the queue nor in any stage.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

@@ -1,0 +1,237 @@
+@using System.Globalization
+@using System.Text.Json
+@using OpenOrderSystem.Core.Services.Addresses
+@using OpenOrderSystem.Core.Services.Addresses.Interfaces
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings
+@model OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.DTO.BusinessDto
+@inject IAddressFormatService AddressFormats
+
+@{
+    ViewBag.Title = "Business";
+    Layout = "_DashboardLayout";
+
+    var language = CultureInfo.CurrentUICulture.Name;
+    string L(string key) => AddressFormats.Label(key, language);
+
+    // The saved (or just posted) country if it's supported, else the default. The address fields render for this
+    // country; js/dashboard/business-settings.js re-renders them when the country changes.
+    var address = Model.BusinessAddress;
+    var format = AddressFormats.Get(address?.Country ?? "") ?? AddressFormats.Get(SettingsController.DefaultCountry);
+
+    // Every field in a fixed order. Fields the country doesn't use render hidden and disabled, so they aren't posted.
+    var fieldOrder = format?.Fields.Select(f => f.Name).ToList() ?? [];
+    fieldOrder.AddRange(Enum.GetValues<AddressFieldName>().Where(n => !fieldOrder.Contains(n)));
+
+    // The formats for the script, with labels already in this page's language.
+    var formatsJson = JsonSerializer.Serialize(new
+    {
+        optional = L("optional"),
+        formats = AddressFormats.Formats.Select(f => new
+        {
+            country = f.Country,
+            fields = f.Fields.Select(x => new
+            {
+                name = FieldKey(x.Name),
+                label = L(x.LabelKey),
+                required = x.Required,
+                example = x.Example,
+            }),
+            regions = f.Regions.Select(r => new { code = r.Code, name = r.Name }),
+        }),
+    });
+
+    static string FieldKey(AddressFieldName name) => JsonNamingPolicy.CamelCase.ConvertName(name.ToString());
+
+    static string Autocomplete(AddressFieldName name) => name switch
+    {
+        AddressFieldName.Line1 => "address-line1",
+        AddressFieldName.Line2 => "address-line2",
+        AddressFieldName.City => "address-level2",
+        AddressFieldName.Region => "address-level1",
+        AddressFieldName.PostalCode => "postal-code",
+        _ => "off",
+    };
+
+    string? Value(AddressFieldName name) => name switch
+    {
+        AddressFieldName.Line1 => address?.Line1,
+        AddressFieldName.Line2 => address?.Line2,
+        AddressFieldName.City => address?.City,
+        AddressFieldName.Region => address?.Region,
+        AddressFieldName.PostalCode => address?.PostalCode,
+        _ => null,
+    };
+
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+
+    // Async because tag helpers (the select and its options) can only run inside an async Task.
+    async Task AddressField(AddressFieldName name)
+    {
+        var field = format?.Field(name);
+        var used = field is not null;
+        var key = $"{nameof(Model.BusinessAddress)}.{name}";
+        var id = $"{nameof(Model.BusinessAddress)}_{name}";
+        var error = Error(key);
+        var value = Value(name);
+        var label = L(field?.LabelKey ?? AddressFormatParser.DefaultLabelKey(name));
+        var required = field?.Required ?? false;
+        var hasRegions = name == AddressFieldName.Region && format?.Regions.Count > 0;
+
+        // The region's label points at whichever of its two controls is showing.
+        var labelFor = name == AddressFieldName.Region && !hasRegions ? $"{id}_Text" : id;
+
+        <div class="form-field" data-address-field="@FieldKey(name)" hidden="@(!used)">
+            <label for="@labelFor">
+                <span data-label>@label</span>
+                <span class="form-optional" data-optional hidden="@required">(@L("optional"))</span>
+            </label>
+
+            @if (name == AddressFieldName.Region)
+            {
+                @* A list when the country has regions, else free text. Only the visible one is enabled and posted. *@
+                <select id="@id" name="@key" data-region-select autocomplete="@Autocomplete(name)"
+                        class="@(error is null ? null : "input-validation-error")"
+                        aria-invalid="@(error is null ? null : "true")" aria-describedby="@id-error"
+                        required="@required" hidden="@(!hasRegions)" disabled="@(!used || !hasRegions)">
+                    <option value="">Choose…</option>
+                    @foreach (var region in format?.Regions ?? [])
+                    {
+                        <option value="@region.Code" selected="@(string.Equals(region.Code, value, StringComparison.OrdinalIgnoreCase))">@region.Name</option>
+                    }
+                </select>
+                <input id="@(id)_Text" name="@key" type="text" data-region-text autocomplete="@Autocomplete(name)"
+                       value="@(hasRegions ? null : value)" maxlength="100"
+                       class="@(error is null ? null : "input-validation-error")"
+                       aria-invalid="@(error is null ? null : "true")" aria-describedby="@id-error"
+                       required="@required" hidden="@hasRegions" disabled="@(!used || hasRegions)" />
+            }
+            else
+            {
+                <input id="@id" name="@key" type="text" autocomplete="@Autocomplete(name)" value="@value" maxlength="100"
+                       placeholder="@(field?.Example)"
+                       class="@(error is null ? null : "input-validation-error")"
+                       aria-invalid="@(error is null ? null : "true")" aria-describedby="@id-error"
+                       required="@required" disabled="@(!used)" />
+            }
+
+            <span id="@id-error" class="form-error" data-error>@error</span>
+        </div>
+    }
+
+    var saved = TempData[SettingsController.SavedMessageKey] as string;
+    var countryError = Error($"{nameof(Model.BusinessAddress)}.{nameof(PostalAddress.Country)}")
+                       ?? Error(nameof(Model.BusinessAddress));
+}
+
+<div class="settings-page">
+    <h2>Business</h2>
+    <p class="settings-intro">How your business appears to customers, on receipts and on staff screens.</p>
+
+    @if (saved is not null)
+    {
+        <p class="form-notice" role="status">@saved</p>
+    }
+
+    <form method="post" asp-action="Business" class="settings-form" novalidate id="business-settings">
+        <div asp-validation-summary="ModelOnly" class="form-summary" role="alert"></div>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.business.identity">
+            <legend>Name</legend>
+
+            <div class="form-field">
+                <label asp-for="BusinessName">Business name</label>
+                <input asp-for="BusinessName" autocomplete="organization" maxlength="100" required
+                       aria-describedby="BusinessName-error" />
+                <span asp-validation-for="BusinessName" id="BusinessName-error" class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="LocationName">
+                    Location name <span class="form-optional">(@L("optional"))</span>
+                </label>
+                <input asp-for="LocationName" maxlength="100" aria-describedby="LocationName-hint LocationName-error" />
+                <span id="LocationName-hint" class="form-hint">
+                    For a business with more than one location, such as "Downtown". It's added after the business name.
+                </span>
+                <span asp-validation-for="LocationName" id="LocationName-error" class="form-error"></span>
+            </div>
+        </fieldset>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.business.address" data-address-form>
+            <legend>Address</legend>
+
+            <div class="form-field">
+                <label for="BusinessAddress_Country">@L("country")</label>
+                <select id="BusinessAddress_Country" name="BusinessAddress.Country" autocomplete="country" data-country
+                        class="@(countryError is null ? null : "input-validation-error")"
+                        aria-invalid="@(countryError is null ? null : "true")" aria-describedby="BusinessAddress_Country-error">
+                    @foreach (var f in AddressFormats.Formats)
+                    {
+                        <option value="@f.Country" selected="@(f.Country == format?.Country)">@f.Name</option>
+                    }
+                </select>
+                <span id="BusinessAddress_Country-error" class="form-error" data-error>@countryError</span>
+            </div>
+
+            <div class="address-fields" data-address-fields>
+                @foreach (var name in fieldOrder)
+                {
+                    await AddressField(name);
+                }
+            </div>
+        </fieldset>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.business.contact">
+            <legend>Contact</legend>
+
+            <div class="form-field">
+                <label asp-for="BusinessPhone">Phone</label>
+                <input asp-for="BusinessPhone" autocomplete="tel" maxlength="32" required
+                       aria-describedby="BusinessPhone-hint BusinessPhone-error" />
+                <span id="BusinessPhone-hint" class="form-hint">The number customers call. It's shown as you enter it.</span>
+                <span asp-validation-for="BusinessPhone" id="BusinessPhone-error" class="form-error"></span>
+            </div>
+        </fieldset>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.business.logo">
+            <legend>Logo</legend>
+
+            <div class="form-field">
+                <label asp-for="LogoUrl">
+                    Logo address <span class="form-optional">(@L("optional"))</span>
+                </label>
+                <input asp-for="LogoUrl" type="text" inputmode="url" maxlength="2048" spellcheck="false"
+                       placeholder="/media/logo.png" aria-describedby="LogoUrl-hint LogoUrl-error" data-logo-url />
+                <span id="LogoUrl-hint" class="form-hint">
+                    A path on this site, or a public https:// address. Whoever sets a public address is responsible
+                    for what it serves.
+                </span>
+                <span asp-validation-for="LogoUrl" id="LogoUrl-error" class="form-error"></span>
+            </div>
+
+            <div class="logo-preview" data-logo-preview hidden>
+                <img alt="Logo preview" />
+            </div>
+        </fieldset>
+
+        <div class="settings-actions">
+            <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+        </div>
+    </form>
+</div>
+
+<script type="application/json" id="address-formats">@Html.Raw(formatsJson)</script>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import businessSettings from '/js/dashboard/business-settings.js';
+        businessSettings.init(document.getElementById('business-settings'), document.getElementById('address-formats'));
+    </script>
+}

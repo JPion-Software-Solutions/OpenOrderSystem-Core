@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using OpenOrderSystem.Core.Ui.Staff.Dashboard;
 
 namespace OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 
@@ -11,6 +13,13 @@ namespace OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 [OosUiActiveMode("run_oos")]
 public class LayoutTestController(IWebHostEnvironment env) : Controller
 {
+    /// <summary>Every page here shows the test menu (<see cref="LayoutTestNav"/>) instead of the admin menu.</summary>
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        ViewData[DashboardLayoutData.NavService] = LayoutTestNav.Menu;
+        base.OnActionExecuting(context);
+    }
+
     [HttpGet]
     public IActionResult Index() => env.IsDevelopment() ? View() : NotFound();
 

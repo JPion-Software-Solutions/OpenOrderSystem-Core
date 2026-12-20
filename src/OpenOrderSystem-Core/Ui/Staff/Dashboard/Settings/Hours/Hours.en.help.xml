@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the Hours page's General tab. The key is set by the page (ViewData["HelpKey"]), since the tabs share one nav node. -->
+<OosHelpTopic key="dashboard.settings.hours" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../../Help/OosHelp.xsd">
+    <title>Hours</title>
+    <summary>
+        <p>When you take orders. Orders can only be placed during these hours, and only while ordering is switched
+            on and a staff terminal is online. Use the <strong>Channel hours</strong> tab for ways of ordering with
+            shorter hours, and <strong>Holidays</strong> for days with different hours.</p>
+    </summary>
+
+    <entry id="time" target="dashboard.settings.hours.time">
+        <term>Time zone and business day</term>
+        <body>
+            <p>All hours are in the store's <strong>time zone</strong>. The <strong>business day</strong> decides
+                which day late orders count toward in reports and order numbers. If you're open past midnight, set
+                it to a time after you close: with 3:00 AM, Friday can run from 5:00 PM to 1:30 AM.</p>
+        </body>
+    </entry>
+
+    <entry id="main" target="dashboard.settings.hours.main">
+        <term>Main hours</term>
+        <body>
+            <p>Your usual hours for each day of the week. Switch a day off to take no orders that day. Every way of
+                ordering follows these hours.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

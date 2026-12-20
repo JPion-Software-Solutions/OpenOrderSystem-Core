@@ -12,7 +12,7 @@
 
 @{
     Layout = "_WizardLayout";
-    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
     var editing = Model.Current is not null;
     var layout = Model.Current?.Layout ?? Model.Defaults.Layout;
 

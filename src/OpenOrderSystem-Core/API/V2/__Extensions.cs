@@ -1,3 +1,4 @@
+using OpenOrderSystem.Core.API.V2.Dashboard;
 using OpenOrderSystem.Core.API.V2.Help;
 using OpenOrderSystem.Core.API.V2.System;
 
@@ -11,6 +12,7 @@ public static class __Extensions
         app.MapGet("/api/v2/system/ping", PingUtility.Get);
 
         app.MapHelpEndpoints();
+        app.MapDashboardEndpoints();
         
         
         

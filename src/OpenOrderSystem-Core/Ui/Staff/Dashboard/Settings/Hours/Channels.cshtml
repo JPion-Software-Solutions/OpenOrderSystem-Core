@@ -1,0 +1,169 @@
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
+@model HoursController.ChannelsPage
+
+@{
+    ViewBag.Title = "Channel hours";
+    ViewData["HelpKey"] = "dashboard.settings.hours.channels";
+    Layout = "_DashboardLayout";
+
+    // Channels that already have their own hours can't be picked again, except by the dialog that has them.
+    var taken = Model.Cards.Select(c => c.Edit.OriginalChannel!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var canAdd = Model.CanEdit && Model.Channels.Any(c => !taken.Contains(c.Key));
+
+    // The dialog whose form failed validation reopens with what was posted.
+    bool IsPosted(string? originalChannel) => Model.Posted is { } posted &&
+        string.Equals(posted.OriginalChannel, originalChannel, StringComparison.OrdinalIgnoreCase);
+
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+
+    // Async because the form and select tag helpers can only run inside an async Task.
+    async Task ChannelDialog(string id, ChannelHoursDto values, bool isNew)
+    {
+        var posted = IsPosted(values.OriginalChannel);
+        var form = posted ? Model.Posted! : values;
+        var channelError = posted ? Error(nameof(ChannelHoursDto.Channel)) : null;
+        var nameError = posted ? Error(nameof(ChannelHoursDto.Name)) : null;
+        var formErrors = posted ? Error(string.Empty) : null;
+        var unlisted = form.OriginalChannel is { } original && Model.Channels.All(c => !string.Equals(c.Key, original, StringComparison.OrdinalIgnoreCase));
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="Channels" novalidate>
+                <h2 id="@id-title">@(isNew ? "Add channel hours" : $"Edit {values.Name}")</h2>
+                @if (formErrors is not null)
+                {
+                    <p class="form-summary" role="alert">@formErrors</p>
+                }
+                <input type="hidden" name="OriginalChannel" value="@form.OriginalChannel" />
+
+                <div class="dialog-fields">
+                    <div class="form-field">
+                        <label for="@id-channel">Channel</label>
+                        <select id="@id-channel" name="Channel" data-channel-select
+                                class="@(channelError is null ? null : "input-validation-error")">
+                            @if (isNew)
+                            {
+                                <option value="">Choose…</option>
+                            }
+                            @if (unlisted)
+                            {
+                                <option value="@form.OriginalChannel" selected>@form.OriginalChannel</option>
+                            }
+                            @foreach (var channel in Model.Channels)
+                            {
+                                var mine = string.Equals(channel.Key, form.OriginalChannel, StringComparison.OrdinalIgnoreCase);
+                                <option value="@channel.Key" selected="@string.Equals(channel.Key, form.Channel, StringComparison.OrdinalIgnoreCase)"
+                                        disabled="@(taken.Contains(channel.Key) && !mine)">@channel.Name</option>
+                            }
+                        </select>
+                        <span class="form-error">@channelError</span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="@id-name">Name</label>
+                        <input type="text" id="@id-name" name="Name" value="@form.Name" maxlength="60" data-name-input
+                               class="@(nameError is null ? null : "input-validation-error")" />
+                        <span class="form-error">@nameError</span>
+                    </div>
+                </div>
+
+                <p class="form-hint">These hours only apply while the store is open, so they can shorten the main hours but not extend them.</p>
+                <partial name="_WeekEditor" model="new WeekEditorModel(form.Days, posted)" />
+
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+}
+
+<div class="settings-page hours-page">
+    <h2>Hours</h2>
+    <partial name="_HoursTabs" />
+
+    <p class="settings-intro">
+        Some ways of ordering can stop earlier or start later than the store, such as online ordering that stops 30
+        minutes before close. Channels without their own hours follow the main hours.
+    </p>
+
+    @if (!Model.HasMain)
+    {
+        <p class="form-warning">There are no main hours yet, so no channel takes orders. Set them on the General tab.</p>
+    }
+
+    <div class="channel-grid" data-help="dashboard.settings.hours.channels">
+        @for (var i = 0; i < Model.Cards.Count; i++)
+        {
+            var card = Model.Cards[i];
+            <article class="settings-card channel-card">
+                <div>
+                    <h3>@card.Name</h3>
+                    @* The channel, unless the card is already named after it. *@
+                    @if (card.ChannelNames is not [var only] || only != card.Name)
+                    {
+                        <p class="channel-card-channels">@string.Join(", ", card.ChannelNames)</p>
+                    }
+                </div>
+                <dl class="hours-summary">
+                    @foreach (var (days, hoursText) in card.Week)
+                    {
+                        <dt>@days</dt>
+                        <dd>@hoursText</dd>
+                    }
+                </dl>
+                @if (Model.CanEdit)
+                {
+                    <div class="channel-card-actions">
+                        <button type="button" class="dialog-button" data-dialog-open="channel-dialog-@i">Edit</button>
+                        <form method="post" asp-action="RemoveChannel"
+                              data-confirm="Remove @card.Name? @string.Join(", ", card.ChannelNames) will follow the main hours.">
+                            <input type="hidden" name="channel" value="@card.Edit.OriginalChannel" />
+                            <button type="submit" class="text-button">Remove</button>
+                        </form>
+                    </div>
+                }
+            </article>
+        }
+
+        @if (canAdd)
+        {
+            <button type="button" class="channel-card channel-card-add" data-dialog-open="channel-dialog-new">
+                <span class="channel-card-plus" aria-hidden="true">+</span>
+                <span>Add channel hours</span>
+            </button>
+        }
+    </div>
+
+    @if (Model.Cards.Count == 0 && !canAdd)
+    {
+        <p class="overrides-empty">No channel has its own hours. Every way of ordering follows the main hours.</p>
+    }
+
+    @if (Model.CanEdit)
+    {
+        for (var i = 0; i < Model.Cards.Count; i++)
+        {
+            await ChannelDialog($"channel-dialog-{i}", Model.Cards[i].Edit, isNew: false);
+        }
+        if (canAdd)
+        {
+            await ChannelDialog("channel-dialog-new", Model.New, isNew: true);
+        }
+        <partial name="_ConfirmDialog" />
+    }
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import hours from '/js/dashboard/hours.js';
+        hours.init(document.querySelector('.hours-page'));
+    </script>
+}

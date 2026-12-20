@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the Hours page's Channel hours tab. The key is set by the page (ViewData["HelpKey"]), since the tabs share one nav node. -->
+<OosHelpTopic key="dashboard.settings.hours.channels" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../../Help/OosHelp.xsd">
+    <title>Channel hours</title>
+    <summary>
+        <p>Shorter hours for particular ways of ordering. For example, online ordering can stop taking orders 30
+            minutes before the store closes, so the kitchen can catch up. A channel is never open while the store
+            is closed, so its hours can shorten the main hours but never extend them.</p>
+    </summary>
+
+    <entry id="cards" target="dashboard.settings.hours.channels">
+        <term>Adding and changing channel hours</term>
+        <body>
+            <p>Each card is one channel's hours. Choose <strong>Add channel hours</strong> to give another channel
+                its own hours, or <strong>Remove</strong> to send a channel back to the main hours. Changing these
+                needs the <strong>Manage Channel Schedules</strong> permission.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

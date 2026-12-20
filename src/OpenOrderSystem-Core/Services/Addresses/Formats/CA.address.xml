@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Canada. Postal codes are A1A 1A1; the space is optional when entered. Region names are the official English
+     names; a French label file can't rename them, since they're data, not labels. -->
+<addressFormat country="CA" name="Canada">
+  <field name="line1" required="true" example="123 Main St" />
+  <field name="line2" example="Unit 4" />
+  <field name="city" required="true" />
+  <field name="region" label="province" required="true" />
+  <field name="postalCode" required="true" pattern="^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$" example="K1A 0B1" />
+  <regions>
+    <region code="AB" name="Alberta" />
+    <region code="BC" name="British Columbia" />
+    <region code="MB" name="Manitoba" />
+    <region code="NB" name="New Brunswick" />
+    <region code="NL" name="Newfoundland and Labrador" />
+    <region code="NS" name="Nova Scotia" />
+    <region code="NT" name="Northwest Territories" />
+    <region code="NU" name="Nunavut" />
+    <region code="ON" name="Ontario" />
+    <region code="PE" name="Prince Edward Island" />
+    <region code="QC" name="Quebec" />
+    <region code="SK" name="Saskatchewan" />
+    <region code="YT" name="Yukon" />
+  </regions>
+</addressFormat>

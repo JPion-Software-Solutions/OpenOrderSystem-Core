@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the business settings page. The key matches its nav node (DashboardNav.SettingsBusiness). -->
+<OosHelpTopic key="dashboard.settings.business" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Business settings</title>
+    <summary>
+        <p>How your business appears to customers, on receipts and on staff screens. Changes show everywhere as
+            soon as you save.</p>
+    </summary>
+
+    <entry id="identity" target="dashboard.settings.business.identity">
+        <term>Name</term>
+        <body>
+            <p>The <strong>business name</strong> is shown on the sign-in page, staff screens and window titles. If
+                you have more than one location, add a <strong>location name</strong>: it's shown after the business
+                name, so customers and staff can tell locations apart.</p>
+        </body>
+    </entry>
+
+    <entry id="address" target="dashboard.settings.business.address">
+        <term>Address</term>
+        <body>
+            <p>Where the business is. Choose the country first: the fields, their names and what they accept
+                follow that country's format.</p>
+        </body>
+    </entry>
+
+    <entry id="contact" target="dashboard.settings.business.contact">
+        <term>Contact</term>
+        <body>
+            <p>The phone number customers call. It's shown exactly as you enter it.</p>
+        </body>
+    </entry>
+
+    <entry id="logo" target="dashboard.settings.business.logo">
+        <term>Logo</term>
+        <body>
+            <p>A path to an image on this site, such as <code>/media/logo.png</code>, or a public address that
+                starts with <code>https://</code>. A public address is for sharing one logo between sites; whoever
+                sets it is responsible for what it serves.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

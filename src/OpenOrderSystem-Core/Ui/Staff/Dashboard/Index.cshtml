@@ -1,0 +1,101 @@
+@{
+    ViewBag.Title = "Dashboard";
+    Layout = "_DashboardLayout";
+
+    // The controller requires ViewDashboard, so the staff panels always show. The API leaves sales out for users
+    // without ViewBusinessReports; this only decides whether their panels are on the page.
+    var showBusiness = await UserPermissions.HasAsync(GeneralPermissions.ViewBusinessReports);
+}
+
+@* Empty panels, filled and kept current by js/dashboard/home.js from /api/v2/dashboard/summary. *@
+<div id="dashboard-home" class="dashboard-home" data-endpoint="/api/v2/dashboard/summary" data-currency="USD"
+     aria-busy="true">
+    <div class="home-heading">
+        <h2>Today</h2>
+        <p class="home-updated" aria-live="polite"><span data-field="updated">Loading…</span></p>
+    </div>
+
+    <p class="home-error" role="alert" hidden></p>
+
+    <section class="home-section" aria-labelledby="home-ops-title">
+        <h3 id="home-ops-title" class="visually-hidden">Orders</h3>
+        <div class="home-grid">
+            <article class="home-card home-card-ordering" data-help="dashboard.home.ordering">
+                <h3 class="home-card-title">Taking orders</h3>
+                <ul class="channel-list" data-panel="ordering"></ul>
+            </article>
+
+            <article class="home-card home-card-counts" data-help="dashboard.home.counts">
+                <h3 class="home-card-title">Today's orders</h3>
+                <dl class="stat-row" data-panel="counts"></dl>
+            </article>
+
+            <article class="home-card home-card-wide home-card-pace" data-help="dashboard.home.pace">
+                <div class="home-card-header">
+                    <h3 class="home-card-title">How busy</h3>
+                    <div class="segmented" role="group" aria-label="Compare with">
+                        <button type="button" data-compare="lastWeek" aria-pressed="true">Last week</button>
+                        <button type="button" data-compare="yesterday" aria-pressed="false">Yesterday</button>
+                    </div>
+                </div>
+                <p class="pace-headline" data-panel="pace-headline"></p>
+                <div class="hour-chart" data-panel="pace-chart"></div>
+            </article>
+
+            <article class="home-card" data-help="dashboard.home.stages">
+                <h3 class="home-card-title">In each stage</h3>
+                <div data-panel="stages"></div>
+            </article>
+
+            <article class="home-card" data-help="dashboard.home.queue">
+                <div class="home-card-header">
+                    <h3 class="home-card-title">Up next</h3>
+                    <span class="home-card-meta" data-field="queue-total"></span>
+                </div>
+                <ol class="queue-list" data-panel="queue"></ol>
+            </article>
+        </div>
+    </section>
+
+    @if (showBusiness)
+    {
+        <section class="home-section" aria-labelledby="home-sales-title" data-business>
+            <h2 id="home-sales-title" class="home-section-title">Sales</h2>
+            <div class="home-grid">
+                <article class="home-card home-card-wide" data-help="dashboard.home.sales">
+                    <dl class="stat-row stat-row-large" data-panel="sales"></dl>
+                </article>
+
+                <article class="home-card home-card-wide" data-help="dashboard.home.sales-by-hour">
+                    <h3 class="home-card-title">Sales by hour</h3>
+                    <div class="hour-chart" data-panel="sales-chart"></div>
+                </article>
+
+                <article class="home-card" data-help="dashboard.home.products">
+                    <h3 class="home-card-title">Top products</h3>
+                    <table class="home-table" data-panel="products"></table>
+                </article>
+
+                <article class="home-card" data-help="dashboard.home.origins">
+                    <h3 class="home-card-title">Where orders came from</h3>
+                    <ul class="share-list" data-panel="origins"></ul>
+                    <h3 class="home-card-title home-card-subtitle">Losses</h3>
+                    <dl class="loss-list" data-panel="losses"></dl>
+                </article>
+            </div>
+        </section>
+    }
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/home.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import home from '/js/dashboard/home.js';
+        home.init(document.getElementById('dashboard-home'));
+    </script>
+}

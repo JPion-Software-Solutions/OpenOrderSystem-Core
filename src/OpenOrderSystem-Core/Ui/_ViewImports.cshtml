@@ -1,3 +1,5 @@
 @using OpenOrderSystem.Core.Ui
 @using OpenOrderSystem.Core.Services.Config
+@using OpenOrderSystem.Core.Permissions
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject OpenOrderSystem.Core.Services.Permissions.CurrentUserPermissions UserPermissions

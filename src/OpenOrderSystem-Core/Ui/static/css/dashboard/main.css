@@ -129,7 +129,8 @@ body {
         grid-template-columns: var(--nav-rail) minmax(0, 1fr) auto;
     }
 
-    nav {
+    /* The sidebar only (a direct child of body), so a nav inside a page, such as tabs, keeps its own look. */
+    > nav {
         grid-column: 1;
         grid-row: 2;
         display: flex;
@@ -560,5 +561,20 @@ body {
     
     main {
         padding: 1.5rem;
+
+        /* Every page's root container is centered, so content doesn't hug the left edge on wide screens. Each page
+           caps its own width (max-inline-size) in its stylesheet. */
+        > :first-child {
+            margin-inline: auto;
+        }
     }
+}
+/* Text for screen readers only, on every dashboard page. */
+.visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

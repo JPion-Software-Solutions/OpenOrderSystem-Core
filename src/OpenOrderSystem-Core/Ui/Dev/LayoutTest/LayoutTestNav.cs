@@ -1,20 +1,35 @@
 using OpenOrderSystem.Core.Services.UI.Nav;
+using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons;
 
 namespace OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 
 /// <summary>
-/// Development-only admin nav nodes pointing at <see cref="LayoutTestController"/>. They cover every shape the
+/// The layout test pages' own nav menu, pointing at <see cref="LayoutTestController"/>. It covers every shape the
 /// dashboard renders: top-level links, a top-level submenu, a nested submenu (context popover), an external link
-/// and a form link. Registered once at startup in Development; they also show in the real dashboard menu there.
+/// and a form link.
 /// </summary>
+/// <remarks>
+/// A registry of its own, not the admin one, so the test nodes never show in the real dashboard menu.
+/// <see cref="LayoutTestController"/> hands it to the layout through <c>DashboardLayoutData.NavService</c>.
+/// </remarks>
 public static class LayoutTestNav
 {
     private const string Controller = "LayoutTest";
     private const string Prefix = "dev-layout:";
 
-    public static void Register(IAdminNavService nav)
+    /// <summary>The test menu, built on first use.</summary>
+    public static IAdminNavService Menu => _menu.Value;
+
+    private static readonly Lazy<IAdminNavService> _menu = new(() =>
+    {
+        var nav = new AdminNavService();
+        Register(nav);
+        return nav;
+    });
+
+    private static void Register(IAdminNavService nav)
     {
         // Top-level link.
         nav.RegisterNode(new NavNode

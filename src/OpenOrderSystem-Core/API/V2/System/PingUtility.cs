@@ -24,7 +24,7 @@ public static class PingUtility
         {
             "Store_Name",
             async services => services.GetService<IConfigurationStore>() is { } store
-                ? await store.GetConfigurationAsync(SiteConfigKeys.StoreName, "unknown")
+                ? await store.GetConfigurationAsync(SiteConfigKeys.StoreNameFull, "unknown")
                 : "unknown"
         },
         {

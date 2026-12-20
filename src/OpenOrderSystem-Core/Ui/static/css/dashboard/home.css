@@ -1,0 +1,557 @@
+/*!
+ * Styles for the dashboard's main page (Ui/Staff/Dashboard/Index.cshtml, js/dashboard/home.js).
+ *
+ * Open Order System (OOS) Core
+ * Copyright (C) 2025-2026 JPion Software Solutions, LLC
+ * Contact: contact@jpion.codes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+.visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-home {
+    /* The comparison day is neutral, so today's accent bar is the one that reads first. */
+    --chart-today: var(--accent);
+    --chart-other: color-mix(in oklab, var(--text-3) 45%, var(--surface));
+    --chart-grid: var(--border-subtle);
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-inline-size: 90rem;
+
+    .empty {
+        color: var(--text-3);
+        font-size: 0.9rem;
+        list-style: none;
+    }
+}
+
+.home-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+
+    h2 {
+        font-size: 1.5rem;
+    }
+}
+
+.home-updated {
+    color: var(--text-3);
+    font-size: 0.85rem;
+}
+
+.home-error {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--warning-border);
+    border-radius: 8px;
+    background-color: var(--warning-soft);
+    color: var(--warning-text);
+}
+
+.home-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.home-section-title {
+    font-size: 1.25rem;
+}
+
+/* Two columns at most: the cards come in pairs, with the wide ones on rows of their own. */
+.home-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(20rem, calc((100% - 1rem) / 2)), 1fr));
+    gap: 1rem;
+}
+
+@media (max-width: 767.98px) {
+    .home-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.home-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+/* A wide card takes the whole row, however many columns fit. */
+.home-card-wide {
+    grid-column: 1 / -1;
+}
+
+.home-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.home-card-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-2);
+}
+
+.home-card-subtitle {
+    margin-top: 0.5rem;
+}
+
+.home-card-meta {
+    color: var(--text-3);
+    font-size: 0.85rem;
+}
+
+/* ---- Stat tiles ---- */
+
+.stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+
+    .stat {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+    }
+
+    dt {
+        color: var(--text-2);
+        font-size: 0.85rem;
+    }
+
+    dd {
+        font-size: 1.6rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+}
+
+.stat-row-large dd {
+    font-size: 2rem;
+}
+
+.stat-note {
+    color: var(--text-3);
+    font-size: 0.8rem;
+}
+
+.delta {
+    font-weight: 600;
+
+    &.is-up { color: var(--success-text); }
+    &.is-down { color: var(--error-text); }
+}
+
+/* ---- Taking orders ---- */
+
+.channel-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.channel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name status" "hours status";
+    align-items: center;
+    column-gap: 0.75rem;
+
+    .channel-name { grid-area: name; font-weight: 600; }
+    .channel-hours { grid-area: hours; color: var(--text-2); font-size: 0.85rem; }
+
+    .status-pill {
+        grid-area: status;
+        padding: 0.15rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background-color: var(--surface-sunken);
+        color: var(--text-2);
+    }
+
+    &.is-open .status-pill {
+        background-color: var(--success-soft);
+        color: var(--success-text);
+    }
+}
+
+/* ---- Pace ---- */
+
+.pace-headline {
+    color: var(--text-2);
+
+    .pace-today {
+        font-size: 1.6rem;
+        color: var(--text-1);
+    }
+
+    .pace-compare {
+        font-weight: 600;
+
+        &.is-up { color: var(--success-text); }
+        &.is-down { color: var(--text-1); }
+    }
+}
+
+.segmented {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: var(--surface-sunken);
+
+    button {
+        padding: 0.2rem 0.65rem;
+        border: none;
+        border-radius: 6px;
+        background: none;
+        font-size: 0.8rem;
+        color: var(--text-2);
+        cursor: pointer;
+
+        &[aria-pressed="true"] {
+            background-color: var(--surface-raised);
+            color: var(--text-1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--focus-ring);
+        }
+    }
+}
+
+/* ---- Hour chart: one y-axis from zero, today beside the comparison day, 2px apart. ---- */
+
+.hour-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.chart-legend {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: var(--text-2);
+
+    span { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+
+.swatch {
+    display: inline-block;
+    inline-size: 0.7rem;
+    block-size: 0.7rem;
+    border-radius: 3px;
+
+    &.swatch-today { background-color: var(--chart-today); }
+    &.swatch-other { background-color: var(--chart-other); }
+}
+
+.chart {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    block-size: 11rem;
+}
+
+/* Labels at the top, middle and bottom gridlines; the bottom padding leaves room for the hour labels. */
+.chart-y {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-bottom: 1.4rem;
+    font-size: 0.7rem;
+    color: var(--text-3);
+    text-align: end;
+
+    span { line-height: 0; }
+}
+
+.chart-plot {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    /* Gridlines at 0, 50% and 100% of the bar area (the area above the 1.4rem of hour labels). */
+    background:
+        linear-gradient(var(--chart-grid), var(--chart-grid)) 0 0 / 100% 1px no-repeat,
+        linear-gradient(var(--chart-grid), var(--chart-grid)) 0 calc((100% - 1.4rem) / 2) / 100% 1px no-repeat,
+        linear-gradient(var(--border), var(--border)) 0 calc(100% - 1.4rem) / 100% 1px no-repeat;
+}
+
+.chart-col {
+    display: grid;
+    grid-template-rows: 1fr 1.4rem;
+    min-inline-size: 0;
+    border-radius: 6px 6px 0 0;
+
+    &:hover { background-color: color-mix(in oklab, var(--surface-hover) 70%, transparent); }
+
+    &.is-current .chart-x {
+        color: var(--text-1);
+        font-weight: 700;
+    }
+}
+
+.chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    padding-inline: 12%;
+}
+
+.bar {
+    flex: 1;
+    max-inline-size: 1.25rem;
+    border-radius: 4px 4px 0 0;
+
+    &.bar-today { background-color: var(--chart-today); }
+    &.bar-other { background-color: var(--chart-other); }
+}
+
+.chart-x {
+    align-self: end;
+    font-size: 0.7rem;
+    color: var(--text-3);
+    text-align: center;
+    overflow: hidden;
+}
+
+/* Every other hour label when the columns get narrow. */
+@media (max-width: 767.98px) {
+    .chart-col:nth-child(even) .chart-x { visibility: hidden; }
+    .chart-col.is-current .chart-x { visibility: visible; }
+}
+
+.chart-tip {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-md);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    pointer-events: none;
+
+    &[hidden] { display: none; }
+
+    span { display: inline-flex; align-items: center; gap: 0.35rem; }
+}
+
+/* ---- Stages: a funnel, left to right. ---- */
+
+.stage-chain + .stage-chain {
+    margin-top: 0.75rem;
+}
+
+.stage-chain-name {
+    margin-bottom: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--text-2);
+}
+
+.stage-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 5.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface-sunken);
+
+    .stage-count {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-3);
+    }
+
+    .stage-name {
+        font-size: 0.8rem;
+        color: var(--text-2);
+        text-align: center;
+    }
+
+    &.has-orders {
+        border-color: var(--accent-border);
+        background-color: var(--accent-soft);
+
+        .stage-count { color: var(--accent-text); }
+    }
+
+    &.is-terminal.has-orders {
+        border-color: var(--border);
+        background-color: var(--surface-sunken);
+
+        .stage-count { color: var(--text-2); }
+    }
+}
+
+/* ---- Up next ---- */
+
+.queue-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+}
+
+.queue-item {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.45rem;
+
+    & + & { border-top: 1px solid var(--border-subtle); }
+}
+
+.queue-time {
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+
+    small {
+        font-weight: 400;
+        font-size: 0.75rem;
+        color: var(--text-3);
+    }
+}
+
+.queue-order {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+
+    .queue-number { font-size: 0.8rem; color: var(--text-3); }
+    .queue-customer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.queue-items {
+    font-size: 0.85rem;
+    color: var(--text-2);
+}
+
+/* ---- Top products ---- */
+
+.home-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+
+    th, td {
+        padding: 0.4rem 0;
+        text-align: start;
+    }
+
+    thead th {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-3);
+        border-bottom: 1px solid var(--border);
+    }
+
+    tbody th { font-weight: 400; }
+
+    tbody tr + tr > * { border-top: 1px solid var(--border-subtle); }
+
+    .num {
+        text-align: end;
+        padding-inline-start: 1rem;
+    }
+
+    caption { text-align: start; }
+}
+
+/* ---- Origins and losses ---- */
+
+.share-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.share {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0.25rem;
+
+    .share-value { font-size: 0.85rem; color: var(--text-2); }
+}
+
+.share-track {
+    grid-column: 1 / -1;
+    block-size: 6px;
+    border-radius: 3px;
+    background-color: var(--surface-sunken);
+}
+
+.share-bar {
+    display: block;
+    block-size: 100%;
+    border-radius: 3px;
+    background-color: var(--chart-today);
+}
+
+.loss-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 1rem;
+    font-size: 0.9rem;
+
+    dt { color: var(--text-2); }
+    dd { text-align: end; }
+}

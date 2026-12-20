@@ -21,4 +21,35 @@ public class GeneralPermissions : IPermissionSet
         "Lets the user see sales, revenue and other business performance figures, on the dashboard and in reports.",
         DefaultRoles = [OosRoles.Admin, OosRoles.Manager])]
     public const string ViewBusinessReports = "reports.view";
+
+    [Permission(
+        "Manage Business Settings",
+        "Lets the user change the business's name, location, address, phone number and logo, which customers see " +
+        "and which appear on receipts and staff screens.",
+        DefaultRoles = [OosRoles.Admin, OosRoles.Manager])]
+    public const string ManageBusinessSettings = "settings.business";
+
+    [Permission(
+        "Manage Store Hours",
+        "Lets the user change the store's weekly hours, its special dates (holidays, short days) and when the " +
+        "business day ends. Orders can only be placed while the store is open.",
+        DefaultRoles = [OosRoles.Admin, OosRoles.Manager])]
+    public const string ManageStoreHours = "settings.hours";
+
+    // Separate from ManageStoreHours: a channel schedule changes when an ordering channel (such as online ordering)
+    // takes orders, which is usually an owner's decision rather than a shift manager's.
+    [Permission(
+        "Manage Channel Schedules",
+        "Lets the user add, change and remove schedules for particular ordering channels, such as online ordering " +
+        "that stops before the store closes. Also needs Manage Store Hours to open the page.",
+        DefaultRoles = [OosRoles.Admin])]
+    public const string ManageChannelSchedules = "settings.hours.channels";
+
+    [Permission(
+        "Allow User Themes",
+        "Allows users to manage their own themes for their profile. When not granted, the user will be unable " +
+        "to modify their own theme and forced to use whatever default theme is set by the administrator.",
+        DefaultRoles = [OosRoles.Admin, OosRoles.Manager, OosRoles.Staff]
+        )]
+    public const string UserAllowThemeChange = "themes.change";
 }

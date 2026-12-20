@@ -58,10 +58,7 @@ public class DatabaseConfigurationStore<TContext> : IConfigurationStore, ITimeNo
     public async Task<T?> GetConfigurationAsync<T>(string key, T? defaultValue = default)
     {
         if (_cachedKeys.TryGetValue(key, out var cached) && cached.ExpiresAt > DateTime.UtcNow)
-        {
-            var cachedValue = JsonSerializer.Deserialize<T>(cached.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            return cachedValue is null ? defaultValue : cachedValue;
-        }
+            return Deserialize(key, cached.Value, defaultValue);
 
         var row = await _context.Configuration
             .AsNoTracking()
@@ -72,9 +69,35 @@ public class DatabaseConfigurationStore<TContext> : IConfigurationStore, ITimeNo
 
         _cachedKeys[key] = new CachedKey(row);
 
+        return Deserialize(key, row.Value, defaultValue);
+    }
+
+    public async Task<string?> GetConfigurationAsync(string key, string? defaultValue = null)
+    {
+        if (_cachedKeys.TryGetValue(key, out var cached) && cached.ExpiresAt > DateTime.UtcNow)
+            return ReadString(cached.Value);
+
+        var row = await _context.Configuration
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Key == key);
+
+        if (row?.Value is null)
+            return defaultValue;
+
+        _cachedKeys[key] = new CachedKey(row);
+
+        return ReadString(row.Value);
+    }
+
+    private T? Deserialize<T>(string key, string raw, T? defaultValue)
+    {
+        // A string may be stored either way (see ReadString); JSON deserialization fails on a raw one.
+        if (typeof(T) == typeof(string))
+            return (T?)(object?)ReadString(raw) ?? defaultValue;
+
         try
         {
-            var value = JsonSerializer.Deserialize<T>(row.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var value = JsonSerializer.Deserialize<T>(raw, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             return value is null ? defaultValue : value;
         }
         catch (Exception ex)
@@ -87,21 +110,25 @@ public class DatabaseConfigurationStore<TContext> : IConfigurationStore, ITimeNo
         }
     }
 
-    public async Task<string?> GetConfigurationAsync(string key, string? defaultValue = null)
+    /// <summary>
+    /// A stored string value. <see cref="SetConfigurationAsync"/> writes strings JSON-encoded (<c>"\"Village Market\""</c>),
+    /// but rows written by hand or by older code hold the raw text (<c>https://...</c>). Both read back as the text.
+    /// </summary>
+    private static string ReadString(string raw)
     {
-        if (_cachedKeys.TryGetValue(key, out var cached) && cached.ExpiresAt > DateTime.UtcNow)
-            return cached.Value;
+        if (raw.Length >= 2 && raw[0] == '"' && raw[^1] == '"')
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<string>(raw) ?? raw;
+            }
+            catch (JsonException)
+            {
+                // Raw text that happens to start and end with a quote.
+            }
+        }
 
-        var row = await _context.Configuration
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Key == key);
-
-        if (row is null)
-            return defaultValue;
-
-        _cachedKeys[key] = new CachedKey(row);
-
-        return row.Value;
+        return raw;
     }
 
     public async Task<SystemConfig?> SetConfigurationAsync(string key, object value, IConfigurationStore.SetConfigOptions? options = null)

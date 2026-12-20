@@ -1,0 +1,212 @@
+@using System.Globalization
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
+@model HoursController.HolidaysPage
+
+@{
+    ViewBag.Title = "Holidays";
+    ViewData["HelpKey"] = "dashboard.settings.hours.holidays";
+    Layout = "_DashboardLayout";
+
+    var culture = CultureInfo.CurrentCulture;
+    var today = Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var channelNames = Model.ChannelSchedules.ToDictionary(c => c.Key, c => c.Name, StringComparer.OrdinalIgnoreCase);
+
+    bool IsPosted(DateOnly? originalDate) => Model.Posted is { } posted && posted.OriginalDate == originalDate;
+
+    List<string> Errors(string key) => ViewData.ModelState.TryGetValue(key, out var entry)
+        ? entry.Errors.Select(e => e.ErrorMessage).ToList()
+        : [];
+
+    static string Time(TimeOnly? time) => time?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
+
+    void ErrorList(List<string> errors)
+    {
+        if (errors.Count > 0)
+        {
+            <ul class="form-error form-error-list">
+                @foreach (var error in errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        }
+    }
+
+    // Async because the form and select tag helpers can only run inside an async Task.
+    async Task HolidayDialog(string id, HolidayDto values, bool isNew)
+    {
+        var posted = IsPosted(values.OriginalDate);
+        var form = posted ? Model.Posted! : values;
+        List<string> E(string key) => posted ? Errors(key) : [];
+        var timeErrors = E("Start").Concat(E("End")).ToList();
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="Holidays" novalidate>
+                <h2 id="@id-title">@(isNew ? "Add a holiday" : $"Edit {values.Name ?? HoursText.Date(values.Date!.Value, culture)}")</h2>
+                @{ ErrorList(E(string.Empty)); }
+                <input type="hidden" name="OriginalDate" value="@form.OriginalDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+
+                <div class="dialog-fields">
+                    <div class="form-field">
+                        <label for="@id-date">Date</label>
+                        <input type="date" id="@id-date" name="Date" min="@today"
+                               value="@form.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                               class="@(E("Date").Count > 0 ? "input-validation-error" : null)" />
+                        @{ ErrorList(E("Date")); }
+                    </div>
+                    <div class="form-field">
+                        <label for="@id-name">Name <span class="form-optional">(optional)</span></label>
+                        <input type="text" id="@id-name" name="Name" value="@form.Name" maxlength="@HolidayDto.MaxNameLength"
+                               placeholder="Christmas" autocomplete="off"
+                               class="@(E("Name").Count > 0 ? "input-validation-error" : null)" />
+                        @{ ErrorList(E("Name")); }
+                    </div>
+                </div>
+
+                <div class="holiday-hours @(form.Open ? null : "is-closed")" data-open-scope>
+                    <label class="switch">
+                        <input type="checkbox" name="Open" value="true" checked="@form.Open" data-open-toggle />
+                        <span class="switch-track" aria-hidden="true"></span>
+                        <span class="switch-label" data-open-label>@(form.Open ? "Open" : "Closed")</span>
+                        <span class="visually-hidden">Open that day</span>
+                    </label>
+                    <input type="hidden" name="Open" value="false" />
+                    <input type="time" name="Start" value="@Time(form.Start)" disabled="@(!form.Open)" aria-label="Opens"
+                           data-time class="@(timeErrors.Count > 0 ? "input-validation-error" : null)" />
+                    <span aria-hidden="true">to</span>
+                    <input type="time" name="End" value="@Time(form.End)" disabled="@(!form.Open)" aria-label="Closes"
+                           data-time class="@(timeErrors.Count > 0 ? "input-validation-error" : null)" />
+                </div>
+                @{ ErrorList(timeErrors); }
+                <p class="form-hint">When the store is closed, every way of ordering is closed too.</p>
+
+                @if (Model.CanEditChannels && Model.ChannelSchedules.Count > 0)
+                {
+                    <fieldset class="holiday-channels" data-holiday-channels hidden="@(!form.Open)">
+                        <legend>Channel hours that day</legend>
+                        <p class="form-hint">Channels are never open longer than the store.</p>
+                        @for (var i = 0; i < form.Channels.Count; i++)
+                        {
+                            var entry = form.Channels[i];
+                            var custom = entry.Mode == HolidayChannelMode.Custom;
+                            var errors = E($"Channels[{i}].Start").Concat(E($"Channels[{i}].End")).ToList();
+                            <div class="holiday-channel" data-channel-choice>
+                                <input type="hidden" name="Channels[@i].Channel" value="@entry.Channel" />
+                                <label for="@id-mode-@i">@(channelNames.GetValueOrDefault(entry.Channel) ?? entry.Channel)</label>
+                                <select id="@id-mode-@i" name="Channels[@i].Mode" data-channel-mode>
+                                    <option value="Usual" selected="@(entry.Mode == HolidayChannelMode.Usual)">Usual hours</option>
+                                    <option value="Same" selected="@(entry.Mode == HolidayChannelMode.Same)">Same as the store</option>
+                                    <option value="Custom" selected="@custom">Different hours</option>
+                                    <option value="Closed" selected="@(entry.Mode == HolidayChannelMode.Closed)">Closed</option>
+                                </select>
+                                <div class="holiday-channel-times" data-custom-times hidden="@(!custom)">
+                                    <input type="time" name="Channels[@i].Start" value="@Time(entry.Start)" disabled="@(!custom)"
+                                           aria-label="Opens" class="@(errors.Count > 0 ? "input-validation-error" : null)" />
+                                    <span aria-hidden="true">to</span>
+                                    <input type="time" name="Channels[@i].End" value="@Time(entry.End)" disabled="@(!custom)"
+                                           aria-label="Closes" class="@(errors.Count > 0 ? "input-validation-error" : null)" />
+                                </div>
+                                @{ ErrorList(errors); }
+                            </div>
+                        }
+                    </fieldset>
+                }
+
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+}
+
+<div class="settings-page hours-page">
+    <h2>Hours</h2>
+    <partial name="_HoursTabs" />
+
+    <p class="settings-intro">
+        Days with different hours, such as holidays, short days or late nights. They replace the usual hours on
+        that date.
+    </p>
+
+    @if (!Model.HasMain)
+    {
+        <p class="form-warning">Set the main hours on the General tab before adding holidays.</p>
+    }
+
+    @if (Model.Rows.Count > 0)
+    {
+        <ul class="holiday-list" data-help="dashboard.settings.hours.holidays">
+            @for (var i = 0; i < Model.Rows.Count; i++)
+            {
+                var row = Model.Rows[i];
+                <li class="settings-card holiday-row">
+                    <div class="holiday-summary">
+                        @if (row.Name is { } holidayName)
+                        {
+                            <h3>@holidayName</h3>
+                            <p class="holiday-date">@HoursText.Date(row.Date, culture)</p>
+                        }
+                        else
+                        {
+                            <h3>@HoursText.Date(row.Date, culture)</h3>
+                        }
+                        <p class="holiday-main">@row.Main</p>
+                        @if (row.Channels.Count > 0)
+                        {
+                            <ul class="holiday-channel-list">
+                                @foreach (var (name, text) in row.Channels)
+                                {
+                                    <li>@name: @text</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                    <div class="channel-card-actions">
+                        <button type="button" class="dialog-button" data-dialog-open="holiday-dialog-@i">Edit</button>
+                        <form method="post" asp-action="RemoveHoliday"
+                              data-confirm="Remove the special hours for @HoursText.Holiday(row.Name, row.Date, culture)? The usual hours will apply.">
+                            <input type="hidden" name="date" value="@row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                            <button type="submit" class="text-button">Remove</button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="overrides-empty">No holidays coming up.</p>
+    }
+
+    @if (Model.HasMain)
+    {
+        <button type="button" class="dialog-button dialog-button-primary add-holiday" data-dialog-open="holiday-dialog-new">
+            Add a holiday
+        </button>
+    }
+
+    @for (var i = 0; i < Model.Rows.Count; i++)
+    {
+        await HolidayDialog($"holiday-dialog-{i}", Model.Rows[i].Edit, isNew: false);
+    }
+    @if (Model.HasMain)
+    {
+        await HolidayDialog("holiday-dialog-new", Model.New, isNew: true);
+    }
+    <partial name="_ConfirmDialog" />
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import hours from '/js/dashboard/hours.js';
+        hours.init(document.querySelector('.hours-page'));
+    </script>
+}

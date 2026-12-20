@@ -35,9 +35,14 @@ using OpenOrderSystem.Core.Services.EventBus.Jobs;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin;
 using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons;
-using OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
+using OpenOrderSystem.Core.Services.UI.Dashboard;
+using OpenOrderSystem.Core.Ui.Staff.Dashboard;
+using OpenOrderSystem.Core.Services.UI.Dashboard.Interfaces;
 using OpenOrderSystem.Core.Services.UI.Help;
+using OpenOrderSystem.Core.Services.Addresses;
+using OpenOrderSystem.Core.Services.Addresses.Interfaces;
+using OpenOrderSystem.Core.Services.Ordering.Channels;
 using OpenOrderSystem.Core.Services.UI.Help.Interfaces;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface;
 using OpenOrderSystem.Core.Services.UI.Terminal;
@@ -104,13 +109,13 @@ public class RunOosBootstrap : IBootMode
 
         _app.MigrateOosDatabases(Configuration!);
 
+        // Core's dashboard menu. Plugins add their own nodes after this.
+        DashboardNav.Register(_app.Services.GetRequiredService<IAdminNavService>());
+
         // Configure the HTTP request pipeline.
         if (_app.Environment.IsDevelopment())
         {
             _app.EnsureDevEnvironmentReady().Wait()/*  */;
-
-            // Sample nav nodes for the dashboard layout test pages (/dev/layouttest).
-            LayoutTestNav.Register(_app.Services.GetRequiredService<IAdminNavService>());
         }
         else
         {
@@ -194,6 +199,11 @@ public class RunOosBootstrap : IBootMode
         _bob.Services.AddSingleton<IHelpProvider>(
             new DirectoryHelpProvider(Path.Combine(OpenOrderSystemApplication.DataRootPath, "help"), "Support"));
         _bob.Services.AddSingleton<IHelpService, HelpService>();
+        // Address formats per country and field labels per language, embedded in core.
+        _bob.Services.AddSingleton<IAddressFormatService, AddressFormatService>();
+        // The ordering channels schedules can use, until channels are configurable.
+        _bob.Services.AddSingleton<IOrderChannelCatalog, BuiltInOrderChannelCatalog>();
+        _bob.Services.AddScoped<IDashboardSummaryService, DashboardSummaryService>();
         _bob.Services.AddScoped<TerminalConfigValidator>();
         _bob.Services.AddScoped<UnenrolledTerminalConfigStore>();
         _bob.Services.AddSingleton<IDeviceJobQueue, NoOpDeviceJobQueue>();

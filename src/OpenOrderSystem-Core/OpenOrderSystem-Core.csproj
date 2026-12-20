@@ -32,6 +32,13 @@
     <EmbeddedResource Include="Ui\Help\OosHelp.xsd" LogicalName="OosHelp/OosHelp.xsd" />
   </ItemGroup>
 
+  <!-- Address formats (one file per country) and their field labels (one file per language). Embedded under
+       "OosAddress/" (see AddressFormatService). -->
+  <ItemGroup>
+    <None Remove="Services\Addresses\Formats\*.xml" />
+    <EmbeddedResource Include="Services\Addresses\Formats\*.xml" LogicalName="OosAddress/%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
   <!-- Ui/static is the source of the app's static files (the old wwwroot). Its contents are copied to
        <output>/static on build and publish, keeping the folder structure. TargetPath (not Link) sets the
        output location, so IDEs still show the files under Ui/static. -->
@@ -101,6 +108,10 @@
     <Reference Include="PizzaPartry.tools">
       <HintPath>/mnt/storage/PizzaPartry.tools/PizzaPartry.tools/bin/Release/net8.0/PizzaPartry.tools.dll</HintPath>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Ui\Staff\Shared\_DashboardLayout.cshtml" />
   </ItemGroup>
 
 </Project>

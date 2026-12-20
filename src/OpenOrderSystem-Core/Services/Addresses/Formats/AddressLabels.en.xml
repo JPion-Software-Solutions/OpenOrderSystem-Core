@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English labels for address fields. A format file picks a key per field (state, province, zip); copy this file
+     as AddressLabels.<lang>.xml to translate. Missing keys fall back to English. -->
+<addressLabels lang="en">
+  <label key="country">Country</label>
+  <label key="line1">Address line 1</label>
+  <label key="line2">Address line 2</label>
+  <label key="city">City</label>
+  <label key="region">Region</label>
+  <label key="state">State</label>
+  <label key="province">Province or territory</label>
+  <label key="postalCode">Postal code</label>
+  <label key="zip">ZIP code</label>
+  <label key="optional">optional</label>
+
+  <!-- Validation messages. {0} is the field's label from above. -->
+  <label key="error.required">{0} is required.</label>
+  <label key="error.invalid">{0} isn't valid.</label>
+  <label key="error.unknownRegion">{0} isn't one of the choices.</label>
+  <label key="error.notUsed">{0} isn't used for addresses in this country.</label>
+  <label key="error.unsupportedCountry">Addresses in this country aren't supported yet.</label>
+</addressLabels>

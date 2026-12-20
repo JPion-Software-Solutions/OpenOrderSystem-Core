@@ -8,7 +8,7 @@
 
 @{
     Layout = "_HtmlBaseLayout";
-    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
     var logoUrl = await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
     var logoAlt = string.IsNullOrWhiteSpace(storeName) ? "Store Logo" : $"{storeName} Logo";
     var heading = ViewData["Title"] as string ?? "OOS";

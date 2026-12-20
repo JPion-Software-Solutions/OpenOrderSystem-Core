@@ -5,6 +5,7 @@
 @using OpenOrderSystem.Core.Services.UI.Nav.Admin.Interface
 @using OpenOrderSystem.Core.Services.UI.Theme.Icons
 @using OpenOrderSystem.Core.Services.UI.Theme.Icons.Interface
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard
 @inject IAdminNavService _navService
 @inject IIconResolverService _iconResolver
 @inject IAuthorizationService _authorizationService
@@ -15,7 +16,9 @@
 
 @{
     var activeTopLevelMenu = ViewData["active"];
-    var menu = await _navService.GetMenuAsync(User, _authorizationService, NavLocation.From(Context));
+    // A page can bring its own menu (see DashboardLayoutData.NavService); otherwise it's the admin menu.
+    var navService = ViewData[DashboardLayoutData.NavService] as IAdminNavService ?? _navService;
+    var menu = await navService.GetMenuAsync(User, _authorizationService, NavLocation.From(Context));
     var logger = _loggerFactory.CreateLogger("OpenOrderSystem.Core.Ui.Staff.Dashboard.DashboardLayout");
     var popoverCount = 0;
     Layout = "_HtmlBaseLayout";
@@ -224,7 +227,7 @@
         <div class="nav-header">
             @{
                 var logoUrl = await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
-                var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreName);
+                var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
                 var hasLogo = !string.IsNullOrEmpty(logoUrl);
             }
             @if (hasLogo)

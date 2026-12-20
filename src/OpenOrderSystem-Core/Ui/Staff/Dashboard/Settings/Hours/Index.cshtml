@@ -1,0 +1,110 @@
+@using System.Globalization
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
+@model HoursGeneralDto
+
+@{
+    ViewBag.Title = "Hours";
+    ViewData["HelpKey"] = "dashboard.settings.hours";
+    Layout = "_DashboardLayout";
+
+    var hours = (HoursController.StoredHours)ViewData[nameof(HoursController.StoredHours)]!;
+
+    // The zones this server knows, by IANA id. Common North American ones are listed first.
+    string[] common =
+    [
+        "America/New_York", "America/Detroit", "America/Chicago", "America/Denver", "America/Phoenix",
+        "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "America/Halifax", "America/St_Johns",
+        "America/Toronto", "America/Winnipeg", "America/Regina", "America/Edmonton", "America/Vancouver",
+    ];
+    var zones = TimeZoneInfo.GetSystemTimeZones()
+        .Select(z => (Id: z.HasIanaId ? z.Id : TimeZoneInfo.TryConvertWindowsIdToIanaId(z.Id, out var iana) ? iana : null, z.DisplayName))
+        .Where(z => z.Id is not null)
+        .DistinctBy(z => z.Id)
+        .ToList();
+    var commonZones = common.Select(id => zones.FirstOrDefault(z => z.Id == id)).Where(z => z.Id is not null).ToList();
+    var otherZones = zones.Where(z => !common.Contains(z.Id)).ToList();
+    if (Model.TimeZone is { } current && zones.All(z => z.Id != current))
+        otherZones.Insert(0, (current, current));
+
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null;
+
+    var zoneError = Error(nameof(Model.TimeZone));
+    var endOfDayError = Error(nameof(Model.EndOfDay));
+}
+
+<div class="settings-page hours-page">
+    <h2>Hours</h2>
+    <partial name="_HoursTabs" />
+
+    @if (hours.Main is null)
+    {
+        <p class="form-warning">No hours have been saved yet, so ordering is closed. Set them below and save.</p>
+    }
+
+    <form method="post" asp-action="Index" class="settings-form" novalidate>
+        <div asp-validation-summary="ModelOnly" class="form-summary" role="alert"></div>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.hours.time">
+            <legend>Time zone and business day</legend>
+
+            <div class="form-field">
+                <label for="TimeZone">Time zone</label>
+                <select id="TimeZone" name="TimeZone" aria-describedby="TimeZone-error"
+                        class="@(zoneError is null ? null : "input-validation-error")">
+                    <optgroup label="United States and Canada">
+                        @foreach (var zone in commonZones)
+                        {
+                            <option value="@zone.Id" selected="@(zone.Id == Model.TimeZone)">@zone.DisplayName</option>
+                        }
+                    </optgroup>
+                    <optgroup label="Everywhere else">
+                        @foreach (var zone in otherZones)
+                        {
+                            <option value="@zone.Id" selected="@(zone.Id == Model.TimeZone)">@zone.DisplayName</option>
+                        }
+                    </optgroup>
+                </select>
+                <span id="TimeZone-error" class="form-error">@zoneError</span>
+            </div>
+
+            <div class="form-field">
+                <label for="EndOfDay">Business day ends at</label>
+                <input type="time" id="EndOfDay" name="EndOfDay"
+                       value="@Model.EndOfDay?.ToString("HH:mm", CultureInfo.InvariantCulture)"
+                       class="@(endOfDayError is null ? null : "input-validation-error")"
+                       aria-describedby="EndOfDay-hint EndOfDay-error" />
+                <span id="EndOfDay-hint" class="form-hint">
+                    Reports and order numbers start a new day at this time. Leave it at 12:00 AM unless you're open
+                    past midnight; then pick a time after you close, such as 3:00 AM.
+                </span>
+                <span id="EndOfDay-error" class="form-error">@endOfDayError</span>
+            </div>
+        </fieldset>
+
+        <fieldset class="settings-card" data-help="dashboard.settings.hours.main">
+            <legend>Main hours</legend>
+            <p class="form-hint">
+                When you take orders. Every way of ordering follows these hours; channel hours can only shorten them.
+            </p>
+            <partial name="_WeekEditor" model="new WeekEditorModel(Model.Days, ShowErrors: true)" />
+        </fieldset>
+
+        <div class="settings-actions">
+            <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+        </div>
+    </form>
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import hours from '/js/dashboard/hours.js';
+        hours.init(document.querySelector('.hours-page'));
+    </script>
+}

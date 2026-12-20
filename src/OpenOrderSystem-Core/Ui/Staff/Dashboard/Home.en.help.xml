@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the dashboard's main page. The key matches its nav node (DashboardNav.Home), which is how the layout finds it. -->
+<OosHelpTopic key="dashboard.home" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../Help/OosHelp.xsd">
+    <title>Today at a glance</title>
+    <summary>
+        <p>How today is going: whether orders are coming in, where they are, and how busy it is compared with
+            other days. It updates by itself every minute.</p>
+    </summary>
+
+    <entry id="ordering" target="dashboard.home.ordering">
+        <term>Taking orders</term>
+        <body>
+            <p>Whether customers can place orders right now, with today's hours. <strong>Store</strong> covers
+                every order; any other line is one ordering channel, such as online ordering, with its specific hours 
+                of operation. Orders also stop when ordering is switched off or no staff terminal is online.</p>
+        </body>
+    </entry>
+
+    <entry id="counts" target="dashboard.home.counts">
+        <term>Today's orders</term>
+        <body>
+            <p>Every order placed today, and how many are at each step of the fulfillment process. See
+                <strong>Order statuses</strong> below for what each one counts.</p>
+        </body>
+    </entry>
+
+    <entry id="pace" target="dashboard.home.pace">
+        <term>How busy</term>
+        <body>
+            <p>Orders placed each hour today, beside the same hour on another day. Choose <strong>Last
+                week</strong> (the same day of the week) or <strong>Yesterday</strong>. The comparison day's bars
+                after the current hour show what's likely still to come. Waste and comp orders aren't counted.</p>
+        </body>
+    </entry>
+
+    <entry id="stages" target="dashboard.home.stages">
+        <term>In each stage</term>
+        <body>
+            <p>How many orders are in each stage right now, in the order they move through. The last stage counts
+                only orders finished today.</p>
+        </body>
+    </entry>
+
+    <entry id="queue" target="dashboard.home.queue">
+        <term>Up next</term>
+        <body>
+            <p>The next orders waiting in the queue, soonest pickup first. Each moves into its first stage
+                automatically when its pickup time gets close.</p>
+        </body>
+    </entry>
+
+    <entry id="sales" target="dashboard.home.sales" group="Sales">
+        <term>Sales</term>
+        <body>
+            <p>Today's net sales, before order-level adjustments, compared with the same day last week up to this
+                hour. Waste and comp orders are left out.</p>
+        </body>
+    </entry>
+
+    <entry id="sales-by-hour" target="dashboard.home.sales-by-hour" group="Sales">
+        <term>Sales by hour</term>
+        <body>
+            <p>Net sales placed each hour today, beside the same hour on the same day last week.</p>
+        </body>
+    </entry>
+
+    <entry id="products" target="dashboard.home.products" group="Sales">
+        <term>Top products</term>
+        <body>
+            <p>Today's five best sellers by items sold, with what they brought in.</p>
+        </body>
+    </entry>
+
+    <entry id="origins" target="dashboard.home.origins" group="Sales">
+        <term>Where orders came from, and losses</term>
+        <body>
+            <p>Today's sales split by where the order was placed, such as online or at the counter. Below that,
+                orders canceled, marked as waste, or comped, with what they would have been worth.</p>
+        </body>
+    </entry>
+
+    <related topic="orders.statuses" />
+    <related topic="dashboard" />
+</OosHelpTopic>

@@ -5,8 +5,9 @@ instead of hand-written view markup such as `Areas/Staff/Views/Shared/_AdminNavL
 
 **Source:** `Services/UI/Nav/`
 
-> **Status:** the model and the admin registry (`IAdminNavService`) work, but nothing registers nodes or
-> renders the menu yet. The existing admin nav is still `_AdminNavLinks.cshtml`.
+> **Status:** the dashboard layout (`Ui/Staff/Dashboard/_DashboardLayout.cshtml`) renders the menu. Core's nodes
+> are registered by `Ui/Staff/Dashboard/DashboardNav.cs` at startup; so far only the dashboard home. The legacy
+> admin nav is still `_AdminNavLinks.cshtml`.
 
 ## Architecture
 
@@ -39,8 +40,9 @@ instead of hand-written view markup such as `Areas/Staff/Views/Shared/_AdminNavL
 - **Icons.** `IconKey` is a semantic icon key (see [Icons](../Theme/Icons/README.md)), so the nav follows
   whichever icon pack is active. Empty means no icon. The dashboard shows icons on top-level items only, and
   ignores `IconKey` on deeper nodes.
-- **Visibility.** `Policy` names an authorization policy. Items whose policy the user fails are left out
-  of the menu. Empty means no check.
+- **Visibility.** `Policy` names an authorization policy, usually a permission key such as
+  `GeneralPermissions.ViewDashboard` (`OosPermissionPolicyProvider` makes every declared permission a policy).
+  Items whose policy the user fails are left out of the menu. Empty means no check.
 
 ## Registering nodes
 
@@ -169,12 +171,6 @@ holds extra values such as an `id`.
 
 ## Known issues
 
-- **No authorization policies are registered yet.** Access control is currently roles only
-  (`[Authorize(Roles = "admin,manager")]`), so there is nothing for `Policy` to name. Policies are planned
-  before the new admin panel ships.
 - **Razor Pages aren't enabled.** `RunOOS.cs` calls `AddControllersWithViews` and `MapControllerRoute`, but not
   `AddRazorPages` or `MapRazorPages`, and the project has no `Pages` folders. A `PageRoute` won't resolve until
   Razor Pages are registered.
-- **Nothing registers nodes or renders the menu.** No core nodes exist yet, and no view calls `GetMenuAsync`.
-- **Rendering requirements not yet built.** When a renderer is written, a `FormLink` must include an
-  antiforgery token, or ASP.NET Core rejects the POST.

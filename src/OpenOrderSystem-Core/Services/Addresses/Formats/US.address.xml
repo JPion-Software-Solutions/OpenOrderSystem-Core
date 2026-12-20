@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- United States. Fields are listed in display order; label keys point into AddressLabels.<lang>.xml. -->
+<addressFormat country="US" name="United States">
+  <field name="line1" required="true" example="123 Main St" />
+  <field name="line2" example="Suite 200" />
+  <field name="city" required="true" />
+  <field name="region" label="state" required="true" />
+  <field name="postalCode" label="zip" required="true" pattern="^\d{5}(-\d{4})?$" example="05401" />
+  <regions>
+    <region code="AL" name="Alabama" />
+    <region code="AK" name="Alaska" />
+    <region code="AZ" name="Arizona" />
+    <region code="AR" name="Arkansas" />
+    <region code="CA" name="California" />
+    <region code="CO" name="Colorado" />
+    <region code="CT" name="Connecticut" />
+    <region code="DE" name="Delaware" />
+    <region code="DC" name="District of Columbia" />
+    <region code="FL" name="Florida" />
+    <region code="GA" name="Georgia" />
+    <region code="HI" name="Hawaii" />
+    <region code="ID" name="Idaho" />
+    <region code="IL" name="Illinois" />
+    <region code="IN" name="Indiana" />
+    <region code="IA" name="Iowa" />
+    <region code="KS" name="Kansas" />
+    <region code="KY" name="Kentucky" />
+    <region code="LA" name="Louisiana" />
+    <region code="ME" name="Maine" />
+    <region code="MD" name="Maryland" />
+    <region code="MA" name="Massachusetts" />
+    <region code="MI" name="Michigan" />
+    <region code="MN" name="Minnesota" />
+    <region code="MS" name="Mississippi" />
+    <region code="MO" name="Missouri" />
+    <region code="MT" name="Montana" />
+    <region code="NE" name="Nebraska" />
+    <region code="NV" name="Nevada" />
+    <region code="NH" name="New Hampshire" />
+    <region code="NJ" name="New Jersey" />
+    <region code="NM" name="New Mexico" />
+    <region code="NY" name="New York" />
+    <region code="NC" name="North Carolina" />
+    <region code="ND" name="North Dakota" />
+    <region code="OH" name="Ohio" />
+    <region code="OK" name="Oklahoma" />
+    <region code="OR" name="Oregon" />
+    <region code="PA" name="Pennsylvania" />
+    <region code="RI" name="Rhode Island" />
+    <region code="SC" name="South Carolina" />
+    <region code="SD" name="South Dakota" />
+    <region code="TN" name="Tennessee" />
+    <region code="TX" name="Texas" />
+    <region code="UT" name="Utah" />
+    <region code="VT" name="Vermont" />
+    <region code="VA" name="Virginia" />
+    <region code="WA" name="Washington" />
+    <region code="WV" name="West Virginia" />
+    <region code="WI" name="Wisconsin" />
+    <region code="WY" name="Wyoming" />
+    <region code="AS" name="American Samoa" />
+    <region code="GU" name="Guam" />
+    <region code="MP" name="Northern Mariana Islands" />
+    <region code="PR" name="Puerto Rico" />
+    <region code="VI" name="U.S. Virgin Islands" />
+  </regions>
+</addressFormat>

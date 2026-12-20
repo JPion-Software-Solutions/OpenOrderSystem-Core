@@ -89,6 +89,9 @@ function updateClock(clock, now) {
  * @returns {string}
  */
 function format(value, partFormat) {
+    // Binary, unpadded, for the lolz: 9 shows as 1001.
+    if (partFormat?.toLowerCase() === 'binlolz') return value.toString(2);
+
     const text = value.toString();
     return partFormat?.length === 2 ? text.padStart(2, '0') : text;
 }

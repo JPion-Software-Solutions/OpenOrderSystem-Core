@@ -1,0 +1,70 @@
+@using System.Globalization
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
+@model WeekEditorModel
+@{
+    var culture = CultureInfo.CurrentCulture;
+
+    List<string> Errors(string prefix) => !Model.ShowErrors
+        ? []
+        : ViewData.ModelState
+            .Where(e => e.Key == prefix || e.Key.StartsWith(prefix + "."))
+            .SelectMany(e => e.Value!.Errors.Select(x => x.ErrorMessage))
+            .ToList();
+}
+
+@* A week of hours: a row per day with an open/closed switch and its times. Posts Days[0]..Days[6] by DayOfWeek,
+   whatever order the culture shows them in. The hidden "false" after each switch is what posts when it's off. *@
+<table class="hours-table">
+    <thead>
+    <tr>
+        <th scope="col">Day</th>
+        <th scope="col"><span class="visually-hidden">Open or closed</span></th>
+        <th scope="col">Opens</th>
+        <th scope="col">Closes</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var dayOfWeek in HoursText.WeekOrder(culture))
+    {
+        var d = (int)dayOfWeek;
+        var day = Model.Days.ElementAtOrDefault(d) ?? new HoursDayDto();
+        var name = culture.DateTimeFormat.GetDayName(dayOfWeek);
+        var errors = Errors($"Days[{d}]");
+        <tr class="@(day.Open ? null : "is-closed")" data-open-scope>
+            <th scope="row">@name</th>
+            <td class="hours-open">
+                <label class="switch">
+                    <input type="checkbox" name="Days[@d].Open" value="true" checked="@day.Open" data-open-toggle />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span class="switch-label" data-open-label>@(day.Open ? "Open" : "Closed")</span>
+                    <span class="visually-hidden">@name</span>
+                </label>
+                <input type="hidden" name="Days[@d].Open" value="false" />
+            </td>
+            <td>
+                <input type="time" name="Days[@d].Start" value="@day.Start?.ToString("HH:mm", CultureInfo.InvariantCulture)"
+                       disabled="@(!day.Open)" aria-label="@name opens" data-time
+                       class="@(errors.Count > 0 ? "input-validation-error" : null)" />
+            </td>
+            <td>
+                <input type="time" name="Days[@d].End" value="@day.End?.ToString("HH:mm", CultureInfo.InvariantCulture)"
+                       disabled="@(!day.Open)" aria-label="@name closes" data-time
+                       class="@(errors.Count > 0 ? "input-validation-error" : null)" />
+            </td>
+        </tr>
+        if (errors.Count > 0)
+        {
+            <tr class="hours-error-row">
+                <td colspan="4">
+                    <ul class="form-error form-error-list">
+                        @foreach (var error in errors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </td>
+            </tr>
+        }
+    }
+    </tbody>
+</table>
