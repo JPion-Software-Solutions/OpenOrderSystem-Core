@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Ui.Auth;
 
@@ -8,10 +9,10 @@ namespace OpenOrderSystem.Core.Ui.Auth;
 public class AuthController : Controller
 {
     private readonly ILogger<AuthController> _logger;
-    private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly SignInManager<OosUser> _signInManager;
+    private readonly UserManager<OosUser> _userManager;
 
-    public AuthController(ILogger<AuthController> logger, SignInManager<IdentityUser> signInManager, UserManager<IdentityUser> userManager)
+    public AuthController(ILogger<AuthController> logger, SignInManager<OosUser> signInManager, UserManager<OosUser> userManager)
     {
         _logger = logger;
         _signInManager = signInManager;

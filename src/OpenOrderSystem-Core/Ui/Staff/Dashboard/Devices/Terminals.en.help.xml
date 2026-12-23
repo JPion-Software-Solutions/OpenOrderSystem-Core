@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the terminals page. The key matches its nav node (DashboardNav.Keys.DevicesTerminals). -->
+<OosHelpTopic key="dashboard.devices.terminals" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Terminals</title>
+    <summary>
+        <p>The browsers and machines enrolled as staff order terminals. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 using OpenOrderSystem.Core.Data.DataModels.V2.Core;
 using OpenOrderSystem.Core.Data.DataModels.V2.Devices;
@@ -11,7 +12,7 @@ using OpenOrderSystem.Core.Services.EventBus.Events.Interfaces;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2;
 
-public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICatalogDataContext
+public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreContext, ICatalogDataContext
 {
     // ----------------------------
     // Core Models
@@ -19,6 +20,16 @@ public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICata
     public DbSet<SystemConfig> Configuration { get; set; }
 
     public DbSet<MaintenanceBypassToken> MaintenanceBypassTokens { get; set; }
+
+    // -----------------------------
+    // Auth (V2)
+    // -----------------------------
+
+    /// <summary>
+    /// API keys. A key acts as its own service account (<see cref="OosUser.CreateSystemUser"/>), which links back to it
+    /// through <see cref="OosUser.ApiKeyId"/>.
+    /// </summary>
+    public DbSet<ApiKey> ApiKeys { get; set; }
 
     // -----------------------------
     // Catalog (V2)
@@ -169,7 +180,30 @@ public class OosDbContext : IdentityDbContext, IConfigurationStoreContext, ICata
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        
+
+        // A service account belongs to one API key, and a key has at most one account. The key's row outlives a
+        // revocation (RevokedAt), so deleting a key that still has its account is refused rather than cascaded.
+        modelBuilder.Entity<OosUser>()
+            .Property(u => u.ApiKeyId)
+            .HasMaxLength(8);
+        modelBuilder.Entity<OosUser>()
+            .HasOne(u => u.ApiKey)
+            .WithOne(k => k.User)
+            .HasForeignKey<OosUser>(u => u.ApiKeyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // An API key's account is a service account, and a service account never signs in with a password.
+        // Enforced in the database so no code path (or hand edit) can give a key a login. Double-quoted identifiers
+        // work on every provider (SQL Server's connections run with QUOTED_IDENTIFIER on).
+        const int serviceAccount = (int)UserFlags.ServiceAccount;
+        modelBuilder.Entity<OosUser>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_User_KeyIsService",
+                $"\"ApiKeyId\" IS NULL OR (\"Flags\" & {serviceAccount}) = {serviceAccount}");
+            t.HasCheckConstraint("CK_User_ServiceNoPassword",
+                $"\"PasswordHash\" IS NULL OR (\"Flags\" & {serviceAccount}) = 0");
+        });
+
         // DeviceConfig composite PK
         modelBuilder.Entity<DeviceConfig>()
             .HasKey(x => new { x.DeviceId, x.Key });

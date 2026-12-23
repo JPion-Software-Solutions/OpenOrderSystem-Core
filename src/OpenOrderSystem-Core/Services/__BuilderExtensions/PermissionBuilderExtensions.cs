@@ -6,6 +6,7 @@ using OpenOrderSystem.Core.Bootstrapper;
 using OpenOrderSystem.Core.Services.Permissions;
 using OpenOrderSystem.Core.Services.Permissions.Authorization;
 using OpenOrderSystem.Core.Services.Permissions.Interfaces;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Services.__BuilderExtensions;
 
@@ -24,13 +25,13 @@ public static class PermissionBuilderExtensions
     /// <item>the singleton <see cref="IPermissionCatalog"/>, found by scanning every loaded assembly (see
     /// <see cref="AddPermissionCatalog"/>);</item>
     /// <item><see cref="OosPermissionPolicyProvider"/> as the <see cref="IAuthorizationPolicyProvider"/>,
-    /// replacing the default, <see cref="PermissionAuthorizationHandler"/> and
-    /// <see cref="SystemAdminAuthorizationHandler"/>;</item>
+    /// replacing the default, <see cref="PermissionAuthorizationHandler"/>,
+    /// <see cref="AnyPermissionAuthorizationHandler"/> and <see cref="SystemAdminAuthorizationHandler"/>;</item>
     /// <item><see cref="OosUserManager"/> and <see cref="OosRoleManager"/> in place of
-    /// <c>UserManager&lt;IdentityUser&gt;</c> and <c>RoleManager&lt;IdentityRole&gt;</c>, whether ASP.NET Identity
+    /// <c>UserManager&lt;OosUser&gt;</c> and <c>RoleManager&lt;IdentityRole&gt;</c>, whether ASP.NET Identity
     /// is added before or after this call, to guard the <see cref="OosRoles.SystemAdmin"/> role;</item>
     /// <item>the scoped <see cref="IPermissionService"/> (<see cref="IdentityPermissionService"/>), which
-    /// needs ASP.NET Identity (<c>UserManager&lt;IdentityUser&gt;</c>, <c>RoleManager&lt;IdentityRole&gt;</c>)
+    /// needs ASP.NET Identity (<c>UserManager&lt;OosUser&gt;</c>, <c>RoleManager&lt;IdentityRole&gt;</c>)
     /// and <c>OosDbContext</c> registered;</item>
     /// <item>a hosted service that logs the scan's warnings and gives newly declared permissions to their
     /// default roles at startup, recording the keys it has handled in <paramref name="bootConfig"/>.</item>
@@ -59,13 +60,14 @@ public static class PermissionBuilderExtensions
         bob.Services.Replace(ServiceDescriptor.Singleton<IAuthorizationPolicyProvider, OosPermissionPolicyProvider>());
         bob.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, PermissionAuthorizationHandler>());
         bob.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, SystemAdminAuthorizationHandler>());
+        bob.Services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, AnyPermissionAuthorizationHandler>());
         bob.Services.TryAddScoped<IPermissionService, IdentityPermissionService>();
         bob.Services.AddHttpContextAccessor();
         bob.Services.TryAddScoped<CurrentUserPermissions>();
 
         // AddIdentity registers its managers with TryAdd, and Replace adds when nothing is there yet, so
         // these win in either order.
-        bob.Services.Replace(ServiceDescriptor.Scoped<UserManager<IdentityUser>, OosUserManager>());
+        bob.Services.Replace(ServiceDescriptor.Scoped<UserManager<OosUser>, OosUserManager>());
         bob.Services.Replace(ServiceDescriptor.Scoped<RoleManager<IdentityRole>, OosRoleManager>());
 
         bob.Services.AddHostedService(sp => new PermissionDefaultsSeeder(
@@ -175,9 +177,18 @@ public static class PermissionBuilderExtensions
 
         foreach (var attribute in type.GetCustomAttributes<RequiresPermissionAttribute>(inherit: false))
             required.Add((attribute.Permission, AttributedTypeScanner.Describe(type)));
+        foreach (var attribute in type.GetCustomAttributes<RequiresAnyPermissionAttribute>(inherit: false))
+        foreach (var key in attribute.Permissions)
+            required.Add((key, AttributedTypeScanner.Describe(type)));
 
         foreach (var method in type.GetMethods(methodFlags))
-        foreach (var attribute in method.GetCustomAttributes<RequiresPermissionAttribute>(inherit: false))
-            required.Add((attribute.Permission, $"{type.FullName}.{method.Name} ({type.Assembly.GetName().Name})"));
+        {
+            var where = $"{type.FullName}.{method.Name} ({type.Assembly.GetName().Name})";
+            foreach (var attribute in method.GetCustomAttributes<RequiresPermissionAttribute>(inherit: false))
+                required.Add((attribute.Permission, where));
+            foreach (var attribute in method.GetCustomAttributes<RequiresAnyPermissionAttribute>(inherit: false))
+            foreach (var key in attribute.Permissions)
+                required.Add((key, where));
+        }
     }
 }

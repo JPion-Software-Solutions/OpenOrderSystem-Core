@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.Core
 {
@@ -10,7 +11,7 @@ namespace OpenOrderSystem.Core.Data.DataModels.V2.Core
 
         [Required]
         public string IssuedById { get; set; } = string.Empty;
-        public IdentityUser? IssuedBy { get; set; }
+        public OosUser? IssuedBy { get; set; }
 
         [Required]
         public DateTime IssuedAt { get; set; }

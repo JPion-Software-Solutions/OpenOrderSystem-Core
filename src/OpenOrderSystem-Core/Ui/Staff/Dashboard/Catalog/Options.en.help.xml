@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the options page. The key matches its nav node (DashboardNav.Keys.CatalogOptions). -->
+<OosHelpTopic key="dashboard.catalog.options" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Options</title>
+    <summary>
+        <p>The choices customers make for a product, such as its size or toppings. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

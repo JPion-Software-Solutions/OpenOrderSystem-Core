@@ -1,16 +1,17 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using OpenOrderSystem.Core.Areas.Identity.ViewModels.Account;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Areas.Identity.Controllers
 {
     [Area("Identity")]
     public class AccountController : Controller
     {
-        private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly SignInManager<OosUser> _signInManager;
         private readonly ILogger<AccountController> _logger;
 
-        public AccountController(SignInManager<IdentityUser> signInManager,
+        public AccountController(SignInManager<OosUser> signInManager,
             ILogger<AccountController> logger)
         {
             _signInManager = signInManager;

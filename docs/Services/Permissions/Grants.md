@@ -34,8 +34,9 @@ direct grants and the grants of every role they are in.
 Missing roles and users return a failed `IdentityResult` with code `RoleNotFound` / `UserNotFound`. Role names
 match the way Identity matches them (normalized).
 
-Nothing is refused for being risky: revoking every `permissions.manage` grant or granting `devices.*` to every
-role is allowed. The admin UI adds the confirmation. The only refusals protect `system_admin` (below).
+Nothing is refused for being risky: revoking every `users.grant` grant or granting `devices.*` to every
+role is allowed. The admin UI adds the confirmation, and the account service (`IUserAccountService`) adds the
+rules about who may give what: see [Accounts](../Accounts/README.md). The only refusals protect `system_admin` (below).
 
 ## Built-in roles and system_admin
 
@@ -61,8 +62,8 @@ for every caller and refuse:
 
 Locking out the last system admin, or changing their password, is allowed: that's recoverable. A rename made by
 setting `Name` and calling `UpdateAsync` is undone on the object as well as refused, so a later save can't write it.
-Changing membership is gated in the UI by `[RequiresSystemAdmin]`, so a `permissions.manage` holder can't promote
-themselves.
+People change membership through the account service, which only lets a system admin give or take away
+`system_admin`, and nobody change their own roles or grants, so a `users.grant` holder can't promote themselves.
 
 ## Live lookups and caching
 

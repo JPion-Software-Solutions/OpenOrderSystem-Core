@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenOrderSystem.Core.Areas.API.Legacy.Models;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.API.Legacy.Identity;
 
@@ -11,8 +12,8 @@ public static class IdentityApi
     // POST
     public static async Task<IResult> Login(
         HttpContext httpContext,
-        [FromServices] UserManager<IdentityUser> userManager,
-        [FromServices] SignInManager<IdentityUser> signInManager)
+        [FromServices] UserManager<OosUser> userManager,
+        [FromServices] SignInManager<OosUser> signInManager)
     {
         var binder = new MvcCompatBinder(httpContext);
         var model = await binder.BodyAsync<LoginModel>("model");
@@ -41,7 +42,7 @@ public static class IdentityApi
     }
 
     // POST, authorized
-    public static async Task<IResult> Logout([FromServices] SignInManager<IdentityUser> signInManager)
+    public static async Task<IResult> Logout([FromServices] SignInManager<OosUser> signInManager)
     {
         await signInManager.SignOutAsync();
         return Results.Ok();

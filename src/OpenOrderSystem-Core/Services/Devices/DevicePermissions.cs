@@ -14,4 +14,11 @@ public sealed class DevicePermissions : IPermissionSet
         "Approve a browser or machine as a device, such as a staff order terminal, and create devices while doing so.",
         DefaultRoles = ["admin"])]
     public const string Enroll = "devices.enroll";
+
+    /// <summary>Change and remove the devices that are already enrolled, from the dashboard's devices pages.</summary>
+    [Permission("Manage devices",
+        "Rename, disable and remove enrolled devices, such as staff order terminals, printers and print bridges, " +
+        "and change their settings.",
+        DefaultRoles = ["admin"])]
+    public const string Manage = "devices.manage";
 }

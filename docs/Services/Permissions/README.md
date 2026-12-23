@@ -13,8 +13,8 @@ built-in, protected **`system_admin`** role hold every permission without any gr
 | Path | Holds |
 |---|---|
 | `Interfaces/` | `IPermissionSet` (marker), `IPermissionCatalog` + `PermissionDescriptor`, `IPermissionService` |
-| `Authorization/` | `[RequiresPermission]`, `[RequiresSystemAdmin]`, `OosPermissionPolicyProvider`, `PermissionRequirement` + `PermissionAuthorizationHandler`, `SystemAdminRequirement` + `SystemAdminAuthorizationHandler` |
-| *(root)* | `[Permission]`, `PermissionGrants` (claim type, key/grant rules, wildcard matching), `IdentityPermissionService`, `OosRoles` (built-in role names), `OosUserManager` / `OosRoleManager` (guard `system_admin`), `PermissionCatalog` (internal), `PermissionDefaultsSeeder` (internal), `AccessControlPermissions` |
+| `Authorization/` | `[RequiresPermission]`, `[RequiresAnyPermission]`, `[RequiresSystemAdmin]`, `PermissionPolicies`, `OosPermissionPolicyProvider`, `PermissionRequirement` + `PermissionAuthorizationHandler`, `AnyPermissionRequirement` + `AnyPermissionAuthorizationHandler`, `SystemAdminRequirement` + `SystemAdminAuthorizationHandler` |
+| *(root)* | `[Permission]`, `PermissionGrants` (claim type, key/grant rules, wildcard matching), `IdentityPermissionService`, `OosRoles` (built-in role names), `OosUserManager` / `OosRoleManager` (guard `system_admin`), `PermissionCatalog` (internal), `PermissionDefaultsSeeder` (internal) |
 
 Permission sets live with their domain, e.g. `Services/Devices/DevicePermissions.cs`. The built-in roles are created
 by `EnsureCoreUserRolesCreated` (`Extensions/AspNet/WebApplicationExtensions.cs`) during `MigrateOosDatabases`.
@@ -31,9 +31,29 @@ by `EnsureCoreUserRolesCreated` (`Extensions/AspNet/WebApplicationExtensions.cs`
 
 | Key | Class | Default roles | Allows |
 |---|---|---|---|
+| `dashboard.view` | `GeneralPermissions.ViewDashboard` | admin, manager, staff | Open the staff dashboard |
+| `reports.view` | `GeneralPermissions.ViewBusinessReports` | admin, manager | See sales and other business figures, on the dashboard and in reports |
+| `settings.business` | `GeneralPermissions.ManageBusinessSettings` | admin, manager | Change the business name, location, address, phone and logo |
+| `settings.hours` | `GeneralPermissions.ManageStoreHours` | admin, manager | Change the weekly hours, holidays and end of day |
+| `settings.hours.channels` | `GeneralPermissions.ManageChannelSchedules` | admin | Change a channel's own hours (also needs `settings.hours`) |
+| `settings.channels` | `GeneralPermissions.ManageOrderChannels` | admin | Change the ordering channels (page is a placeholder) |
+| `settings.taxes` | `GeneralPermissions.ManageTaxesAndFees` | admin | Change taxes and fees (page is a placeholder) |
+| `themes.change` | `GeneralPermissions.UserAllowThemeChange` | admin, manager, staff | Change one's own theme |
+| `terminal.view` | `TerminalPermissions.ViewOrderTerminal` | admin, manager, staff | Load the staff order terminal, including its setup |
+| `orders.manage` | `OrderingPermissions.ManageOrders` | admin, manager | Look up, change, refund and cancel any order (page is a placeholder) |
+| `orders.stages` | `OrderingPermissions.ManageStages` | admin | Change the stage chain (page is a placeholder) |
+| `catalog.manage` | `CatalogPermissions.ManageCatalog` | admin, manager | Change products, options, categories and media (pages are placeholders) |
+| `promotions.manage` | `CatalogPermissions.ManagePromotions` | admin, manager | Change coupons and discounts (page is a placeholder) |
+| `users.create` | `UserPermissions.CreateAccounts` | admin, manager | Add accounts; without `users.grant`, only with the default roles ([Accounts](../Accounts/README.md)) |
+| `users.reset_password` | `UserPermissions.ResetPasswords` | admin, manager | Reset the password of an account within reach |
+| `users.manage` | `UserPermissions.ManageAccounts` | admin | Change email addresses; disable, enable and unlock accounts within reach |
+| `users.grant` | `UserPermissions.GrantAccess` | admin | Give and take away roles and individual permissions, only ones the holder has |
+| `roles.manage` | `UserPermissions.ManageRoles` | none (system admins only) | Add, rename, edit and delete roles within reach, and choose the default roles |
 | `devices.enroll` | `DevicePermissions.Enroll` | admin | Approve a browser or machine as a device, creating devices while doing so |
-| `terminal.view` | `TerminalPermissions.ViewOrderTerminal` (`Ui/Staff/Permissions/`) | admin, manager, staff | Load the staff order terminal, including its setup |
-| `permissions.manage` | `AccessControlPermissions.Manage` | admin | Manage roles, membership and grants. Holders can give themselves any permission, but can't touch `system_admin` membership |
+| `devices.manage` | `DevicePermissions.Manage` | admin | Rename, disable and remove enrolled devices (pages are placeholders) |
+| `system.manage` | `SystemPermissions.ManageSystem` | admin | Email and SMS delivery, the keyring, plugins, backups and logs (pages are placeholders) |
+
+Permission classes without a folder above live in `Permissions/`.
 
 ## Rules for UI code
 
@@ -43,14 +63,16 @@ by `EnsureCoreUserRolesCreated` (`Extensions/AspNet/WebApplicationExtensions.cs`
 - Only new `Ui/*` controllers use permissions. Legacy `Areas/*` controllers keep their role checks until they are
   deleted.
 - A device credential never satisfies a permission. A registered terminal still needs a signed-in user.
-- Changing who is in `system_admin` is gated by `[RequiresSystemAdmin]`, not by a permission.
+- A page whose actions need different permissions is gated with `[RequiresAnyPermission(...)]` (or
+  `PermissionPolicies.AnyOf(...)` for a nav node), and each action still checks its own.
+- Only a system admin changes who is in `system_admin`; the account service enforces it.
 
 ## Implementation status
 
 | Component | Status | Notes |
 |---|---|---|
 | Declaring (`IPermissionSet`, `[Permission]`, catalog scan) | **Built** | All declaration errors reported at once at startup |
-| Policies (`OosPermissionPolicyProvider`, `[RequiresPermission]`) | **Built** | Any declared key is a policy name |
+| Policies (`OosPermissionPolicyProvider`, `[RequiresPermission]`, `[RequiresAnyPermission]`) | **Built** | Any declared key is a policy name; `PermissionPolicies.AnyOf` names any-of policies |
 | `IPermissionService` (`IdentityPermissionService`) | **Built** | Checks, reads, grant and membership edits |
 | Default-role seeding | **Built** | Once per key per install; record in the bootstrap config |
 | `system_admin` role, `[RequiresSystemAdmin]`, guarded managers | **Built** | Last member can't be removed or deleted; role can't be changed |
@@ -72,5 +94,5 @@ by `EnsureCoreUserRolesCreated` (`Extensions/AspNet/WebApplicationExtensions.cs`
 - **The `system_admin` guards only cover `UserManager`/`RoleManager`.** Writing to the Identity tables directly
   gets past them. Two system admins removed at the same moment could both pass the last-member check.
 - **Role membership changes end the user's other sessions.** `AddUserToRoleAsync`/`RemoveUserFromRoleAsync` update
-  the security stamp, so the user's cookies are rejected at the next stamp check (Identity's default interval,
-  30 minutes). Permissions themselves apply at once either way.
+  the security stamp, so the user's cookies are rejected at the next stamp check (every minute; `RunOOS` sets
+  `SecurityStampValidatorOptions.ValidationInterval`). Permissions themselves apply at once either way.

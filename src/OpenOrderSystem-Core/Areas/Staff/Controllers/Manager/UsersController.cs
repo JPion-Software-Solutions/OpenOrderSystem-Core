@@ -8,6 +8,7 @@ using OpenOrderSystem.Core.Areas.Staff.ViewModels.Users;
 using OpenOrderSystem.Core.Data;
 using OpenOrderSystem.Core.Services.EmailService.Interfaces;
 using OpenOrderSystem.Core.Services.Sms.Interfaces;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Areas.Staff.Controllers.Manager
 {
@@ -16,13 +17,13 @@ namespace OpenOrderSystem.Core.Areas.Staff.Controllers.Manager
     [Authorize(Roles = "admin")]
     public class UsersController : Controller
     {
-        private UserManager<IdentityUser> _userManager;
+        private UserManager<OosUser> _userManager;
         private ILogger<UsersController> _logger;
         private ApplicationDbContext _context;
         private ISmsService _smsService;
         private IEmailService _emailService;
 
-        public UsersController(UserManager<IdentityUser> userManager, ILogger<UsersController> logger, ApplicationDbContext context,
+        public UsersController(UserManager<OosUser> userManager, ILogger<UsersController> logger, ApplicationDbContext context,
             ISmsService smsService, IEmailService emailService)
         {
             _userManager = userManager;
@@ -73,7 +74,7 @@ namespace OpenOrderSystem.Core.Areas.Staff.Controllers.Manager
                     }
                 }
 
-                var user = Activator.CreateInstance<IdentityUser>();
+                var user = Activator.CreateInstance<OosUser>();
 
                 user.UserName = model.Username;
                 user.NormalizedUserName = model.Username.Normalize();

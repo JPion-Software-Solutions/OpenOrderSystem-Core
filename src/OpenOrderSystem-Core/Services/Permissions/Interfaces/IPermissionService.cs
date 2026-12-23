@@ -17,9 +17,9 @@ namespace OpenOrderSystem.Core.Services.Permissions.Interfaces;
 /// </para>
 /// <para>
 /// Nothing here refuses an edit for being risky (freedom to be stupid): revoking every
-/// <c>permissions.manage</c> grant, or granting <c>devices.*</c> to everyone, is allowed. The admin UI adds
-/// the friction. The one exception is the system admin role, which keeps the system manageable: it
-/// can't be given or lose grants, and its last member can't be removed (see <see cref="OosUserManager"/>
+/// <c>users.grant</c> grant, or granting <c>devices.*</c> to everyone, is allowed. The admin UI and
+/// <see cref="Accounts.Interfaces.IUserAccountService"/> add the friction. The one exception is the system
+/// admin role, which keeps the system manageable: it can't be given or lose grants, and its last member can't be removed (see <see cref="OosUserManager"/>
 /// and <see cref="OosRoleManager"/>).
 /// </para>
 /// </remarks>

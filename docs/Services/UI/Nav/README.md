@@ -5,7 +5,7 @@ instead of hand-written view markup such as `Areas/Staff/Views/Shared/_AdminNavL
 
 **Source:** `Services/UI/Nav/`
 
-> **Status:** the dashboard layout (`Ui/Staff/Dashboard/_DashboardLayout.cshtml`) renders the menu. Core's nodes
+> **Status:** the dashboard layout (`Ui/Staff/Shared/_DashboardLayout.cshtml`) renders the menu. Core's nodes
 > are registered by `Ui/Staff/Dashboard/DashboardNav.cs` at startup; so far only the dashboard home. The legacy
 > admin nav is still `_AdminNavLinks.cshtml`.
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the categories page. The key matches its nav node (DashboardNav.Keys.CatalogCategories). -->
+<OosHelpTopic key="dashboard.catalog.categories" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Categories</title>
+    <summary>
+        <p>The groups products are listed in on the menu. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

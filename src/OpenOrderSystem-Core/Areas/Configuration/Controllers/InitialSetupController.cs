@@ -10,6 +10,7 @@ using OpenOrderSystem.Core.Data.DataModels;
 using System.Security.Cryptography;
 using System.Text;
 using OpenOrderSystem.Core.Services.EmailService.Interfaces;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Areas.Configuration.Controllers
 {
@@ -20,15 +21,15 @@ namespace OpenOrderSystem.Core.Areas.Configuration.Controllers
         private readonly ConfigurationService _configurationService;
         private readonly IEmailService _emailService;
         private readonly ISmsService _smsService;
-        private readonly UserManager<IdentityUser> _userManager;
-        private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly UserManager<OosUser> _userManager;
+        private readonly SignInManager<OosUser> _signInManager;
         private readonly ApplicationDbContext _context;
         private readonly ILogger<InitialSetupController> _logger;
 
         public InitialSetupController(ConfigurationService configurationService,
             IEmailService emailService, ISmsService smsService,
-            UserManager<IdentityUser> userManager,
-            SignInManager<IdentityUser> signInManager,
+            UserManager<OosUser> userManager,
+            SignInManager<OosUser> signInManager,
             ApplicationDbContext context, ILogger<InitialSetupController> logger)
         {
             _configurationService = configurationService;
@@ -88,7 +89,7 @@ namespace OpenOrderSystem.Core.Areas.Configuration.Controllers
                     return View(model);
                 }
 
-                var newUser = Activator.CreateInstance<IdentityUser>();
+                var newUser = Activator.CreateInstance<OosUser>();
 
                 newUser.UserName = model.Username;
                 newUser.NormalizedUserName = model.Username.Normalize();

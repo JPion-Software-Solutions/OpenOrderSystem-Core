@@ -9,8 +9,8 @@ namespace OpenOrderSystem.Core.Services.Permissions.Authorization;
 /// <summary>
 /// Makes every declared permission key usable as a policy name, so
 /// <c>[Authorize(Policy = DevicePermissions.Enroll)]</c> (or <see cref="RequiresPermissionAttribute"/>) works
-/// without registering a policy per permission. Also provides the
-/// <see cref="RequiresSystemAdminAttribute.PolicyName"/> policy.
+/// without registering a policy per permission. Also provides <see cref="PermissionPolicies.AnyOf"/> policies (any one
+/// of several permissions) and the <see cref="RequiresSystemAdminAttribute.PolicyName"/> policy.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -50,6 +50,9 @@ public sealed class OosPermissionPolicyProvider(
         if (policyName == RequiresSystemAdminAttribute.PolicyName)
             return SystemAdminPolicy;
 
+        if (PermissionPolicies.ParseAnyOf(policyName) is { } anyOf)
+            return _policies.GetOrAdd(policyName, _ => BuildAnyOfPolicy(policyName, anyOf));
+
         if (await _fallback.GetPolicyAsync(policyName) is { } registered)
             return registered;
 
@@ -74,6 +77,23 @@ public sealed class OosPermissionPolicyProvider(
     private static AuthorizationPolicy BuildPermissionPolicy(string permission) => IdentityOnly()
         .AddRequirements(new PermissionRequirement(permission))
         .Build();
+
+    /// <summary>
+    /// A policy met by any of the declared keys. Undeclared keys are left out with a warning; with none declared,
+    /// everyone is denied.
+    /// </summary>
+    private AuthorizationPolicy BuildAnyOfPolicy(string policyName, string[] keys)
+    {
+        var declared = keys.Where(k => catalog.TryGet(k, out _)).ToArray();
+        foreach (var key in keys.Except(declared, StringComparer.Ordinal))
+            logger.LogWarning(
+                "Permission {Permission} in policy {Policy} is not declared (was its plugin removed?). It never matches.",
+                key, policyName);
+
+        return declared.Length == 0
+            ? IdentityOnly().RequireAssertion(_ => false).Build()
+            : IdentityOnly().AddRequirements(new AnyPermissionRequirement(declared)).Build();
+    }
 
     private AuthorizationPolicy BuildDenyPolicy(string key)
     {

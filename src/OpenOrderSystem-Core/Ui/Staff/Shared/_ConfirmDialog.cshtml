@@ -1,11 +1,12 @@
-@* Asks before a form marked data-confirm="question" submits (js/dashboard/hours.js). One per page. *@
+@* Asks before a form marked data-confirm="question" submits (js/dashboard/dialogs.js). One per page. The confirm
+   button reads the form's data-confirm-action, or "Remove" without one. *@
 <dialog id="confirm-dialog" class="settings-dialog confirm-dialog" aria-labelledby="confirm-dialog-title">
     <form method="dialog">
         <h2 id="confirm-dialog-title">Are you sure?</h2>
         <p data-confirm-message></p>
         <div class="dialog-actions">
             <button type="submit" value="cancel" class="dialog-button" autofocus>Cancel</button>
-            <button type="submit" value="confirm" class="dialog-button dialog-button-danger">Remove</button>
+            <button type="submit" value="confirm" class="dialog-button dialog-button-danger" data-confirm-button>Remove</button>
         </div>
     </form>
 </dialog>

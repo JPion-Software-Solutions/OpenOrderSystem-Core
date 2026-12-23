@@ -26,7 +26,7 @@ namespace OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours;
 /// schedule for a holiday closes every channel.
 /// </remarks>
 [OosUiActiveMode("run_oos")]
-[NavOwner(DashboardNav.SettingsHours)]
+[NavOwner(DashboardNav.Keys.SettingsHours)]
 [RequiresPermission(GeneralPermissions.ManageStoreHours)]
 public class HoursController(
     IConfigurationStore config,

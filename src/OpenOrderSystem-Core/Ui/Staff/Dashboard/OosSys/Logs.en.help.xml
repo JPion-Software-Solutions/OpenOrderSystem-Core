@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the logs page. The key matches its nav node (DashboardNav.Keys.SystemLogs). -->
+<OosHelpTopic key="dashboard.system.logs" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Logs</title>
+    <summary>
+        <p>What the system has recorded, for finding out what went wrong. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

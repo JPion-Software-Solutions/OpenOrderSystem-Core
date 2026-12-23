@@ -1,10 +1,11 @@
 @using System.Globalization
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard
 @using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.Hours
 @model HoursGeneralDto
 
 @{
     ViewBag.Title = "Hours";
-    ViewData["HelpKey"] = "dashboard.settings.hours";
+    ViewData["HelpKey"] = DashboardNav.Keys.SettingsHours;
     Layout = "_DashboardLayout";
 
     var hours = (HoursController.StoredHours)ViewData[nameof(HoursController.StoredHours)]!;

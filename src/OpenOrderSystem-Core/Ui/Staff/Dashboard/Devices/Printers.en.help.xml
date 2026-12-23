@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the printers page. The key matches its nav node (DashboardNav.Keys.DevicesPrinters). -->
+<OosHelpTopic key="dashboard.devices.printers" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Printers</title>
+    <summary>
+        <p>The receipt and kitchen printers, and what each one prints. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

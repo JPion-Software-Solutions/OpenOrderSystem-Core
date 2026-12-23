@@ -14,6 +14,7 @@ using OpenOrderSystem.Core.Areas.Staff.ViewModels.OrderTerminal;
 using OpenOrderSystem.Core.Models;
 using System.Net.Http.Headers;
 using System.Text.Json.Serialization.Metadata;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Areas.Staff.Controllers
 {
@@ -22,12 +23,12 @@ namespace OpenOrderSystem.Core.Areas.Staff.Controllers
     public class OrderTerminalController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly SignInManager<OosUser> _signInManager;
         private readonly StaffTerminalMonitoringService _staffTMS;
         private readonly CartService _cartService;
         private readonly ITimeNormalizationService _timeService;
 
-        public OrderTerminalController(ApplicationDbContext context, SignInManager<IdentityUser> signInManager,
+        public OrderTerminalController(ApplicationDbContext context, SignInManager<OosUser> signInManager,
             StaffTerminalMonitoringService staffTMS, CartService cartService, ITimeNormalizationService timeService)
         {
             _context = context;

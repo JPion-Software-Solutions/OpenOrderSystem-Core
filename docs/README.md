@@ -16,6 +16,8 @@ that area and links to its topic files.
 | Event bus (system events, raising them, rules and actions) | [Services/EventBus](Services/EventBus/README.md) |
 | Email (sending, SMTP security, templates, email settings and the keyring) | [Services/EmailService](Services/EmailService/README.md) |
 | Permissions (declaring, checking, grants, roles, default roles) | [Services/Permissions](Services/Permissions/README.md) |
+| Accounts and roles (the accounts people sign in with, roles and their permissions, default roles) | [Services/Accounts](Services/Accounts/README.md) |
+| Pages (the `Ui/` folder: feature folders, routes, view lookup, IDE support) | [Ui](Ui/README.md) |
 | Icons (icon keys, icon packs, the Default Pack) | [Services/UI/Theme/Icons](Services/UI/Theme/Icons/README.md) |
 | Navigation (nav menu model, targets, policies) | [Services/UI/Nav](Services/UI/Nav/README.md) |
 

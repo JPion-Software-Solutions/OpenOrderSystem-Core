@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the plugins page. The key matches its nav node (DashboardNav.Keys.SystemPlugins). -->
+<OosHelpTopic key="dashboard.system.plugins" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Plugins</title>
+    <summary>
+        <p>The plugins that add features to the system. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

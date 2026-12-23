@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Ui.Auth.TwoFactor;
 
@@ -20,10 +21,10 @@ public class TwoFactorController : Controller
     private const int RecoveryCodeCount = 10;
 
     private readonly ILogger<TwoFactorController> _logger;
-    private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly SignInManager<OosUser> _signInManager;
+    private readonly UserManager<OosUser> _userManager;
 
-    public TwoFactorController(ILogger<TwoFactorController> logger, SignInManager<IdentityUser> signInManager, UserManager<IdentityUser> userManager)
+    public TwoFactorController(ILogger<TwoFactorController> logger, SignInManager<OosUser> signInManager, UserManager<OosUser> userManager)
     {
         _logger = logger;
         _signInManager = signInManager;
@@ -175,7 +176,7 @@ public class TwoFactorController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<EnableAuthenticatorModel> BuildEnableModelAsync(IdentityUser user)
+    private async Task<EnableAuthenticatorModel> BuildEnableModelAsync(OosUser user)
     {
         var key = await _userManager.GetAuthenticatorKeyAsync(user);
         if (string.IsNullOrEmpty(key))
@@ -194,7 +195,7 @@ public class TwoFactorController : Controller
         };
     }
 
-    private async Task<RecoveryCodesModel> GenerateRecoveryCodesAsync(IdentityUser user)
+    private async Task<RecoveryCodesModel> GenerateRecoveryCodesAsync(OosUser user)
     {
         var codes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount);
         _logger.LogInformation($"User {user.UserName} generated new two factor recovery codes.");

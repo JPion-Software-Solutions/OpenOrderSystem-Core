@@ -38,6 +38,7 @@ using OpenOrderSystem.Core.Services.UI.Theme.Icons;
 using OpenOrderSystem.Core.Services.UI.Theme.Icons.BuiltinPacks;
 using OpenOrderSystem.Core.Services.UI.Dashboard;
 using OpenOrderSystem.Core.Ui.Staff.Dashboard;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 using OpenOrderSystem.Core.Services.UI.Dashboard.Interfaces;
 using OpenOrderSystem.Core.Services.UI.Help;
 using OpenOrderSystem.Core.Services.Addresses;
@@ -51,6 +52,8 @@ using OpenOrderSystem.Core.Utilities;
 using Quartz;
 using Serilog;
 using SixLabors.ImageSharp.Processing;
+using OpenOrderSystem.Core.Services.Accounts;
+using OpenOrderSystem.Core.Services.Accounts.Interfaces;
 
 namespace OpenOrderSystem.Core.Bootstrapper.BootModes;
 
@@ -204,6 +207,9 @@ public class RunOosBootstrap : IBootMode
         // The ordering channels schedules can use, until channels are configurable.
         _bob.Services.AddSingleton<IOrderChannelCatalog, BuiltInOrderChannelCatalog>();
         _bob.Services.AddScoped<IDashboardSummaryService, DashboardSummaryService>();
+        _bob.Services.AddScoped<IUserAccountService, UserAccountService>();
+        _bob.Services.AddScoped<IRoleService, RoleService>();
+        _bob.Services.AddSingleton<IDefaultRolesStore>(new BootstrapDefaultRolesStore(Configuration));
         _bob.Services.AddScoped<TerminalConfigValidator>();
         _bob.Services.AddScoped<UnenrolledTerminalConfigStore>();
         _bob.Services.AddSingleton<IDeviceJobQueue, NoOpDeviceJobQueue>();
@@ -218,7 +224,7 @@ public class RunOosBootstrap : IBootMode
         _bob.AddOosPermissions(Configuration);
 
         _bob.Services.AddHttpClient();
-        _bob.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+        _bob.Services.AddIdentity<OosUser, IdentityRole>(options =>
             {
                 options.SignIn.RequireConfirmedAccount = false;
                 options.Password.RequireUppercase = false;
@@ -227,6 +233,12 @@ public class RunOosBootstrap : IBootMode
             })
             .AddEntityFrameworkStores<OosDbContext>()
             .AddDefaultTokenProviders();
+
+        // How often a signed-in session checks its account's security stamp. Disabling an account, resetting its
+        // password or changing its roles updates the stamp, so this is how long such a change can take to sign it
+        // out. Identity's default is 30 minutes; one minute matches the permission cache (IdentityPermissionService).
+        _bob.Services.Configure<SecurityStampValidatorOptions>(options =>
+            options.ValidationInterval = TimeSpan.FromMinutes(1));
 
         _bob.Services.ConfigureApplicationCookie(options =>
         {

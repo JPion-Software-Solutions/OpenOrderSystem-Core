@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the products page. The key matches its nav node (DashboardNav.Keys.CatalogProducts). -->
+<OosHelpTopic key="dashboard.catalog.products" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Products</title>
+    <summary>
+        <p>The products customers can order, with their prices and descriptions. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

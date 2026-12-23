@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the stages page. The key matches its nav node (DashboardNav.Keys.OrderingStages). -->
+<OosHelpTopic key="dashboard.ordering.stages" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Stages</title>
+    <summary>
+        <p>The steps an order moves through on the staff terminal, from the queue to done. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

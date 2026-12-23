@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Data.DataModels;
 using OpenOrderSystem.Core.Data.DataModels.DiscountCodes;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 using OpenOrderSystem.Core.Data.DataModels.V2.Core;
 using OpenOrderSystem.Core.Data.Interfaces;
 
@@ -33,6 +35,18 @@ namespace OpenOrderSystem.Core.Data
                 .HasMany(i => i.OrderLines)
                 .WithMany(ol => ol.Ingredients)
                 .UsingEntity("IngredientOrderLine");
+
+            // The legacy schema keeps plain IdentityUser. MaintenanceBypassToken is shared with OosDbContext, where
+            // IssuedBy is an OosUser; here the navigation is dropped and IssuedById stays a foreign key to
+            // AspNetUsers, so this model (and its snapshot) doesn't change. Without this, EF would map OosUser as a
+            // subtype of IdentityUser, adding a discriminator column and the ApiKeys table to the legacy database.
+            bob.Ignore<OosUser>();
+            bob.Ignore<ApiKey>();
+            bob.Entity<MaintenanceBypassToken>()
+                .Ignore(t => t.IssuedBy)
+                .HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(t => t.IssuedById);
         }
 
         public Task<int> SaveChangesAsync() => base.SaveChangesAsync();

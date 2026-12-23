@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the orders page. The key matches its nav node (DashboardNav.Keys.OrderingOrders). -->
+<OosHelpTopic key="dashboard.ordering.orders" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Orders</title>
+    <summary>
+        <p>Every order, past and present: look one up, change it, refund it or cancel it. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

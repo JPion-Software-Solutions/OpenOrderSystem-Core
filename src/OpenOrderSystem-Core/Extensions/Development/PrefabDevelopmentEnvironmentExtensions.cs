@@ -6,6 +6,7 @@ using OpenOrderSystem.Core.Data;
 using OpenOrderSystem.Core.DevelopmentTools;
 using OpenOrderSystem.Core.Services.Permissions;
 using Quartz.Xml.JobSchedulingData20;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Extensions.Development;
 
@@ -56,7 +57,7 @@ public static class PrefabDevelopmentEnvironmentExtensions
         
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var userManger = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var userManger = scope.ServiceProvider.GetRequiredService<UserManager<OosUser>>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<WebApplication>>();
         var httpClient = scope.ServiceProvider.GetRequiredService<HttpClient>();
 
@@ -100,9 +101,9 @@ public static class PrefabDevelopmentEnvironmentExtensions
     /// Creates a development user with the given credentials and roles. The password is hashed directly
     /// so the simple dev defaults bypass the production password policy.
     /// </summary>
-    private static async Task CreateDevUser(UserManager<IdentityUser> userManager, AccountCredentials credentials, string[] roles)
+    private static async Task CreateDevUser(UserManager<OosUser> userManager, AccountCredentials credentials, string[] roles)
     {
-        var user = new IdentityUser { UserName = credentials.username };
+        var user = new OosUser { UserName = credentials.username };
         user.PasswordHash = userManager.PasswordHasher.HashPassword(user, credentials.password);
 
         var result = await userManager.CreateAsync(user);

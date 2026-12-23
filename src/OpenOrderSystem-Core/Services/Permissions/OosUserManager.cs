@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Services.Permissions;
 
@@ -14,29 +15,29 @@ namespace OpenOrderSystem.Core.Services.Permissions;
 /// password of the last system admin, is allowed; recovery mode can fix those.
 /// </para>
 /// <para>
-/// Registered in place of <c>UserManager&lt;IdentityUser&gt;</c> by
+/// Registered in place of <c>UserManager&lt;OosUser&gt;</c> by
 /// <c>PermissionBuilderExtensions.AddOosPermissions</c>, so every caller gets it, legacy code included.
 /// Only writes made straight to the database get past it.
 /// </para>
 /// </remarks>
 public class OosUserManager(
-    IUserStore<IdentityUser> store,
+    IUserStore<OosUser> store,
     IOptions<IdentityOptions> optionsAccessor,
-    IPasswordHasher<IdentityUser> passwordHasher,
-    IEnumerable<IUserValidator<IdentityUser>> userValidators,
-    IEnumerable<IPasswordValidator<IdentityUser>> passwordValidators,
+    IPasswordHasher<OosUser> passwordHasher,
+    IEnumerable<IUserValidator<OosUser>> userValidators,
+    IEnumerable<IPasswordValidator<OosUser>> passwordValidators,
     ILookupNormalizer keyNormalizer,
     IdentityErrorDescriber errors,
     IServiceProvider services,
-    ILogger<UserManager<IdentityUser>> logger)
-    : UserManager<IdentityUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators,
+    ILogger<UserManager<OosUser>> logger)
+    : UserManager<OosUser>(store, optionsAccessor, passwordHasher, userValidators, passwordValidators,
         keyNormalizer, errors, services, logger)
 {
     /// <summary>The error code returned when a change would leave no system admin.</summary>
     public const string LastSystemAdminCode = "LastSystemAdmin";
 
     /// <summary>Deletes a user, unless they are the last system admin.</summary>
-    public override async Task<IdentityResult> DeleteAsync(IdentityUser user)
+    public override async Task<IdentityResult> DeleteAsync(OosUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
         if (await IsLastSystemAdminAsync(user))
@@ -45,7 +46,7 @@ public class OosUserManager(
     }
 
     /// <summary>Removes a user from a role, unless it would leave <see cref="OosRoles.SystemAdmin"/> empty.</summary>
-    public override async Task<IdentityResult> RemoveFromRoleAsync(IdentityUser user, string role)
+    public override async Task<IdentityResult> RemoveFromRoleAsync(OosUser user, string role)
     {
         ArgumentNullException.ThrowIfNull(user);
         if (OosRoles.IsSystemAdmin(role) && await IsLastSystemAdminAsync(user))
@@ -54,7 +55,7 @@ public class OosUserManager(
     }
 
     /// <summary>Removes a user from roles, unless it would leave <see cref="OosRoles.SystemAdmin"/> empty.</summary>
-    public override async Task<IdentityResult> RemoveFromRolesAsync(IdentityUser user, IEnumerable<string> roles)
+    public override async Task<IdentityResult> RemoveFromRolesAsync(OosUser user, IEnumerable<string> roles)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(roles);
@@ -65,14 +66,14 @@ public class OosUserManager(
     }
 
     /// <summary>Whether <paramref name="user"/> is a system admin and no one else is.</summary>
-    private async Task<bool> IsLastSystemAdminAsync(IdentityUser user)
+    private async Task<bool> IsLastSystemAdminAsync(OosUser user)
     {
         if (!SupportsUserRole || !await IsInRoleAsync(user, OosRoles.SystemAdmin)) return false;
         var members = await GetUsersInRoleAsync(OosRoles.SystemAdmin);
         return members.All(m => m.Id == user.Id);
     }
 
-    private static IdentityResult LastSystemAdminRemoval(IdentityUser user) =>
+    private static IdentityResult LastSystemAdminRemoval(OosUser user) =>
         LastSystemAdmin($"\"{user.UserName}\" is the last system admin and can't be removed from {OosRoles.SystemAdmin}. Make someone else a system admin first.");
 
     private static IdentityResult LastSystemAdmin(string description) =>

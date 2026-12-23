@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the roles page. The key matches its nav node (DashboardNav.Keys.UsersRoles). -->
+<OosHelpTopic key="dashboard.users.roles" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Roles</title>
+    <summary>
+        <p>Roles group permissions, so each person gets what their job needs. Make a role for each kind of job,
+            then put people in roles on the Accounts page.</p>
+    </summary>
+
+    <entry id="list" target="dashboard.users.roles.list">
+        <term>The role list</term>
+        <body>
+            <p>Every role, with how many people are in it and the permissions it gives. <strong>Default</strong>
+                marks the roles new accounts get.</p>
+        </body>
+    </entry>
+
+    <entry id="permissions" target="dashboard.users.roles.permissions">
+        <term>A role's permissions</term>
+        <body>
+            <p>Everyone in the role gets every permission it has, and changes apply to them at once. You can only
+                give a role permissions you have yourself.</p>
+        </body>
+    </entry>
+
+    <entry id="defaults" target="dashboard.users.roles.defaults">
+        <term>Default roles</term>
+        <body>
+            <p>The roles a new account gets when nobody chooses its roles. That's always the case when it's added
+                by someone who can add accounts but can't give roles, so they can only add accounts whose default
+                roles have no permission they lack.</p>
+            <p>The system admin role can never be a default.</p>
+        </body>
+    </entry>
+
+    <entry id="delete" target="dashboard.users.roles.delete">
+        <term>Deleting a role</term>
+        <body>
+            <p>The people in it lose its permissions straight away, but keep their accounts and any other roles.
+                It can't be undone: to bring the role back, add it again and put people back in it.</p>
+        </body>
+    </entry>
+
+    <entry id="reach" target="dashboard.users.roles.reach">
+        <term>Roles you can't change</term>
+        <body>
+            <p>You can only change or delete a role whose permissions you all have, so nobody can give out more
+                access than their own.</p>
+        </body>
+    </entry>
+
+    <entry id="system-admin" target="dashboard.users.roles.system-admin">
+        <term>The system admin role</term>
+        <body>
+            <p>Has every permission, including ones added later by updates and plugins. It can't be changed or
+                deleted, and there's always at least one system admin.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

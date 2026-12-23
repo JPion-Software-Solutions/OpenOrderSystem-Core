@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the sales page. The key matches its nav node (DashboardNav.Keys.ReportsSales). -->
+<OosHelpTopic key="dashboard.reports.sales" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Sales</title>
+    <summary>
+        <p>Sales over any range of days, by product, category and channel. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

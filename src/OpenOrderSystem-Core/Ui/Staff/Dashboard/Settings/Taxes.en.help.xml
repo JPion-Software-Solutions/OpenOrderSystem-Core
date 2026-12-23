@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the taxes and fees page. The key matches its nav node (DashboardNav.Keys.SettingsTaxes). -->
+<OosHelpTopic key="dashboard.settings.taxes" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Taxes &amp; fees</title>
+    <summary>
+        <p>The tax rates and fees added to orders, and which products they apply to.</p>
+    </summary>
+</OosHelpTopic>

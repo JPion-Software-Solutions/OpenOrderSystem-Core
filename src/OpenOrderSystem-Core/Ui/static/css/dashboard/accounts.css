@@ -1,0 +1,215 @@
+/*!
+ * Styles for the accounts page (Ui/Staff/Dashboard/Users/Accounts.cshtml). Cards, forms and dialogs come from
+ * settings.css, which the page also loads.
+ *
+ * Open Order System (OOS) Core
+ * Copyright (C) 2025-2026 JPion Software Solutions, LLC
+ * Contact: contact@jpion.codes
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Centered by main.css; this caps the width. */
+.accounts-page {
+    max-inline-size: 48rem;
+    display: grid;
+    gap: 1rem;
+
+    > * {
+        min-inline-size: 0;
+    }
+
+    > h2 {
+        font-size: 1.375rem;
+        font-weight: 600;
+    }
+}
+
+.account-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.account-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding-block: 1rem;
+
+    .channel-card-actions {
+        flex-wrap: wrap;
+        margin-block-start: 0;
+    }
+
+    form {
+        display: contents;
+    }
+
+    h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    &.is-disabled .account-summary {
+        opacity: 0.7;
+    }
+}
+
+.account-summary {
+    flex: 1 1 16rem;
+    display: grid;
+    gap: 0.375rem;
+    min-inline-size: 0;
+}
+
+.account-email {
+    color: var(--text-2);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.account-note {
+    color: var(--text-3);
+    font-size: 0.8125rem;
+}
+
+/* Small labels beside the user name: You, Disabled, Locked. */
+.account-badge {
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-2);
+    background-color: var(--surface-sunken);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.account-badge-disabled {
+    color: var(--error-text);
+    background-color: var(--error-soft);
+    border-color: var(--error-border);
+}
+
+.account-badge-locked {
+    color: var(--warning-text);
+    background-color: var(--warning-soft);
+    border-color: var(--warning-border);
+}
+
+.account-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        padding: 0.0625rem 0.5rem;
+        border-radius: 6px;
+        color: var(--accent-text);
+        background-color: var(--accent-soft);
+        font-size: 0.8125rem;
+    }
+
+    /* A permission given to the account itself, not through a role. */
+    li.account-grant {
+        color: var(--text-2);
+        background-color: transparent;
+        box-shadow: inset 0 0 0 1px var(--border);
+    }
+}
+
+.account-add {
+    justify-self: start;
+}
+
+.text-button.text-button-danger {
+    color: var(--error-text);
+}
+
+/* The role checkboxes in the add and edit dialogs. */
+.role-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+        margin-block-end: 0.5rem;
+        font-weight: 500;
+    }
+
+    .form-hint {
+        grid-column: 1 / -1;
+    }
+}
+
+.role-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input {
+        inline-size: 1rem;
+        block-size: 1rem;
+        accent-color: var(--accent);
+    }
+}
+
+/* The extra-permission checkboxes: one column of longer names, scrolling when there are many. */
+.permission-choices {
+    grid-template-columns: 1fr;
+}
+
+.permission-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.5rem 1rem;
+    max-block-size: 14rem;
+    overflow-y: auto;
+    padding-block: 0.25rem;
+}
+
+/* The default roles form under the role list. */
+.role-defaults {
+    margin-block-start: 1.5rem;
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .form-hint {
+        margin: 0;
+    }
+}
+
+/* A permission that no longer exists: it matches nothing, so it reads muted. */
+.role-choice.is-retired span,
+.account-roles li.is-retired {
+    color: var(--text-3);
+}

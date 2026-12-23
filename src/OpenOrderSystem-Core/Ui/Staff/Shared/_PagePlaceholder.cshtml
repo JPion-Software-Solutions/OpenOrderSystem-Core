@@ -1,0 +1,12 @@
+@* The body of a dashboard page that isn't built yet: its title (ViewBag.Title), a line on what it will be for
+   (ViewData["Intro"]) and a notice. A stub view sets those two and renders this, so the page's nav node, permission
+   and help can be in place before the page is. Styled by .page-placeholder in css/dashboard/main.css. *@
+<div class="page-placeholder">
+    <h2>@ViewBag.Title</h2>
+    @if (ViewData["Intro"] is string intro)
+    {
+        <p class="page-placeholder-intro">@intro</p>
+    }
+
+    <p class="page-placeholder-notice" role="status">This page isn't ready yet.</p>
+</div>

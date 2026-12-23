@@ -1,0 +1,472 @@
+@using OpenOrderSystem.Core.Services.Accounts
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Users
+@model UsersController.AccountsPage
+
+@{
+    ViewBag.Title = "Accounts";
+    Layout = "_DashboardLayout";
+
+    var access = Model.Access;
+    var saved = TempData[UsersController.SavedMessageKey] as string;
+    var newDto = Model.Posted as NewAccountDto;
+    // A failed form shows its errors in its dialog. When that dialog isn't on the page (the account went out of
+    // reach, say), they go in the summary above the list instead.
+    var postedInDialog = Model.Posted switch
+    {
+        NewAccountDto => access.CanCreateNow,
+        EditAccountDto edit => Model.Rows.Any(r => r.Id == edit.Id && Model.CanEdit(r)),
+        ResetPasswordDto reset => access.CanResetPasswords && Model.Rows.Any(r => r.Id == reset.Id && Model.CanReach(r)),
+        _ => false,
+    };
+    var defaultRolesText = access.DefaultRoles.Count > 0
+        ? string.Join(", ", access.DefaultRoles.Select(AccountText.Role))
+        : "none";
+
+    List<string> Errors(string key) => ViewData.ModelState.TryGetValue(key, out var entry)
+        ? entry.Errors.Select(e => e.ErrorMessage).ToList()
+        : [];
+
+    string? Invalid(List<string> errors) => errors.Count > 0 ? "input-validation-error" : null;
+
+    // Every form carries the list's tab, sort and page, so the page comes back as it was after a change.
+    var listState = Model.State;
+    void ListFields()
+    {
+        <input type="hidden" name="@AccountListState.TabField" value="@listState.TabValue" />
+        <input type="hidden" name="@AccountListState.SortField" value="@listState.SortValue" />
+        <input type="hidden" name="@AccountListState.PageField" value="@listState.Page" />
+    }
+
+    string ListUrl(AccountListState state) => Url.Action("Accounts", state.RouteValues())!;
+
+    void ErrorList(List<string> errors)
+    {
+        if (errors.Count > 0)
+        {
+            <ul class="form-error form-error-list">
+                @foreach (var error in errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        }
+    }
+
+    // Choices the user can't change still go back with the form (as hidden inputs), so saving keeps them.
+    void RoleChoices(IReadOnlyCollection<string> chosen)
+    {
+        <fieldset class="role-choices" data-help="dashboard.users.accounts.roles">
+            <legend>Roles</legend>
+            @foreach (var role in access.AssignableRoles)
+            {
+                <label class="role-choice">
+                    <input type="checkbox" name="Roles" value="@role" checked="@chosen.Contains(role)" />
+                    <span>@AccountText.Role(role)</span>
+                </label>
+            }
+            @foreach (var role in chosen.Except(access.AssignableRoles))
+            {
+                <label class="role-choice">
+                    <input type="checkbox" checked disabled />
+                    <input type="hidden" name="Roles" value="@role" />
+                    <span>@AccountText.Role(role)</span>
+                </label>
+            }
+            <p class="form-hint">An account gets every permission its roles have.</p>
+        </fieldset>
+    }
+
+    void PermissionChoices(IReadOnlyCollection<string> chosen)
+    {
+        var grantable = access.GrantablePermissions;
+        <fieldset class="role-choices permission-choices" data-help="dashboard.users.accounts.permissions">
+            <legend>Extra permissions</legend>
+            <p class="form-hint">On top of what the roles give. You can only give permissions you have.</p>
+            <div class="permission-list">
+                @foreach (var permission in grantable)
+                {
+                    <label class="role-choice" title="@permission.Description">
+                        <input type="checkbox" name="Grants" value="@permission.Key" checked="@chosen.Contains(permission.Key)" />
+                        <span>@permission.DisplayName</span>
+                    </label>
+                }
+                @foreach (var grant in chosen.Except(grantable.Select(p => p.Key)))
+                {
+                    @* A permission that no longer exists can be taken away; anything else they can't give is kept. *@
+                    if (AccountText.IsRetired(grant, Model.PermissionNames))
+                    {
+                        <label class="role-choice is-retired">
+                            <input type="checkbox" name="Grants" value="@grant" checked />
+                            <span>@Model.PermissionName(grant)</span>
+                        </label>
+                    }
+                    else
+                    {
+                        <label class="role-choice">
+                            <input type="checkbox" checked disabled />
+                            <input type="hidden" name="Grants" value="@grant" />
+                            <span>@Model.PermissionName(grant)</span>
+                        </label>
+                    }
+                }
+            </div>
+        </fieldset>
+    }
+
+    void PasswordFields(string id, bool posted, string label)
+    {
+        List<string> E(string key) => posted ? Errors(key) : [];
+        @* Passwords are never written back into the page, even when the form failed. *@
+        <div class="dialog-fields">
+            <div class="form-field">
+                <label for="@id-password">@label</label>
+                <input type="password" id="@id-password" name="Password" autocomplete="new-password"
+                       class="@Invalid(E("Password"))" />
+                @{ ErrorList(E("Password")); }
+            </div>
+            <div class="form-field">
+                <label for="@id-confirm">Type it again</label>
+                <input type="password" id="@id-confirm" name="ConfirmPassword" autocomplete="new-password"
+                       class="@Invalid(E("ConfirmPassword"))" />
+                @{ ErrorList(E("ConfirmPassword")); }
+            </div>
+        </div>
+        <p class="form-hint">@Model.PasswordRules</p>
+    }
+
+    // Async because the form tag helper can only run inside an async Task.
+    async Task AddDialog()
+    {
+        var posted = newDto is not null;
+        var form = newDto ?? new NewAccountDto { Roles = access.DefaultRoles.ToList() };
+        List<string> E(string key) => posted ? Errors(key) : [];
+        const string id = "account-new";
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="AddAccount" novalidate>
+                <h2 id="@id-title">Add an account</h2>
+                @{ ErrorList(E(string.Empty)); }
+                @{ ListFields(); }
+                <div class="dialog-fields">
+                    <div class="form-field">
+                        <label for="@id-name">User name</label>
+                        <input type="text" id="@id-name" name="UserName" value="@form.UserName"
+                               maxlength="@NewAccountDto.MaxLength" autocomplete="off" autocapitalize="none"
+                               spellcheck="false" class="@Invalid(E("UserName"))" />
+                        @{ ErrorList(E("UserName")); }
+                    </div>
+                    <div class="form-field">
+                        <label for="@id-email">Email <span class="form-optional">(optional)</span></label>
+                        <input type="email" id="@id-email" name="Email" value="@form.Email"
+                               maxlength="@NewAccountDto.MaxLength" autocomplete="off" class="@Invalid(E("Email"))" />
+                        @{ ErrorList(E("Email")); }
+                    </div>
+                </div>
+                <p class="form-hint">The user name is what they sign in with. It can't be changed later.</p>
+                @{ PasswordFields(id, posted, "Starting password"); }
+                @if (access.CanGrant)
+                {
+                    <input type="hidden" name="RolesShown" value="true" />
+                    RoleChoices(form.Roles);
+                }
+                else
+                {
+                    <p class="form-hint">New accounts get the default roles: @defaultRolesText.</p>
+                }
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Add account</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    async Task EditDialog(string id, UserAccount account)
+    {
+        var postedDto = Model.Posted as EditAccountDto;
+        var posted = postedDto?.Id == account.Id;
+        var form = posted ? postedDto! : EditAccountDto.From(account);
+        List<string> E(string key) => posted ? Errors(key) : [];
+        var self = account.Id == Model.CurrentUserId;
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="EditAccount" novalidate>
+                <h2 id="@id-title">Edit @account.UserName</h2>
+                @{ ErrorList(E(string.Empty)); }
+                @{ ListFields(); }
+                <input type="hidden" name="Id" value="@account.Id" />
+                @if (access.CanManage)
+                {
+                    <input type="hidden" name="EmailShown" value="true" />
+                    <div class="form-field">
+                        <label for="@id-email">Email <span class="form-optional">(optional)</span></label>
+                        <input type="email" id="@id-email" name="Email" value="@form.Email"
+                               maxlength="@NewAccountDto.MaxLength" autocomplete="off" class="@Invalid(E("Email"))" />
+                        @{ ErrorList(E("Email")); }
+                    </div>
+                }
+                @if (Model.CanChangeAccess(account))
+                {
+                    <input type="hidden" name="AccessShown" value="true" />
+                    RoleChoices(form.Roles);
+                    PermissionChoices(form.Grants);
+                }
+                else if (access.CanGrant && self)
+                {
+                    <p class="form-hint">You can't change your own roles or permissions. Another admin can.</p>
+                }
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    async Task PasswordDialog(string id, UserAccount account)
+    {
+        var posted = Model.Posted is ResetPasswordDto reset && reset.Id == account.Id;
+        List<string> E(string key) => posted ? Errors(key) : [];
+        var self = account.Id == Model.CurrentUserId;
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="ResetPassword" novalidate data-help="dashboard.users.accounts.password">
+                <h2 id="@id-title">@(self ? "Change your password" : $"Reset the password for {account.UserName}")</h2>
+                @{ ErrorList(E(string.Empty)); }
+                @{ ListFields(); }
+                <input type="hidden" name="Id" value="@account.Id" />
+                @{ PasswordFields(id, posted, "New password"); }
+                @if (!self)
+                {
+                    <p class="form-hint">They're signed out everywhere. Give them the new password yourself.</p>
+                }
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Set password</button>
+                </div>
+            </form>
+        </dialog>
+    }
+}
+
+<div class="accounts-page">
+    <h2>Accounts</h2>
+    <p class="settings-intro">The accounts people sign in with, on the staff terminal and the dashboard.</p>
+
+    @if (saved is not null)
+    {
+        <p class="form-notice" role="status">@saved</p>
+    }
+    @if (!postedInDialog)
+    {
+        <div asp-validation-summary="ModelOnly" class="form-summary" role="alert"></div>
+    }
+
+    <div class="list-toolbar">
+        <nav class="list-tabs" aria-label="Which accounts">
+            @foreach (var tab in AccountListState.Tabs)
+            {
+                var count = tab.Filter switch
+                {
+                    AccountFilter.Active => Model.List.ActiveCount,
+                    AccountFilter.Disabled => Model.List.DisabledCount,
+                    _ => Model.List.AllCount,
+                };
+                <a href="@ListUrl(listState with { Filter = tab.Filter, Page = 1 })"
+                   aria-current="@(tab.Filter == listState.Filter ? "page" : null)">
+                    @tab.Label <span class="list-tab-count">@count</span>
+                </a>
+            }
+        </nav>
+        <form method="get" asp-action="Accounts" class="list-sort" data-auto-submit>
+            <input type="hidden" name="@AccountListState.TabField" value="@listState.TabValue" />
+            <label for="account-sort">Sort</label>
+            <select id="account-sort" name="@AccountListState.SortField">
+                @foreach (var sort in AccountListState.Sorts)
+                {
+                    <option value="@sort.Value" selected="@(sort.Sort == listState.Sort)">@sort.Label</option>
+                }
+            </select>
+            <button type="submit" class="dialog-button" data-auto-submit-button>Sort</button>
+        </form>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="list-empty">
+            @(listState.Filter switch
+            {
+                AccountFilter.Disabled => "No accounts are disabled.",
+                AccountFilter.Active => "No accounts can sign in.",
+                _ => "There are no accounts.",
+            })
+        </p>
+    }
+
+    <ul class="account-list" data-help="dashboard.users.accounts.list">
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            var account = Model.Rows[i];
+            var self = account.Id == Model.CurrentUserId;
+            var reachable = Model.CanReach(account);
+            <li class="settings-card account-row @(account.Status == AccountStatus.Disabled ? "is-disabled" : null)">
+                <div class="account-summary">
+                    <h3>
+                        @account.UserName
+                        @if (self)
+                        {
+                            <span class="account-badge">You</span>
+                        }
+                        @switch (account.Status)
+                        {
+                            case AccountStatus.Disabled:
+                                <span class="account-badge account-badge-disabled">Disabled</span>
+                                break;
+                            case AccountStatus.Locked:
+                                <span class="account-badge account-badge-locked">Locked</span>
+                                break;
+                        }
+                    </h3>
+                    <p class="account-email">@(account.Email ?? "No email")</p>
+                    @if (account.Roles.Count > 0 || account.DirectGrants.Count > 0)
+                    {
+                        <ul class="account-roles" aria-label="Roles and extra permissions">
+                            @foreach (var role in account.Roles)
+                            {
+                                <li>@AccountText.Role(role)</li>
+                            }
+                            @foreach (var grant in account.DirectGrants)
+                            {
+                                <li class="account-grant @(AccountText.IsRetired(grant, Model.PermissionNames) ? "is-retired" : null)"
+                                    title="Given to this account directly, not through a role">
+                                    + @Model.PermissionName(grant)
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="account-note">No roles or permissions.</p>
+                    }
+                    @if (account.Status == AccountStatus.Locked)
+                    {
+                        <p class="account-note">Locked after too many wrong passwords. It unlocks by itself shortly.</p>
+                    }
+                    @if (account.TwoFactorEnabled)
+                    {
+                        <p class="account-note">Signs in with a second step.</p>
+                    }
+                </div>
+                @if (reachable)
+                {
+                    <div class="channel-card-actions">
+                        @if (Model.CanEdit(account))
+                        {
+                            <button type="button" class="dialog-button" data-dialog-open="account-edit-@i">Edit</button>
+                        }
+                        @if (access.CanResetPasswords)
+                        {
+                            <button type="button" class="text-button" data-dialog-open="account-password-@i">
+                                @(self ? "Change password" : "Reset password")
+                            </button>
+                        }
+                        @if (access.CanManage && account.Status != AccountStatus.Active)
+                        {
+                            <form method="post" asp-action="EnableAccount">
+                                <input type="hidden" name="id" value="@account.Id" />
+                                @{ ListFields(); }
+                                <button type="submit" class="text-button">
+                                    @(account.Status == AccountStatus.Locked ? "Unlock" : "Enable")
+                                </button>
+                            </form>
+                        }
+                        @if (access.CanManage && !self && account.Status != AccountStatus.Disabled)
+                        {
+                            <form method="post" asp-action="DisableAccount" data-confirm-action="Disable"
+                                  data-help="dashboard.users.accounts.disable"
+                                  data-confirm="Disable @account.UserName? They're signed out and can't sign in until an admin enables the account again.">
+                                <input type="hidden" name="id" value="@account.Id" />
+                                @{ ListFields(); }
+                                <button type="submit" class="text-button text-button-danger">Disable</button>
+                            </form>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="account-note" data-help="dashboard.users.accounts.reach">
+                        @(account.IsSystemAdmin
+                            ? "Only a system admin can change this account."
+                            : "This account has permissions you don't, so you can't change it.")
+                    </p>
+                }
+            </li>
+        }
+    </ul>
+
+    @if (Model.List.PageCount > 1)
+    {
+        var pageNo = Model.List.Page;
+        var first = (pageNo - 1) * AccountQuery.DefaultPageSize + 1;
+        <nav class="list-pager" aria-label="Pages">
+            @if (pageNo > 1)
+            {
+                <a href="@ListUrl(listState with { Page = pageNo - 1 })" rel="prev">Previous</a>
+            }
+            <span>
+                @first–@(first + Model.Rows.Count - 1) of @Model.List.MatchCount
+                <span class="visually-hidden">accounts, page @pageNo of @Model.List.PageCount</span>
+            </span>
+            @if (pageNo < Model.List.PageCount)
+            {
+                <a href="@ListUrl(listState with { Page = pageNo + 1 })" rel="next">Next</a>
+            }
+        </nav>
+    }
+
+    @if (access.CanCreateNow)
+    {
+        <button type="button" class="dialog-button dialog-button-primary account-add" data-dialog-open="account-new">
+            Add an account
+        </button>
+    }
+    else if (access.CanCreate)
+    {
+        <p class="form-warning">
+            New accounts get the default roles (@defaultRolesText), which have permissions you don't, so you can't add
+            accounts. Ask an admin.
+        </p>
+    }
+
+    @for (var i = 0; i < Model.Rows.Count; i++)
+    {
+        var account = Model.Rows[i];
+        if (Model.CanEdit(account)) await EditDialog($"account-edit-{i}", account);
+        if (Model.CanReach(account) && access.CanResetPasswords) await PasswordDialog($"account-password-{i}", account);
+    }
+    @if (access.CanCreateNow)
+    {
+        await AddDialog();
+    }
+    <partial name="_ConfirmDialog" />
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard/accounts.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import dialogs from '/js/dashboard/dialogs.js';
+        dialogs.init(document.querySelector('.accounts-page'));
+
+        // The sort applies as soon as it's chosen; the button is only there without scripts.
+        for (const form of document.querySelectorAll('form[data-auto-submit]')) {
+            form.querySelector('[data-auto-submit-button]')?.setAttribute('hidden', '');
+            form.addEventListener('change', () => form.requestSubmit());
+        }
+    </script>
+}

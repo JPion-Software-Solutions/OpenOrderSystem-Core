@@ -45,6 +45,21 @@ public class GeneralPermissions : IPermissionSet
         DefaultRoles = [OosRoles.Admin])]
     public const string ManageChannelSchedules = "settings.hours.channels";
 
+    // Admin only, like ManageChannelSchedules: turning a channel off stops a whole way of ordering.
+    [Permission(
+        "Manage Ordering Channels",
+        "Lets the user change the ways customers can order, such as online ordering, phone orders and kiosks: " +
+        "their names and whether each one takes orders.",
+        DefaultRoles = [OosRoles.Admin])]
+    public const string ManageOrderChannels = "settings.channels";
+
+    // Admin only: taxes and fees change what every customer pays.
+    [Permission(
+        "Manage Taxes and Fees",
+        "Lets the user change the tax rates and fees added to orders, and which products they apply to.",
+        DefaultRoles = [OosRoles.Admin])]
+    public const string ManageTaxesAndFees = "settings.taxes";
+
     [Permission(
         "Allow User Themes",
         "Allows users to manage their own themes for their profile. When not granted, the user will be unable " +

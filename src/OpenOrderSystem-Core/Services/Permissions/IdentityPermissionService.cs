@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Services.Permissions.Interfaces;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Services.Permissions;
 
@@ -22,7 +23,7 @@ namespace OpenOrderSystem.Core.Services.Permissions;
 /// </remarks>
 public sealed class IdentityPermissionService(
     OosDbContext db,
-    UserManager<IdentityUser> userManager,
+    UserManager<OosUser> userManager,
     RoleManager<IdentityRole> roleManager,
     IPermissionCatalog catalog,
     IMemoryCache cache,

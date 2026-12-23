@@ -1,0 +1,262 @@
+@using OpenOrderSystem.Core.Services.Accounts
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Users
+@model UsersController.RolesPage
+
+@{
+    ViewBag.Title = "Roles";
+    Layout = "_DashboardLayout";
+
+    var access = Model.Access;
+    var saved = TempData[UsersController.SavedMessageKey] as string;
+    var defaultsDto = Model.Posted as DefaultRolesDto;
+    // A failed form shows its errors in its dialog; when that dialog isn't on the page, they go above the list.
+    var postedInDialog = Model.Posted switch
+    {
+        NewRoleDto => true,
+        EditRoleDto edit => Model.Rows.Any(r => r.Id == edit.Id && Model.CanChange(r)),
+        DefaultRolesDto => true,
+        _ => false,
+    };
+
+    List<string> Errors(string key) => ViewData.ModelState.TryGetValue(key, out var entry)
+        ? entry.Errors.Select(e => e.ErrorMessage).ToList()
+        : [];
+
+    string? Invalid(List<string> errors) => errors.Count > 0 ? "input-validation-error" : null;
+
+    void ErrorList(List<string> errors)
+    {
+        if (errors.Count > 0)
+        {
+            <ul class="form-error form-error-list">
+                @foreach (var error in errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        }
+    }
+
+    // Grants the user can't give (wildcards, unless they're a system admin) still go back with the form as hidden
+    // inputs, so saving keeps them.
+    void PermissionChoices(IReadOnlyCollection<string> chosen)
+    {
+        var grantable = access.GrantablePermissions;
+        <fieldset class="role-choices permission-choices" data-help="dashboard.users.roles.permissions">
+            <legend>Permissions</legend>
+            <p class="form-hint">Everyone in the role gets these. You can only give permissions you have.</p>
+            <div class="permission-list">
+                @foreach (var permission in grantable)
+                {
+                    <label class="role-choice" title="@permission.Description">
+                        <input type="checkbox" name="Grants" value="@permission.Key" checked="@chosen.Contains(permission.Key)" />
+                        <span>@permission.DisplayName</span>
+                    </label>
+                }
+                @foreach (var grant in chosen.Except(grantable.Select(p => p.Key)))
+                {
+                    @* A permission that no longer exists can be taken away; anything else they can't give is kept. *@
+                    if (AccountText.IsRetired(grant, Model.PermissionNames))
+                    {
+                        <label class="role-choice is-retired">
+                            <input type="checkbox" name="Grants" value="@grant" checked />
+                            <span>@Model.PermissionName(grant)</span>
+                        </label>
+                    }
+                    else
+                    {
+                        <label class="role-choice">
+                            <input type="checkbox" checked disabled />
+                            <input type="hidden" name="Grants" value="@grant" />
+                            <span>@Model.PermissionName(grant)</span>
+                        </label>
+                    }
+                }
+            </div>
+        </fieldset>
+    }
+
+    void NameField(string id, string value, bool posted)
+    {
+        List<string> E(string key) => posted ? Errors(key) : [];
+        <div class="form-field">
+            <label for="@id-name">Name</label>
+            <input type="text" id="@id-name" name="Name" value="@value" maxlength="@RoleNames.MaxLength"
+                   autocomplete="off" class="@Invalid(E("Name"))" />
+            @{ ErrorList(E("Name")); }
+        </div>
+    }
+
+    // Async because the form tag helper can only run inside an async Task.
+    async Task AddDialog()
+    {
+        var posted = Model.Posted is NewRoleDto;
+        var form = Model.Posted as NewRoleDto ?? new NewRoleDto();
+        const string id = "role-new";
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="AddRole" novalidate>
+                <h2 id="@id-title">Add a role</h2>
+                @{ ErrorList(posted ? Errors(string.Empty) : []); }
+                @{ NameField(id, form.Name, posted); }
+                @{ PermissionChoices(form.Grants); }
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Add role</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    async Task EditDialog(string id, UserRole role)
+    {
+        var postedDto = Model.Posted as EditRoleDto;
+        var posted = postedDto?.Id == role.Id;
+        var form = posted ? postedDto! : EditRoleDto.From(role);
+
+        <dialog id="@id" class="settings-dialog" aria-labelledby="@id-title" data-open="@(posted ? "true" : null)">
+            <form method="post" asp-action="EditRole" novalidate>
+                <h2 id="@id-title">Edit @RoleNames.Display(role.Name)</h2>
+                @{ ErrorList(posted ? Errors(string.Empty) : []); }
+                <input type="hidden" name="Id" value="@role.Id" />
+                @{ NameField(id, form.Name, posted); }
+                @{ PermissionChoices(form.Grants); }
+                @if (role.MemberCount > 0)
+                {
+                    <p class="form-hint">Changes apply at once to the @Members(role.MemberCount) in this role.</p>
+                }
+                <div class="dialog-actions">
+                    <button type="button" class="dialog-button" data-dialog-close>Cancel</button>
+                    <button type="submit" class="dialog-button dialog-button-primary">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    string Members(int count) => count == 1 ? "1 person" : $"{count} people";
+}
+
+<div class="accounts-page">
+    <h2>Roles</h2>
+    <p class="settings-intro">
+        Roles group permissions, so each person gets what their job needs. Put people in roles on the
+        <a asp-action="Accounts">Accounts</a> page.
+    </p>
+
+    @if (saved is not null)
+    {
+        <p class="form-notice" role="status">@saved</p>
+    }
+    @if (!postedInDialog)
+    {
+        <div asp-validation-summary="ModelOnly" class="form-summary" role="alert"></div>
+    }
+
+    <ul class="account-list" data-help="dashboard.users.roles.list">
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            var role = Model.Rows[i];
+            <li class="settings-card account-row">
+                <div class="account-summary">
+                    <h3>
+                        @RoleNames.Display(role.Name)
+                        @if (Model.IsDefault(role))
+                        {
+                            <span class="account-badge">Default</span>
+                        }
+                    </h3>
+                    <p class="account-email">@(role.MemberCount == 0 ? "Nobody" : Members(role.MemberCount))</p>
+                    @if (role.IsSystemAdmin)
+                    {
+                        <p class="account-note" data-help="dashboard.users.roles.system-admin">
+                            Every permission, including ones added later. It can't be changed or deleted.
+                        </p>
+                    }
+                    else if (role.Grants.Count > 0)
+                    {
+                        <ul class="account-roles" aria-label="Permissions">
+                            @foreach (var grant in role.Grants.OrderBy(Model.PermissionName, StringComparer.OrdinalIgnoreCase))
+                            {
+                                <li class="@(AccountText.IsRetired(grant, Model.PermissionNames) ? "is-retired" : null)">@Model.PermissionName(grant)</li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="account-note">No permissions.</p>
+                    }
+                </div>
+                @if (Model.CanChange(role))
+                {
+                    <div class="channel-card-actions">
+                        <button type="button" class="dialog-button" data-dialog-open="role-edit-@i">Edit</button>
+                        <form method="post" asp-action="DeleteRole" data-confirm-action="Delete"
+                              data-help="dashboard.users.roles.delete"
+                              data-confirm="Delete @RoleNames.Display(role.Name)?@(role.MemberCount > 0 ? $" The {Members(role.MemberCount)} in it lose its permissions." : "")">
+                            <input type="hidden" name="id" value="@role.Id" />
+                            <button type="submit" class="text-button text-button-danger">Delete</button>
+                        </form>
+                    </div>
+                }
+                else if (!role.IsSystemAdmin)
+                {
+                    <p class="account-note" data-help="dashboard.users.roles.reach">
+                        This role has permissions you don't, so you can't change it.
+                    </p>
+                }
+            </li>
+        }
+    </ul>
+
+    <button type="button" class="dialog-button dialog-button-primary account-add" data-dialog-open="role-new">
+        Add a role
+    </button>
+
+    <form method="post" asp-action="DefaultRoles" class="settings-card role-defaults" data-help="dashboard.users.roles.defaults">
+        <h3>Default roles</h3>
+        <p class="form-hint">
+            New accounts get these when nobody chooses their roles, such as when they're added by someone who can't
+            give roles.
+        </p>
+        @{ ErrorList(defaultsDto is not null ? Errors(string.Empty) : []); }
+        @{ var chosenDefaults = defaultsDto?.Roles ?? Model.DefaultRoles.ToList(); }
+        <fieldset class="role-choices">
+            <legend class="visually-hidden">Default roles</legend>
+            @foreach (var role in Model.Rows.Where(r => !r.IsSystemAdmin))
+            {
+                var isDefault = chosenDefaults.Contains(role.Name);
+                // A role above the user can stay a default, but they can't make it one.
+                var locked = !isDefault && !Model.CanChange(role);
+                <label class="role-choice">
+                    <input type="checkbox" name="Roles" value="@role.Name" checked="@isDefault" disabled="@locked" />
+                    <span>@RoleNames.Display(role.Name)</span>
+                </label>
+            }
+        </fieldset>
+        <div class="dialog-actions">
+            <button type="submit" class="dialog-button dialog-button-primary">Save default roles</button>
+        </div>
+    </form>
+
+    @for (var i = 0; i < Model.Rows.Count; i++)
+    {
+        var role = Model.Rows[i];
+        if (Model.CanChange(role)) await EditDialog($"role-edit-{i}", role);
+    }
+    @{ await AddDialog(); }
+    <partial name="_ConfirmDialog" />
+</div>
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard/accounts.css" asp-append-version="true" />
+}
+
+@* ReSharper disable once Razor.SectionNotResolved *@
+@section Scripts {
+    <script type="module">
+        import dialogs from '/js/dashboard/dialogs.js';
+        dialogs.init(document.querySelector('.accounts-page'));
+    </script>
+}

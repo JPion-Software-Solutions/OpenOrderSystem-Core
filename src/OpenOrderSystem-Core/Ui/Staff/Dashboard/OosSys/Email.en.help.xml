@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the email page. The key matches its nav node (DashboardNav.Keys.SystemEmail). -->
+<OosHelpTopic key="dashboard.system.email" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Email</title>
+    <summary>
+        <p>How the system sends email, and the messages it sends. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

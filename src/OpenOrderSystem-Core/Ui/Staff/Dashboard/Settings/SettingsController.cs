@@ -97,6 +97,19 @@ public class SettingsController(
         return RedirectToAction(nameof(Business));
     }
 
+    /// <summary>
+    /// The ordering channels page. A placeholder for now: channels are fixed in code
+    /// (<see cref="Services.Ordering.Channels.BuiltInOrderChannelCatalog"/>) until they get their own configuration.
+    /// </summary>
+    [HttpGet]
+    [RequiresPermission(GeneralPermissions.ManageOrderChannels)]
+    public IActionResult Channels() => View();
+
+    /// <summary>The taxes and fees page. A placeholder for now: V2 has no tax or fee model yet.</summary>
+    [HttpGet]
+    [RequiresPermission(GeneralPermissions.ManageTaxesAndFees)]
+    public IActionResult Taxes() => View();
+
     /// <summary>A text setting, or <c>null</c> when it's missing, blank or can't be read.</summary>
     private async Task<string?> ReadAsync(string key)
     {

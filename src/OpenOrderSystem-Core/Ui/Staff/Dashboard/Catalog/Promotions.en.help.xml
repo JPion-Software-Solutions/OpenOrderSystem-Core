@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the promotions page. The key matches its nav node (DashboardNav.Keys.CatalogPromotions). -->
+<OosHelpTopic key="dashboard.catalog.promotions" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Promotions</title>
+    <summary>
+        <p>Coupons and discounts, and when customers can use them. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

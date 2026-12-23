@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the keyring page. The key matches its nav node (DashboardNav.Keys.SystemKeyring). -->
+<OosHelpTopic key="dashboard.system.keyring" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Keyring</title>
+    <summary>
+        <p>The passwords and keys the system uses to reach other services. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

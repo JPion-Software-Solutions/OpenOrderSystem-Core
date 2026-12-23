@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using OpenOrderSystem.Core.Data.DataModels.V2.Devices;
 using OpenOrderSystem.Core.Services.Devices.Interfaces;
+using OpenOrderSystem.Core.Data.DataModels.V2.Auth;
 
 namespace OpenOrderSystem.Core.Devices.V1;
 
@@ -14,8 +15,8 @@ public static class UniversalDeviceRoutes
 
     public static async Task<IResult> PostEnrollDevice(
         [FromBody] EnrollModel model, 
-        [FromServices] SignInManager<IdentityUser> signInManager, 
-        [FromServices] UserManager<IdentityUser> userManager,
+        [FromServices] SignInManager<OosUser> signInManager, 
+        [FromServices] UserManager<OosUser> userManager,
         [FromServices] IDeviceManager deviceManager)
     {
         var user = await userManager.FindByNameAsync(model.Username);

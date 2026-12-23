@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the accounts page. The key matches its nav node (DashboardNav.Keys.UsersAccounts). -->
+<OosHelpTopic key="dashboard.users.accounts" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Accounts</title>
+    <summary>
+        <p>The accounts people sign in with, on the staff terminal and the dashboard. Add one for each person, so
+            everyone signs in as themselves.</p>
+    </summary>
+
+    <entry id="list" target="dashboard.users.accounts.list">
+        <term>The account list</term>
+        <body>
+            <p>The accounts, with their email addresses and roles, 25 to a page. <strong>Active</strong> shows
+                the accounts that can sign in, <strong>Disabled</strong> the ones an admin turned off, and
+                <strong>All</strong> both. <strong>Disabled</strong> on an account means an admin turned it off. <strong>Locked</strong> means someone typed the wrong password too many times; it unlocks
+                by itself after a few minutes, or right away with <strong>Unlock</strong>.</p>
+        </body>
+    </entry>
+
+    <entry id="roles" target="dashboard.users.accounts.roles">
+        <term>Roles</term>
+        <body>
+            <p>An account gets every permission its roles have. Giving roles needs the Grant roles and permissions
+                permission, and you can only give a role whose permissions you all have. Nobody can change their
+                own roles, and only a system admin can give or take away the <strong>System admin</strong> role.</p>
+            <p>Without that permission, the accounts you add get the default roles, which start as Staff.</p>
+        </body>
+    </entry>
+
+    <entry id="permissions" target="dashboard.users.accounts.permissions">
+        <term>Extra permissions</term>
+        <body>
+            <p>Gives one account a permission without making a role for it. They show on the account with a
+                <strong>+</strong>. You can only give permissions you have yourself.</p>
+        </body>
+    </entry>
+
+    <entry id="disable" target="dashboard.users.accounts.disable">
+        <term>Disabling an account</term>
+        <body>
+            <p>A disabled account can't sign in, and anyone signed in with it is signed out within a minute.
+                Its history stays. Accounts are disabled rather than deleted, so orders and changes still show who
+                made them. You can't disable your own account.</p>
+        </body>
+    </entry>
+
+    <entry id="password" target="dashboard.users.accounts.password">
+        <term>Resetting a password</term>
+        <body>
+            <p>Sets a new password without needing the old one, and signs the account out everywhere within a
+                minute. Give the person the new password yourself.</p>
+        </body>
+    </entry>
+
+    <entry id="reach" target="dashboard.users.accounts.reach">
+        <term>Accounts you can't change</term>
+        <body>
+            <p>You can only change an account whose permissions you all have, so nobody can reset the password of,
+                or take over, an account with more access than their own. Only a system admin can change a system
+                admin's account. There's always at least one system admin: the last one can't be taken out of the
+                role.</p>
+        </body>
+    </entry>
+</OosHelpTopic>

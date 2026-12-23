@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the ordering channels page. The key matches its nav node (DashboardNav.Keys.SettingsChannels). -->
+<OosHelpTopic key="dashboard.settings.channels" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>Channels</title>
+    <summary>
+        <p>The ways customers can order, such as online, by phone or at a kiosk. To set when a channel takes
+            orders, use <strong>Hours › Channel hours</strong>.</p>
+    </summary>
+</OosHelpTopic>

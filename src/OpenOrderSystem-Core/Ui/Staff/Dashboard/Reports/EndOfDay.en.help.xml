@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for the end of day page. The key matches its nav node (DashboardNav.Keys.ReportsEndOfDay). -->
+<OosHelpTopic key="dashboard.reports.end-of-day" lang="en"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:noNamespaceSchemaLocation="../../../Help/OosHelp.xsd">
+    <title>End of day</title>
+    <summary>
+        <p>The end of day report for any business day, as printed at close. This page isn't ready yet.</p>
+    </summary>
+</OosHelpTopic>

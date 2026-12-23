@@ -5,7 +5,7 @@ using OpenOrderSystem.Core.Ui.Staff.Dashboard;
 namespace OpenOrderSystem.Core.Ui.Dev.LayoutTest;
 
 /// <summary>
-/// Development-only pages for reviewing the staff dashboard layout (<c>Ui/Staff/Dashboard/_DashboardLayout.cshtml</c>)
+/// Development-only pages for reviewing the staff dashboard layout (<c>Ui/Staff/Shared/_DashboardLayout.cshtml</c>)
 /// at <c>/dev/layouttest</c>: an overview with sample charts, long text, a wide table, and enough distinct actions to
 /// drive every nav state through <see cref="LayoutTestNav"/>. All content is placeholder. Outside the Development
 /// environment every action returns 404.
