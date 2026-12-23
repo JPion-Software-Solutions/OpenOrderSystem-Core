@@ -108,14 +108,15 @@ public class Product : IGroupMember<ProductGroup, Product>
     public ProductFlags Flags { get; set; } = ProductFlags.None;
 
     /// <summary>
-    /// Archived products are retired rather than deleted, so their snapshots and the order
-    /// history that references them remain intact. Catalog reads exclude them unless explicitly requested.
+    /// When this product was archived, or <see langword="null"/> while it is active. Archived products are retired
+    /// rather than deleted, so their snapshots and the order history that references them remain intact. Catalog
+    /// reads exclude them unless explicitly requested.
     /// </summary>
     /// <remarks>
     /// Kept as its own indexed column rather than a <see cref="ProductFlags"/> bit, because a bitwise
     /// filter cannot use an index and this filter is applied to every catalog read.
     /// </remarks>
-    public bool IsArchived { get; set; } = false;
+    public DateTimeOffset? ArchivedUtc { get; set; }
     
     /// <summary>
     /// Arbitrary extension metadata for this product.

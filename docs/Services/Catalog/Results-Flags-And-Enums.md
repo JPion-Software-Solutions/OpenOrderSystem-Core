@@ -72,5 +72,7 @@ There is no `Variant` value yet, so variant groups can't be managed through the 
 | `ProductFlags` | `[Flags]`: `OutOfStock`, `Hidden`, `IsHighlighted`, `IsPromoted` (bits 0–3); operator-defined `Custom1–6` (bits 7–12); plugin-reserved `Addon1–6` (bits 15–20). Changed via `UpdateProductFlags` |
 | `ProductOptionDefaultState` | `Optional` (customer may add it), `Included` (part of the product by default; effective delta is 0) |
 | `OptionFlags` | `None`, `OutOfStock` (temporarily unavailable), `Hidden` (hidden from customers, visible to staff), `Disabled` |
+| `VariantFlags` | `[Flags]`: `None`, `Hidden`. Stored only; not in the DTOs or used by the service yet |
+| `ProductGroupFlags` | `[Flags]`: `None`, `Hidden` (hides the group and everything in it). Stored only; not in the DTOs or used by the service yet |
 | `MediaType` | Banded by category: `Image` 100–199, `Audio` 200–299, `Video` 300–399, `File` 400–499 (e.g. `Image_Png = 102`, `File_Pdf = 401`). The `*_STOP` values mark the end of each band. Unknown types are `Unsupported = 0`. Full list in `Data/DataModels/V2/Catalog/Media.cs` |
 | `BarcodeSymbology` | `Unknown`, `UPC`, `Code128`, `EAN8`, `EAN13` |

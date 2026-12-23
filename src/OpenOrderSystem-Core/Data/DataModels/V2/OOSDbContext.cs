@@ -257,10 +257,10 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
         modelBuilder.Entity<ProductOption>()
             .HasKey(x => new { x.ProductId, x.OptionId });
 
-        // Every catalog read filters on IsArchived
+        // Every catalog read filters on ArchivedUtc
         modelBuilder.Entity<Product>()
-            .HasIndex(p => p.IsArchived)
-            .HasDatabaseName("IX_Product_IsArchived");
+            .HasIndex(p => p.ArchivedUtc)
+            .HasDatabaseName("IX_Product_ArchivedUtc");
 
         // Products are archived, never deleted. Restrict these deletes so a stray hard delete
         // fails instead of cascading through snapshots into order history.

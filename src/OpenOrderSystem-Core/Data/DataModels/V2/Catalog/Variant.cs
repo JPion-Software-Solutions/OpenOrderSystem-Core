@@ -145,6 +145,19 @@ public class Variant : IGroupMember<VariantGroup, Variant>
     [NotMapped]
     public IReadOnlyDictionary<string, JsonElement> Metadata => EnsureMetadataLoaded();
 
+    /// <summary>
+    /// Flags controlling this variant's visibility.
+    /// </summary>
+    public VariantFlags Flags { get; set; } = VariantFlags.None;
+
+    /// <summary>
+    /// When this variant was archived, or <see langword="null"/> while it is active.
+    /// </summary>
+    /// <remarks>
+    /// An archived variant keeps its <see cref="Sku"/>, so another variant can't take it.
+    /// </remarks>
+    public DateTimeOffset? ArchivedUtc { get; set; }
+
     public Guid? GroupId { get; set;}
     public virtual VariantGroup? Group { get; set;}
 
@@ -266,6 +279,17 @@ public class Variant : IGroupMember<VariantGroup, Variant>
     /// <param name="Symbology">Barcode symbology/standard.</param>
     /// <param name="Code">Barcode payload (typically digits/characters, ideally normalized according to symbology rules).</param>
     public record BarcodeRecord(BarcodeSymbology Symbology, string Code);
+}
+
+[Flags]
+public enum VariantFlags
+{
+    None = 0,
+
+    /// <summary>
+    /// Hides the variant from customer-facing views.
+    /// </summary>
+    Hidden = 1 << 0
 }
 
 /// <summary>

@@ -370,6 +370,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int>("Flags")
                         .HasColumnType("int");
 
@@ -428,6 +431,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<Guid?>("AlbumId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid?>("CoverMediaId")
                         .HasColumnType("uniqueidentifier");
 
@@ -439,9 +445,6 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("bit");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("nvarchar(max)");
@@ -457,12 +460,12 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
 
                     b.HasIndex("AlbumId");
 
+                    b.HasIndex("ArchivedUtc")
+                        .HasDatabaseName("IX_Product_ArchivedUtc");
+
                     b.HasIndex("CoverMediaId");
 
                     b.HasIndex("GroupId");
-
-                    b.HasIndex("IsArchived")
-                        .HasDatabaseName("IX_Product_IsArchived");
 
                     b.ToTable("Products");
                 });
@@ -473,9 +476,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -556,12 +565,18 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("BarcodeJson")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("Cost")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("int");
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");

@@ -65,8 +65,8 @@ and is hidden from reads.
 
 | Method | Behavior |
 |---|---|
-| `ArchiveProduct(CatalogProductDto)` / `ArchiveProduct(Guid)` | Sets `IsArchived`. The DTO overload requires `Id`. Archiving an already-archived product succeeds without change. No snapshot is written. |
-| `RestoreProduct(CatalogProductDto)` / `RestoreProduct(Guid)` | Clears `IsArchived`. Restoring a product that isn't archived succeeds without change. |
+| `ArchiveProduct(CatalogProductDto)` / `ArchiveProduct(Guid)` | Sets `ArchivedUtc` to the current time. The DTO overload requires `Id`. Archiving an already-archived product succeeds without change and keeps the original date. No snapshot is written. |
+| `RestoreProduct(CatalogProductDto)` / `RestoreProduct(Guid)` | Clears `ArchivedUtc`. Restoring a product that isn't archived succeeds without change. |
 
 Both return the product's scalar fields, including `IsArchived`.
 

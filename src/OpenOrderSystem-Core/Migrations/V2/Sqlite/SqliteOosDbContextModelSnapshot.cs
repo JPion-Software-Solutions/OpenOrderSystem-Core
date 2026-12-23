@@ -358,6 +358,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ArchivedUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Flags")
                         .HasColumnType("INTEGER");
 
@@ -416,6 +419,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<Guid?>("AlbumId")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ArchivedUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("CoverMediaId")
                         .HasColumnType("TEXT");
 
@@ -427,9 +433,6 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("TEXT");
@@ -445,12 +448,12 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
 
                     b.HasIndex("AlbumId");
 
+                    b.HasIndex("ArchivedUtc")
+                        .HasDatabaseName("IX_Product_ArchivedUtc");
+
                     b.HasIndex("CoverMediaId");
 
                     b.HasIndex("GroupId");
-
-                    b.HasIndex("IsArchived")
-                        .HasDatabaseName("IX_Product_IsArchived");
 
                     b.ToTable("Products");
                 });
@@ -461,9 +464,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ArchivedUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -544,12 +553,18 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("ArchivedUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("BarcodeJson")
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("Cost")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");

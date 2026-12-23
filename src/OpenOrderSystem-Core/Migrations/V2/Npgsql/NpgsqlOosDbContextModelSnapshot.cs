@@ -367,6 +367,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Flags")
                         .HasColumnType("integer");
 
@@ -425,6 +428,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid?>("AlbumId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("CoverMediaId")
                         .HasColumnType("uuid");
 
@@ -436,9 +442,6 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("text");
@@ -454,12 +457,12 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
 
                     b.HasIndex("AlbumId");
 
+                    b.HasIndex("ArchivedUtc")
+                        .HasDatabaseName("IX_Product_ArchivedUtc");
+
                     b.HasIndex("CoverMediaId");
 
                     b.HasIndex("GroupId");
-
-                    b.HasIndex("IsArchived")
-                        .HasDatabaseName("IX_Product_IsArchived");
 
                     b.ToTable("Products");
                 });
@@ -470,9 +473,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -553,12 +562,18 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ArchivedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("BarcodeJson")
                         .HasColumnType("text");
 
                     b.Property<decimal?>("Cost")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Flags")
+                        .HasColumnType("integer");
 
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");

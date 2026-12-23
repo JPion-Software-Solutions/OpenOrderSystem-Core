@@ -122,7 +122,7 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await ctx.Variants.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id && !v.Product!.IsArchived);
+            var entity = await ctx.Variants.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id && v.Product!.ArchivedUtc == null);
             return entity is null
                 ? new CatalogVariantQueryResult { Status = CatalogResultStatus.NotFound }
                 : new CatalogVariantQueryResult { Results = [ToVariantDto(entity)] };
@@ -420,9 +420,9 @@ public class CatalogService : ICatalogManager
             if (entity is null)
                 return NotFoundProduct();
 
-            if (entity.IsArchived != archived)
+            if (entity.ArchivedUtc.HasValue != archived)
             {
-                entity.IsArchived = archived;
+                entity.ArchivedUtc = archived ? DateTimeOffset.UtcNow : null;
                 await ctx.SaveChangesAsync();
             }
             return OkProduct(ToProductDto(entity, null, ProductLocatorFlags.None), ProductLocatorFlags.IncludeArchived);
@@ -890,7 +890,7 @@ public class CatalogService : ICatalogManager
     {
         IQueryable<Product> query = ctx.Products;
         if (!flags.HasFlag(ProductLocatorFlags.IncludeArchived))
-            query = query.Where(p => !p.IsArchived);
+            query = query.Where(p => p.ArchivedUtc == null);
         if (flags.HasFlag(ProductLocatorFlags.IncludeVariants))
             query = query.Include(p => p.Variants);
         if (flags.HasFlag(ProductLocatorFlags.IncludeMedia))
@@ -1035,7 +1035,7 @@ public class CatalogService : ICatalogManager
             flags.HasFlag(ProductLocatorFlags.IncludeMedia) ? (p.Album is null ? null : ToGroupDto(p.Album)) : null,
             p.Group is null ? null : ToGroupDto(p.Group),
             snapshot,
-            p.IsArchived,
+            p.ArchivedUtc.HasValue,
             p.Flags,
             ToFlagStates(p.Flags)
         );

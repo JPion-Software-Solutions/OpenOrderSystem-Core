@@ -24,6 +24,12 @@ public class Option : IGroupMember<OptionGroup, Option>
     /// Flags controlling availability/visibility and other option behaviors.
     /// </summary>
     public OptionFlags Flags { get; set; } = OptionFlags.None;
+
+    /// <summary>
+    /// When this option was archived, or <see langword="null"/> while it is active.
+    /// </summary>
+    public DateTimeOffset? ArchivedUtc { get; set; }
+
     public Guid? GroupId { get; set;}
     public OptionGroup? Group { get; set;}
 }

@@ -44,12 +44,12 @@ attach to products, media, the groups that organize all of these, and product sn
 
 | Entity | Notes |
 |---|---|
-| `Product` | Name, description, keywords, metadata, cover media, media album, product group, `Flags`, `IsArchived` (indexed). |
-| `Variant` | Belongs to exactly one product. Holds price, strike price, cost, SKU (unique when set), barcode, metadata, optional variant group. |
-| `Option` | Independent of products. Holds a global `PriceDelta` and `OptionFlags`. |
+| `Product` | Name, description, keywords, metadata, cover media, media album, product group, `Flags`, `ArchivedUtc` (indexed; null while active). |
+| `Variant` | Belongs to exactly one product. Holds price, strike price, cost, SKU (unique when set), barcode, metadata, optional variant group, `VariantFlags`, `ArchivedUtc`. |
+| `Option` | Independent of products. Holds a global `PriceDelta`, `OptionFlags` and `ArchivedUtc`. |
 | `ProductOption` | Join between a product and an option: `DefaultState` (Optional/Included) and an optional `PriceDeltaOverride`. Composite key `(ProductId, OptionId)`. |
 | `Media` | File metadata (path, MIME type, size, hash, metadata). |
-| `ProductGroup` / `OptionGroup` / `MediaGroup` / `VariantGroup` | Tree-shaped groups (`ParentId`, `SortPriority`), all implementing `IGroupable`. Membership is optional: a member's `GroupId` may be null. Variant groups can span products, which is what bulk pricing uses. |
+| `ProductGroup` / `OptionGroup` / `MediaGroup` / `VariantGroup` | Tree-shaped groups (`ParentId`, `SortPriority`), all implementing `IGroupable`. Membership is optional: a member's `GroupId` may be null. Variant groups can span products, which is what bulk pricing uses. Product groups also have `ProductGroupFlags` and `ArchivedUtc`. |
 | `ProductSnapshot` | Immutable JSON capture of a product graph, chained by `PreviousSnapshotId`. |
 
 ## Registration status
@@ -64,6 +64,9 @@ Registered by `AddOosCatalogServices` (`Services/__BuilderExtensions/OrderingBui
   `Product.Group` and lazy loading is not enabled, so the group is never mapped. `GroupId` is stored correctly.
 - **Variant groups cannot be managed.** `CatalogGroupType` has no `Variant` member, so variant groups
   cannot be created, updated, deleted or found through the service. Bulk pricing by variant group works.
+- **Only products can be archived or hidden through the service.** Variants, options and product groups have
+  `ArchivedUtc`, and variants and product groups have a `Hidden` flag, but nothing reads or sets them yet: deletes
+  are still real deletes. (An option's existing `Hidden` flag does work.)
 - **Option and media changes do not re-snapshot.** See [Product-Snapshots.md](Product-Snapshots.md#when-snapshots-are-not-created).
 - **`AddOption`, `AddMedia` and `AddGroup` return no ID.** The caller cannot learn the new identifier.
 - **Partial updates cannot clear values.** In option, media, group and product-level updates, `null`
