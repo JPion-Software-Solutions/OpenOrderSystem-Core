@@ -54,14 +54,9 @@ attach to products, media, the groups that organize all of these, and product sn
 
 ## Registration status
 
-**Not registered yet, deliberately.** V2 services will be registered together through a single extension
-method once the end-to-end ordering flow is complete. The registrations the catalog needs:
-
-```csharp
-services.AddScoped<CatalogService>();
-services.AddScoped<ICatalogManager>(sp => sp.GetRequiredService<CatalogService>());
-services.AddScoped<IReadOnlyCatalog>(sp => sp.GetRequiredService<CatalogService>());
-```
+Registered by `AddOosCatalogServices` (`Services/__BuilderExtensions/OrderingBuilderExtensions.cs`), which
+`AddOosOrderingServices` calls. It stands alone only for boot modes that need product data without ordering.
+`CatalogService` is scoped, and `ICatalogManager` and `IReadOnlyCatalog` resolve to the same instance.
 
 ## Known issues
 
