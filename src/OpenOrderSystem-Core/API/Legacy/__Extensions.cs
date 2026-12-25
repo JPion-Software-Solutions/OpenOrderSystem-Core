@@ -74,24 +74,24 @@ public static class __Extensions
         order.MapDelete("/CancelOrder", OrderApi.CancelOrder).RequireAuthorization();
 
         // Print (authorized unless noted)
-        var print = app.MapGroup("/api/legacy/Print").DisableCookieRedirect().RequireAuthorization();
-        print.MapGet("/Ping", PrintApi.Ping).AllowAnonymous();
-        print.MapPost("/Register", PrintApi.Register);
-        print.MapPut("/Register", PrintApi.RegisterExisting).AllowAnonymous();
-        print.MapPut("/CheckIn", PrintApi.CheckIn).AllowAnonymous()
-            .WithMetadata(new ValidatePrintBridgeAttribute())
-            .DisableRateLimiting();
-        print.MapPut("/CompleteJob", PrintApi.CompleteJob).AllowAnonymous()
-            .WithMetadata(new ValidatePrintBridgeAttribute());
-        print.MapPost("/PrintOrderTicket", PrintApi.PrintOrderTicket);
-        print.MapPost("/TestPrint", PrintApi.TestPrint);
+        // var print = app.MapGroup("/api/legacy/Print").DisableCookieRedirect().RequireAuthorization();
+        // print.MapGet("/Ping", PrintApi.Ping).AllowAnonymous();
+        // print.MapPost("/Register", PrintApi.Register);
+        // print.MapPut("/Register", PrintApi.RegisterExisting).AllowAnonymous();
+        // print.MapPut("/CheckIn", PrintApi.CheckIn).AllowAnonymous()
+        //     .WithMetadata(new ValidatePrintBridgeAttribute())
+        //     .DisableRateLimiting();
+        // print.MapPut("/CompleteJob", PrintApi.CompleteJob).AllowAnonymous()
+        //     .WithMetadata(new ValidatePrintBridgeAttribute());
+        // print.MapPost("/PrintOrderTicket", PrintApi.PrintOrderTicket);
+        // print.MapPost("/TestPrint", PrintApi.TestPrint);
 
         // Staff terminal service (all authorized)
         var terminal = app.MapGroup("/api/legacy/Staff/TerminalService").DisableCookieRedirect().RequireAuthorization();
         terminal.MapGet("/Alerts", TerminalServiceApi.Alerts);
         terminal.MapPut("/AddOrderTime", TerminalServiceApi.AddOrderTime);
-        terminal.MapPut("/Ping", TerminalServiceApi.Ping).DisableRateLimiting();
-        terminal.MapGet("/FetchPrinterStatus", TerminalServiceApi.FetchPrinterStatus);
+        // terminal.MapPut("/Ping", TerminalServiceApi.Ping).DisableRateLimiting();
+        // terminal.MapGet("/FetchPrinterStatus", TerminalServiceApi.FetchPrinterStatus);
         terminal.MapGet("/FetchOrders", TerminalServiceApi.FetchOrders);
 
         return app;

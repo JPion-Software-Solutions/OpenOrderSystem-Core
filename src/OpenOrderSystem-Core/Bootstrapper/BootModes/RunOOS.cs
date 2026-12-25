@@ -1,25 +1,15 @@
-using System;
-using System.ComponentModel;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using OpenOrderSystem.Core.API.Legacy;
 using OpenOrderSystem.Core.API.V2;
 using OpenOrderSystem.Core.API.V2.System;
 using OpenOrderSystem.Core.Bootstrapper.Interfaces;
 using OpenOrderSystem.Core.Data;
 using OpenOrderSystem.Core.Data.DataModels.V2;
-using OpenOrderSystem.Core.Data.DataModels;
-using OpenOrderSystem.Core.Data.Providers;
-using OpenOrderSystem.Core.Extensions.AspNet;
 using OpenOrderSystem.Core.Extensions.Development;
 using OpenOrderSystem.Core.Middleware;
 using OpenOrderSystem.Core.Middleware.__WebApplicationExtensions;
-using OpenOrderSystem.Core.Quartz.AutomatedTasks;
 using OpenOrderSystem.Core.Services.__BuilderExtensions;
-using OpenOrderSystem.Core.Services.Config;
-using OpenOrderSystem.Core.Services.Config.Interfaces;
 using OpenOrderSystem.Core.Services.Devices.JobQueue;
 using OpenOrderSystem.Core.Services.Devices.JobQueue.Interfaces;
 using OpenOrderSystem.Core.Services.Legacy;
@@ -51,7 +41,6 @@ using OpenOrderSystem.Core.Ui;
 using OpenOrderSystem.Core.Utilities;
 using Quartz;
 using Serilog;
-using SixLabors.ImageSharp.Processing;
 using OpenOrderSystem.Core.Services.Accounts;
 using OpenOrderSystem.Core.Services.Accounts.Interfaces;
 
@@ -184,7 +173,6 @@ public class RunOosBootstrap : IBootMode
 
         _bob.Services.AddScoped<IEmailService, SmtpEmailService>();
         _bob.Services.AddScoped<ISmsService, DevSMS>();
-        _bob.Services.AddScoped<PrinterService>();
         _bob.Services.AddScoped<PrinterBridgeAuth>();
         _bob.Services.AddTransient<MediaManagerService>();
         _bob.Services.AddSingleton<IEmailConfigService, InsecureEmailConfigService>();
@@ -345,7 +333,7 @@ public class RunOosBootstrap : IBootMode
         }
 
         // In the prefab development environment a missing database is created by migrations at
-        // startup. Elsewhere it must already exist (initial setup will handle creation).
+        // startup. Elsewhere, it must already exist (initial setup will handle creation).
         var allowMissingDatabase = PrefabDevelopmentEnvironmentExtensions.IsPrefabStandupEnabled();
 
         // Primary (V2) database connection check.

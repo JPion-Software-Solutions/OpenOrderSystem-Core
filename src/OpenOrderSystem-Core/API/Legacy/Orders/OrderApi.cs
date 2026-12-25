@@ -6,7 +6,6 @@ using OpenOrderSystem.Core.Services.Config.Interfaces;
 using OpenOrderSystem.Core.Services.EmailService.Interfaces;
 using OpenOrderSystem.Core.Services.Legacy;
 using OpenOrderSystem.Core.Services.Sms.Interfaces;
-using PizzaPartry.tools;
 using static OpenOrderSystem.Core.Areas.API.Legacy.Controllers.OrderController;
 
 namespace OpenOrderSystem.Core.API.Legacy.Orders;
@@ -198,21 +197,21 @@ public static class OrderApi
                     fancyAssPhoneNumber += d;
             }
 
-            var algorithm = new CheckDigitCalc.WeightingFactor[]
-            {
-                    CheckDigitCalc.WeightingFactor.TwoMinus,
-                    CheckDigitCalc.WeightingFactor.TwoMinus,
-                    CheckDigitCalc.WeightingFactor.Three,
-                    CheckDigitCalc.WeightingFactor.FiveMinus
-            };
-
-            var comboUPC = order.Subtotal > 99.99 ? "" : CheckDigitCalc.Create(order.Subtotal
-                .ToString("C")
-                .Replace("$", "")
-                .Replace(".", "")
-                .Replace(" ", "")
-                .PadLeft(4, '0'), algorithm)
-                .GetResult();
+            // var algorithm = new CheckDigitCalc.WeightingFactor[]
+            // {
+            //         CheckDigitCalc.WeightingFactor.TwoMinus,
+            //         CheckDigitCalc.WeightingFactor.TwoMinus,
+            //         CheckDigitCalc.WeightingFactor.Three,
+            //         CheckDigitCalc.WeightingFactor.FiveMinus
+            // };
+            //
+            // var comboUPC = order.Subtotal > 99.99 ? "" : CheckDigitCalc.Create(order.Subtotal
+            //     .ToString("C")
+            //     .Replace("$", "")
+            //     .Replace(".", "")
+            //     .Replace(" ", "")
+            //     .PadLeft(4, '0'), algorithm)
+            //     .GetResult();
 
             var details = new
             {
@@ -231,7 +230,7 @@ public static class OrderApi
                 tax = order.Tax.ToString("C"),
                 total = order.Total.ToString("C"),
                 lineItems = new List<object>(),
-                comboUpc = order.Subtotal > 99.99 ? "" : $"207001{comboUPC}",
+                // comboUpc = order.Subtotal > 99.99 ? "" : $"207001{comboUPC}",
                 comboExcessAmnt = order.Subtotal > 99.99
             };
 
@@ -253,13 +252,13 @@ public static class OrderApi
                         price = sub.Price
                     });
 
-                var barcodePrice = CheckDigitCalc.Create(item.LinePrice
-                    .ToString("C")
-                    .Replace("$", "")
-                    .Replace(".", "")
-                    .Replace(" ", "")
-                    .PadLeft(4, '0'), algorithm)
-                    .GetResult();
+                // var barcodePrice = CheckDigitCalc.Create(item.LinePrice
+                //     .ToString("C")
+                //     .Replace("$", "")
+                //     .Replace(".", "")
+                //     .Replace(" ", "")
+                //     .PadLeft(4, '0'), algorithm)
+                //     .GetResult();
 
                 details.lineItems.Add(new
                 {
@@ -271,7 +270,7 @@ public static class OrderApi
                     comments = item.LineComments ?? string.Empty,
                     price = item.LinePrice,
                     plu = item.MenuItem?.MenuItemVarients?[item.MenuItemVarient]?.Upc ?? "00000",
-                    upc = "2" + (item.MenuItem?.MenuItemVarients?[item.MenuItemVarient]?.Upc ?? "00000") + barcodePrice,
+                    // upc = "2" + (item.MenuItem?.MenuItemVarients?[item.MenuItemVarient]?.Upc ?? "00000") + barcodePrice,
                     //upcDiscounted = "2" + (item.MenuItem?.MenuItemVarients?[item.MenuItemVarient]?.Upc ?? "00000") + barcodePriceDiscounted
                 });
             }

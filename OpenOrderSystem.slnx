@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/OpenOrderSystem-Core/OpenOrderSystem-Core.csproj" />
+  <Project Path="tests/OpenOrderSystem-Core.Tests/OpenOrderSystem-Core.Tests.csproj" />
+</Solution>

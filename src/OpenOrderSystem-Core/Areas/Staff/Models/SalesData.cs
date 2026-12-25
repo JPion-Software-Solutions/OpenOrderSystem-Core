@@ -1,5 +1,4 @@
-﻿using PizzaPartry.tools;
-using OpenOrderSystem.Core.Data.DataModels;
+﻿using OpenOrderSystem.Core.Data.DataModels;
 
 namespace OpenOrderSystem.Core.Areas.Staff.Models
 {

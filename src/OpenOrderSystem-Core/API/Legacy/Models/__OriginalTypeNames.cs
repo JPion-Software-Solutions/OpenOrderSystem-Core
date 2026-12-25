@@ -1,4 +1,3 @@
-using ESCPOS_NET;
 using Microsoft.AspNetCore.Mvc;
 using OpenOrderSystem.Core.Areas.API.Legacy.Models;
 
@@ -39,7 +38,7 @@ namespace OpenOrderSystem.Core.Areas.API.Legacy.Controllers
             public string PrinterId { get; set; } = string.Empty;
             public string ClientId { get; set; } = string.Empty;
 
-            public PrinterStatusEventArgs? Status { get; set; }
+            // public PrinterStatusEventArgs? Status { get; set; }
         }
 
         public class CompleteJobModel

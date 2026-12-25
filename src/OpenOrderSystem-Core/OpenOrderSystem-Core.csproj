@@ -63,7 +63,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ESCPOS_NET" Version="3.0.0" />
     <PackageReference Include="K4os.Hash.xxHash" Version="1.0.8" />
     <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="14.17.2" />
     <PackageReference Include="Magick.NET.Core" Version="14.17.2" />
@@ -84,7 +83,6 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="Quartz.AspNetCore" Version="3.22.9" />
     <PackageReference Include="Quartz.Extensions.Hosting" Version="3.22.9" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
     <PackageReference Include="Serilog" Version="4.4.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
@@ -102,12 +100,6 @@
 
   <ItemGroup>
     <None Include="bin\Release\net8.0\OgDbData.sql" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="PizzaPartry.tools">
-      <HintPath>/mnt/storage/PizzaPartry.tools/PizzaPartry.tools/bin/Release/net8.0/PizzaPartry.tools.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <ItemGroup>
