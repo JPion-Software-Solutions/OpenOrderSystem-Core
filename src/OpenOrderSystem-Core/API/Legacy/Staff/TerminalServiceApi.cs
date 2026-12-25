@@ -70,103 +70,105 @@ public static class TerminalServiceApi
         });
     }
 
-    // PUT
-    public static async Task<IResult> Ping(
-        HttpContext httpContext,
-        [FromServices] StaffTerminalMonitoringService staffTMS,
-        [FromServices] ApplicationDbContext context,
-        [FromServices] PrinterService printService)
-    {
-        var binder = new MvcCompatBinder(httpContext);
-        var model = (await binder.BodyAsync<PingDto>("model"))!;
-        if (binder.ApiControllerError() is { } error) return error;
+    // TODO: Decide on removal or shim
+    // // PUT
+    // public static async Task<IResult> Ping(
+    //     HttpContext httpContext,
+    //     [FromServices] StaffTerminalMonitoringService staffTMS,
+    //     [FromServices] ApplicationDbContext context,
+    //     [FromServices] PrinterService printService)
+    // {
+    //     var binder = new MvcCompatBinder(httpContext);
+    //     var model = (await binder.BodyAsync<PingDto>("model"))!;
+    //     if (binder.ApiControllerError() is { } error) return error;
+    //
+    //     staffTMS.RegisterCheckin();
+    //
+    //     var orders = context.Orders
+    //         .AsNoTracking()
+    //         .OrderByDescending(o => o.OrderPlaced)
+    //         .Take(100)
+    //         .ToArray();
+    //
+    //     var inProgress = orders
+    //         .AsEnumerable()
+    //         .Where(o => o.StageLegacy == OrderStageLegacy.InProgress)
+    //         .ToArray();
+    //
+    //     foreach (var order in inProgress)
+    //     {
+    //         var timerStatus = order.CheckTimer();
+    //         if (timerStatus == TimerStatus.TimeUp)
+    //         {
+    //             order.CompleteStage();
+    //             context.Update(order);
+    //             context.SaveChanges();
+    //         }
+    //     }
+    //
+    //     var printer = context.Printers.FirstOrDefault(p => p.Id == model.Printer);
+    //
+    //     if (printer == null)
+    //         printer = context.Printers.FirstOrDefault(p => p.DefaultOrderPrinter);
+    //
+    //     if (printer == null)
+    //         throw new InvalidOperationException("Unable to locate any suitable printer!");
+    //
+    //     var status = printService.GetStatus(printer.Id);
+    //     var printerStatus = new
+    //     {
+    //         status.IsPaperLow,
+    //         status.IsConnected,
+    //         status.IsCoverOpen,
+    //         status.IsErrorState,
+    //         status.IsPaperOut,
+    //         status.IsReady,
+    //         status.IsBridgeActive
+    //     };
+    //
+    //     var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(orders));
+    //     var mid = (int)Math.Floor((decimal)bytes.Length / 2);
+    //
+    //     var b1 = bytes.Take(mid + bytes.Length % 2).ToArray();
+    //     var b2 = bytes.Skip(mid + bytes.Length % 2).ToArray();
+    //
+    //     var h1 = XXH64.DigestOf(b1);
+    //     var h2 = XXH64.DigestOf(b2);
+    //
+    //     var printersBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(printerStatus));
+    //     var printersHash = XXH64.DigestOf(printersBytes);
+    //
+    //     var currentStateHash = $"{h1:X16}{h2:X16}:{printersHash:X16}";
+    //
+    //     if (model.State == null || currentStateHash != model.State.Replace("\"", ""))
+    //     {
+    //         return Results.Ok(currentStateHash);
+    //     }
+    //
+    //     return Results.NoContent();
+    // }
 
-        staffTMS.RegisterCheckin();
-
-        var orders = context.Orders
-            .AsNoTracking()
-            .OrderByDescending(o => o.OrderPlaced)
-            .Take(100)
-            .ToArray();
-
-        var inProgress = orders
-            .AsEnumerable()
-            .Where(o => o.StageLegacy == OrderStageLegacy.InProgress)
-            .ToArray();
-
-        foreach (var order in inProgress)
-        {
-            var timerStatus = order.CheckTimer();
-            if (timerStatus == TimerStatus.TimeUp)
-            {
-                order.CompleteStage();
-                context.Update(order);
-                context.SaveChanges();
-            }
-        }
-
-        var printer = context.Printers.FirstOrDefault(p => p.Id == model.Printer);
-
-        if (printer == null)
-            printer = context.Printers.FirstOrDefault(p => p.DefaultOrderPrinter);
-
-        if (printer == null)
-            throw new InvalidOperationException("Unable to locate any suitable printer!");
-
-        var status = printService.GetStatus(printer.Id);
-        var printerStatus = new
-        {
-            status.IsPaperLow,
-            status.IsConnected,
-            status.IsCoverOpen,
-            status.IsErrorState,
-            status.IsPaperOut,
-            status.IsReady,
-            status.IsBridgeActive
-        };
-
-        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(orders));
-        var mid = (int)Math.Floor((decimal)bytes.Length / 2);
-
-        var b1 = bytes.Take(mid + bytes.Length % 2).ToArray();
-        var b2 = bytes.Skip(mid + bytes.Length % 2).ToArray();
-
-        var h1 = XXH64.DigestOf(b1);
-        var h2 = XXH64.DigestOf(b2);
-
-        var printersBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(printerStatus));
-        var printersHash = XXH64.DigestOf(printersBytes);
-
-        var currentStateHash = $"{h1:X16}{h2:X16}:{printersHash:X16}";
-
-        if (model.State == null || currentStateHash != model.State.Replace("\"", ""))
-        {
-            return Results.Ok(currentStateHash);
-        }
-
-        return Results.NoContent();
-    }
-
-    // GET
-    public static IResult FetchPrinterStatus(
-        HttpContext httpContext,
-        [FromServices] ApplicationDbContext context,
-        [FromServices] PrinterService printService)
-    {
-        var binder = new MvcCompatBinder(httpContext);
-        var printerId = binder.QueryString("printerId", required: false);
-        if (binder.ApiControllerError() is { } error) return error;
-
-        var printer = context.Printers.FirstOrDefault(p => p.Id == printerId);
-
-        if (printer == null)
-            printer = context.Printers.FirstOrDefault(x => x.DefaultOrderPrinter);
-
-        if (printer == null)
-            return Results.NotFound("Unable to locate a printer to poll.");
-
-        return Results.Ok(printService.GetStatus(printer.Id));
-    }
+    // TODO: Decide on removal or shim
+    // // GET
+    // public static IResult FetchPrinterStatus(
+    //     HttpContext httpContext,
+    //     [FromServices] ApplicationDbContext context,
+    //     [FromServices] PrinterService printService)
+    // {
+    //     var binder = new MvcCompatBinder(httpContext);
+    //     var printerId = binder.QueryString("printerId", required: false);
+    //     if (binder.ApiControllerError() is { } error) return error;
+    //
+    //     var printer = context.Printers.FirstOrDefault(p => p.Id == printerId);
+    //
+    //     if (printer == null)
+    //         printer = context.Printers.FirstOrDefault(x => x.DefaultOrderPrinter);
+    //
+    //     if (printer == null)
+    //         return Results.NotFound("Unable to locate a printer to poll.");
+    //
+    //     return Results.Ok(printService.GetStatus(printer.Id));
+    // }
 
     // GET
     public static async Task<IResult> FetchOrders(
