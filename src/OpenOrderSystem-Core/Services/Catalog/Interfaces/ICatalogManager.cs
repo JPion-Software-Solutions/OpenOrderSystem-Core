@@ -36,8 +36,9 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// as the complete set for the product:</para>
     /// <list type="bullet">
     /// <item><description>Variants with an <see cref="CatalogVariantDto.Id"/> belonging to this product are updated;
-    /// variants without an Id are created; existing variants absent from the set are archived, hidden ones included,
-    /// so load the product with <see cref="ProductLocatorFlags.IncludeHidden"/> before editing it. An archived variant
+    /// variants without an Id are created; existing variants absent from the set are archived, hidden and internal ones included,
+    /// so load the product with <see cref="ProductLocatorFlags.IncludeHidden"/> and
+    /// <see cref="ProductLocatorFlags.IncludeInternal"/> before editing it. An archived variant
     /// in the set is updated and stays archived. An Id that does
     /// not belong to this product fails the whole update.</description></item>
     /// <item><description>Each variant entry is its <b>full state</b>: a <see langword="null"/>
@@ -84,27 +85,12 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogProductQueryResult> RestoreProduct(CatalogProductDto product);
 
     /// <summary>
-    /// Restores an archived product so it appears in normal reads again. Restoring a product that
-    /// is not archived succeeds without change.
+    /// Restores an archived product. It comes back hidden, so an old price doesn't go straight onto the menu.
+    /// Restoring a product that is not archived succeeds without change.
     /// </summary>
     /// <param name="productId">The unique identifier of the product to restore.</param>
     /// <returns>A <see cref="CatalogProductQueryResult"/> containing the restored product, or a failure result.</returns>
     Task<CatalogProductQueryResult> RestoreProduct(Guid productId);
-
-    /// <summary>
-    /// Sets and/or clears <see cref="ProductFlags"/> bits on a product. Bits named in neither mask are left
-    /// as they are, so independent callers (operators toggling availability, the promotion service setting
-    /// <see cref="ProductFlags.IsPromoted"/>) don't overwrite each other's flags.
-    /// </summary>
-    /// <remarks>
-    /// Flags are operational state rather than product content, so no snapshot is written. Works on
-    /// archived products. Product edits made through <see cref="UpdateProduct"/> never change flags.
-    /// </remarks>
-    /// <param name="productId">The unique identifier of the product.</param>
-    /// <param name="set">Bits to turn on.</param>
-    /// <param name="clear">Bits to turn off. Must not overlap <paramref name="set"/>.</param>
-    /// <returns>A <see cref="CatalogProductQueryResult"/> containing the product with its resulting flags, or a failure result.</returns>
-    Task<CatalogProductQueryResult> UpdateProductFlags(Guid productId, ProductFlags set = ProductFlags.None, ProductFlags clear = ProductFlags.None);
 
     // -------------------------
     // Variants
@@ -119,21 +105,11 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogVariantQueryResult> ArchiveVariant(Guid variantId);
 
     /// <summary>
-    /// Restores an archived variant and snapshots its product. Restoring one that is not archived succeeds without change.
+    /// Restores an archived variant, hidden, and snapshots its product. Restoring one that is not archived succeeds without change.
     /// </summary>
     /// <param name="variantId">The unique identifier of the variant to restore.</param>
     /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the variant, or a failure result.</returns>
     Task<CatalogVariantQueryResult> RestoreVariant(Guid variantId);
-
-    /// <summary>
-    /// Sets and/or clears <see cref="VariantFlags"/> bits on a variant. Bits named in neither mask are left as they
-    /// are, and no snapshot is written. This is the only way to change an existing variant's flags.
-    /// </summary>
-    /// <param name="variantId">The unique identifier of the variant.</param>
-    /// <param name="set">Bits to turn on.</param>
-    /// <param name="clear">Bits to turn off. Must not overlap <paramref name="set"/>.</param>
-    /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the variant, or a failure result.</returns>
-    Task<CatalogVariantQueryResult> UpdateVariantFlags(Guid variantId, VariantFlags set = VariantFlags.None, VariantFlags clear = VariantFlags.None);
 
     // -------------------------
     // Options
@@ -165,7 +141,7 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogOptionQueryResult> ArchiveOption(Guid optionId);
 
     /// <summary>
-    /// Restores an archived option. Restoring one that is not archived succeeds without change.
+    /// Restores an archived option, hidden. Restoring one that is not archived succeeds without change.
     /// </summary>
     /// <param name="optionId">The unique identifier of the option to restore.</param>
     /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the option, or a failure result.</returns>
@@ -255,22 +231,55 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogGroupQueryResult> ArchiveProductGroup(Guid groupId);
 
     /// <summary>
-    /// Restores an archived product group. Fails with <see cref="CatalogResultStatus.Conflict"/> if its parent is
+    /// Restores an archived product group, hidden. Fails with <see cref="CatalogResultStatus.Conflict"/> if its parent is
     /// still archived.
     /// </summary>
     /// <param name="groupId">The unique identifier of the product group to restore.</param>
     /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the group, or a failure result.</returns>
     Task<CatalogGroupQueryResult> RestoreProductGroup(Guid groupId);
 
+    // -------------------------
+    // Status and tags
+    // -------------------------
+
     /// <summary>
-    /// Sets and/or clears <see cref="ProductGroupFlags"/> bits on a product group. Hiding a group hides everything
-    /// in it without changing the flags of its products or child groups.
+    /// Sets or clears one status on a product, variant or option. This is the only way to change the statuses of an
+    /// existing item; updates ignore them. Works on archived items, and never writes a snapshot.
     /// </summary>
-    /// <param name="groupId">The unique identifier of the product group.</param>
-    /// <param name="set">Bits to turn on.</param>
-    /// <param name="clear">Bits to turn off. Must not overlap <paramref name="set"/>.</param>
-    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the group, or a failure result.</returns>
-    Task<CatalogGroupQueryResult> UpdateProductGroupFlags(Guid groupId, ProductGroupFlags set = ProductGroupFlags.None, ProductGroupFlags clear = ProductGroupFlags.None);
+    /// <param name="type">Which one kind of item <paramref name="id"/> is.</param>
+    /// <param name="id">The item.</param>
+    /// <param name="status">The status to change. The others are left alone.</param>
+    /// <param name="until">
+    /// When it ends on its own, <see cref="Data.DataModels.V2.Catalog.CatalogStatusTime.Permanent"/> for no end, or
+    /// <see langword="null"/> to clear it now. A date that has passed is a <see cref="CatalogResultStatus.ValidationError"/>.
+    /// </param>
+    Task<CatalogResult> SetStatus(CatalogItemType type, Guid id, CatalogStatus status, DateTimeOffset? until);
+
+    /// <summary>
+    /// Sets or clears one status on a product group, which then also applies to everything in it. Works like
+    /// <see cref="SetStatus"/>. A group can't be <see cref="CatalogStatus.OutOfStock"/>.
+    /// </summary>
+    Task<CatalogResult> SetProductGroupStatus(Guid groupId, CatalogStatus status, DateTimeOffset? until);
+
+    /// <summary>
+    /// Puts a tag on a product, variant or option, or replaces its value if the tag is already there. Never writes a
+    /// snapshot.
+    /// </summary>
+    /// <remarks>
+    /// Tags tell code to do something with an item. Information about the item is metadata, which is set through the
+    /// update methods.
+    /// </remarks>
+    /// <returns>
+    /// <see cref="CatalogResultStatus.ValidationError"/> if the tag isn't declared, doesn't go on this kind of item, or
+    /// its value isn't what the declaration says (see <see cref="Tags.CatalogTagAttribute"/>).
+    /// </returns>
+    Task<CatalogResult> SetTag(CatalogItemType type, Guid id, CatalogTagDto tag);
+
+    /// <summary>
+    /// Takes a tag off a product, variant or option. Succeeds if it isn't there, and works on tags that are no longer
+    /// declared.
+    /// </summary>
+    Task<CatalogResult> RemoveTag(CatalogItemType type, Guid id, string key);
 
     // -------------------------
     // Variant pricing (bulk)

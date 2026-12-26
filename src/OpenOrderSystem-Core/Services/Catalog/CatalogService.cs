@@ -7,16 +7,22 @@ using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 using OpenOrderSystem.Core.Services.Catalog.Interfaces;
+using OpenOrderSystem.Core.Services.Catalog.Tags;
 
 namespace OpenOrderSystem.Core.Services.Catalog;
 
 public class CatalogService : ICatalogManager
 {
     private readonly IDbContextFactory<OosDbContext> _contextFactory;
+    private readonly ICatalogTagRegistry _tags;
+    private readonly TimeProvider _time;
 
-    public CatalogService(IDbContextFactory<OosDbContext> contextFactory)
+    /// <param name="timeProvider">The clock; defaults to <see cref="TimeProvider.System"/>. Tests pass their own.</param>
+    public CatalogService(IDbContextFactory<OosDbContext> contextFactory, ICatalogTagRegistry tags, TimeProvider? timeProvider = null)
     {
         _contextFactory = contextFactory;
+        _tags = tags;
+        _time = timeProvider ?? TimeProvider.System;
     }
 
     // ===========================
@@ -28,14 +34,12 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            var entity = await BuildProductQuery(ctx, flags, hiddenGroups).FirstOrDefaultAsync(p => p.Id == id);
+            var read = await LoadReadContextAsync(ctx, flags);
+            var entity = await BuildProductQuery(ctx, flags, read).FirstOrDefaultAsync(p => p.Id == id);
             if (entity is null)
                 return NotFoundProduct(flags);
 
-            var options = await LoadOptionsIfRequested(ctx, id, flags);
-            var snapshot = await LoadSnapshotIfRequested(ctx, entity.Id, flags);
-            return OkProduct(ToProductDto(entity, options, flags, hiddenGroups, snapshot), flags);
+            return OkProduct(await MapProductAsync(ctx, entity, flags, read), flags);
         }
         catch (Exception ex) { return ErrorProduct(ex, flags); }
     }
@@ -45,14 +49,12 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            var entity = await BuildProductQuery(ctx, flags, hiddenGroups).FirstOrDefaultAsync(p => p.Name == name);
+            var read = await LoadReadContextAsync(ctx, flags);
+            var entity = await BuildProductQuery(ctx, flags, read).FirstOrDefaultAsync(p => p.Name == name);
             if (entity is null)
                 return NotFoundProduct(flags);
 
-            var options = await LoadOptionsIfRequested(ctx, entity.Id, flags);
-            var snapshot = await LoadSnapshotIfRequested(ctx, entity.Id, flags);
-            return OkProduct(ToProductDto(entity, options, flags, hiddenGroups, snapshot), flags);
+            return OkProduct(await MapProductAsync(ctx, entity, flags, read), flags);
         }
         catch (Exception ex) { return ErrorProduct(ex, flags); }
     }
@@ -63,12 +65,12 @@ public class CatalogService : ICatalogManager
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
             var groupIds = await CollectGroupIds(ctx, groupId, CatalogGroupType.Product, flags);
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            var entities = await BuildProductQuery(ctx, flags, hiddenGroups)
+            var read = await LoadReadContextAsync(ctx, flags);
+            var entities = await BuildProductQuery(ctx, flags, read)
                 .Where(p => p.GroupId.HasValue && groupIds.Contains(p.GroupId.Value))
                 .ToListAsync();
 
-            return OkProducts(await MapProducts(ctx, entities, flags, hiddenGroups), flags);
+            return OkProducts(await MapProducts(ctx, entities, flags, read), flags);
         }
         catch (Exception ex) { return ErrorProduct(ex, flags); }
     }
@@ -90,12 +92,12 @@ public class CatalogService : ICatalogManager
             foreach (var gid in matchingGroupIds)
                 groupIds.UnionWith(await CollectGroupIds(ctx, gid, CatalogGroupType.Product, flags));
 
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            var entities = await BuildProductQuery(ctx, flags, hiddenGroups)
+            var read = await LoadReadContextAsync(ctx, flags);
+            var entities = await BuildProductQuery(ctx, flags, read)
                 .Where(p => p.GroupId.HasValue && groupIds.Contains(p.GroupId.Value))
                 .ToListAsync();
 
-            return OkProducts(await MapProducts(ctx, entities, flags, hiddenGroups), flags);
+            return OkProducts(await MapProducts(ctx, entities, flags, read), flags);
         }
         catch (Exception ex) { return ErrorProduct(ex, flags); }
     }
@@ -107,14 +109,12 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            var entity = await BuildProductQuery(ctx, flags, hiddenGroups).FirstOrDefaultAsync(p => p.Id == product.Id.Value);
+            var read = await LoadReadContextAsync(ctx, flags);
+            var entity = await BuildProductQuery(ctx, flags, read).FirstOrDefaultAsync(p => p.Id == product.Id.Value);
             if (entity is null)
                 return NotFoundProduct(flags);
 
-            var options = await LoadOptionsIfRequested(ctx, entity.Id, flags);
-            var snapshot = await LoadSnapshotIfRequested(ctx, entity.Id, flags);
-            return OkProduct(ToProductDto(entity, options, flags, hiddenGroups, snapshot), flags);
+            return OkProduct(await MapProductAsync(ctx, entity, flags, read), flags);
         }
         catch (Exception ex) { return ErrorProduct(ex, flags); }
     }
@@ -128,13 +128,13 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await ctx.Variants.AsNoTracking().Include(v => v.Product).FirstOrDefaultAsync(v => v.Id == id);
-            var hiddenGroups = await HiddenProductGroupIdsAsync(ctx);
-            return entity is null
-                   || !IsVisible(visibility, entity.Flags.HasFlag(VariantFlags.Hidden) || IsHidden(entity.Product!, hiddenGroups),
-                       entity.ArchivedUtc ?? entity.Product!.ArchivedUtc)
-                ? new CatalogVariantQueryResult { Status = CatalogResultStatus.NotFound }
-                : new CatalogVariantQueryResult { Results = [ToVariantDto(entity)] };
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var entity = await ctx.Variants.Include(v => v.Product).FirstOrDefaultAsync(v => v.Id == id);
+            if (entity is null || !IsVisible(read, entity) || !IsVisible(read, entity.Product!, entity.Product!.GroupId))
+                return new CatalogVariantQueryResult { Status = CatalogResultStatus.NotFound };
+
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogVariantQueryResult { Results = [ToVariantDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogVariantQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -148,10 +148,12 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await OptionQuery(ctx, visibility).FirstOrDefaultAsync(o => o.Id == id);
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var entity = await OptionQuery(ctx, read).FirstOrDefaultAsync(o => o.Id == id);
+            await LoadTagItemsAsync(ctx, read);
             return entity is null
                 ? new CatalogOptionQueryResult { Status = CatalogResultStatus.NotFound }
-                : new CatalogOptionQueryResult { Results = [ToOptionDto(entity)] };
+                : new CatalogOptionQueryResult { Results = [ToOptionDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -161,10 +163,12 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await OptionQuery(ctx, visibility).FirstOrDefaultAsync(o => o.Name == name);
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var entity = await OptionQuery(ctx, read).FirstOrDefaultAsync(o => o.Name == name);
+            await LoadTagItemsAsync(ctx, read);
             return entity is null
                 ? new CatalogOptionQueryResult { Status = CatalogResultStatus.NotFound }
-                : new CatalogOptionQueryResult { Results = [ToOptionDto(entity)] };
+                : new CatalogOptionQueryResult { Results = [ToOptionDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -174,8 +178,10 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entities = await OptionQuery(ctx, visibility).Where(o => o.GroupId == groupId).ToListAsync();
-            return new CatalogOptionQueryResult { Results = entities.Select(ToOptionDto).ToList() };
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var entities = await OptionQuery(ctx, read).Where(o => o.GroupId == groupId).ToListAsync();
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogOptionQueryResult { Results = entities.Select(o => ToOptionDto(o, read)).ToList() };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -189,10 +195,12 @@ public class CatalogService : ICatalogManager
             if (groupIds.Count == 0)
                 return new CatalogOptionQueryResult();
 
-            var entities = await OptionQuery(ctx, visibility)
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var entities = await OptionQuery(ctx, read)
                 .Where(o => o.GroupId.HasValue && groupIds.Contains(o.GroupId.Value))
                 .ToListAsync();
-            return new CatalogOptionQueryResult { Results = entities.Select(ToOptionDto).ToList() };
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogOptionQueryResult { Results = entities.Select(o => ToOptionDto(o, read)).ToList() };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -278,9 +286,9 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var hiddenGroups = groupType == CatalogGroupType.Product ? await HiddenProductGroupIdsAsync(ctx) : [];
-            var results = (await LoadGroupsAsync(ctx, groupType))
-                .Where(g => match(g) && IsVisible(visibility, hiddenGroups.Contains(g.Id!.Value), g.ArchivedUtc))
+            var read = await LoadReadContextAsync(ctx, visibility);
+            var results = (await LoadGroupsAsync(ctx, groupType, read.Now))
+                .Where(g => match(g) && IsVisible(read, null, null, g.ArchivedUtc, g.Id))
                 .OrderBy(g => g.SortPriority).ThenBy(g => g.Name)
                 .ToList();
             return single && results.Count == 0
@@ -301,30 +309,38 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
+            var read = await LoadReadContextAsync(ctx, EditedProductFlags);
+            if (ValidateStatus(product.Status, read.Now) is { } statusError)
+                return new CatalogProductQueryResult { Status = statusError.Status, Message = statusError.Message };
+            if (await ValidateTagsAsync(ctx, CatalogItemType.Product, product.Tags) is { } tagError)
+                return new CatalogProductQueryResult { Status = tagError.Status, Message = tagError.Message };
+
             var entity = new Product
             {
                 Name        = product.Name,
                 Description = product.Description,
                 Keywords    = product.Keywords,
-                Flags       = product.Flags ?? ProductFlags.None,
             };
+            ApplyStatus(entity, product.Status);
+            ApplyTags(entity, product.Tags);
             ApplyMetadata(product.Metadata, entity.SetMetadata, entity.RemoveMetadata);
 
             if (await ApplyProductLinksAsync(ctx, entity, product) is { } linkError)
                 return new CatalogProductQueryResult { Status = linkError.Status, Message = linkError.Message };
-            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, new HashSet<Guid>(), product);
+            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, new HashSet<Guid>(), product, read);
             if (error is not null)
                 return new CatalogProductQueryResult { Status = error.Status, Message = error.Message };
 
             ctx.Products.Add(entity);
             if (product.Variants is not null)
-                ApplyVariants(ctx, entity, product.Variants);
+                ApplyVariants(ctx, entity, product.Variants, read);
             var links = product.Options is null ? [] : ApplyOptionLinks(ctx, entity.Id, [], product.Options, options);
 
-            var linkDtos = links.Where(po => po.Option?.ArchivedUtc is null).Select(ToProductOptionDto).ToList();
+            await LoadTagItemsAsync(ctx, read);
+            var linkDtos = links.Where(po => po.Option?.ArchivedUtc is null).Select(po => ToProductOptionDto(po, read)).ToList();
             await StageSnapshotAsync(ctx, entity, linkDtos);
             await ctx.SaveChangesAsync();
-            return OkProduct(ToProductDto(entity, linkDtos, EditedProductFlags, await HiddenProductGroupIdsAsync(ctx)), EditedProductFlags);
+            return OkProduct(ToProductDto(entity, linkDtos, EditedProductFlags, read), EditedProductFlags);
         }
         catch (Exception ex) { return ErrorProduct(ex); }
     }
@@ -343,13 +359,14 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
+            var read = await LoadReadContextAsync(ctx, EditedProductFlags);
             // Archived products remain editable so they can be corrected before being restored.
-            var entity = await BuildProductQuery(ctx, ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeArchived | ProductLocatorFlags.IncludeHidden)
+            var entity = await BuildProductQuery(ctx, ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | AnyStatus)
                 .FirstOrDefaultAsync(p => p.Id == product.Id.Value);
             if (entity is null)
                 return NotFoundProduct();
 
-            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, entity.Variants.Select(v => v.Id).ToHashSet(), product);
+            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, entity.Variants.Select(v => v.Id).ToHashSet(), product, read);
             if (error is not null)
                 return new CatalogProductQueryResult { Status = error.Status, Message = error.Message };
 
@@ -368,7 +385,7 @@ public class CatalogService : ICatalogManager
             ApplyMetadata(product.Metadata, entity.SetMetadata, entity.RemoveMetadata);
 
             if (product.Variants is not null)
-                ApplyVariants(ctx, entity, product.Variants);
+                ApplyVariants(ctx, entity, product.Variants, read);
 
             var existingLinks = await ctx.ProductOptions
                 .Include(po => po.Option)
@@ -378,10 +395,11 @@ public class CatalogService : ICatalogManager
                 ? existingLinks
                 : ApplyOptionLinks(ctx, entity.Id, existingLinks, product.Options, options);
 
-            var linkDtos = links.Where(po => po.Option?.ArchivedUtc is null).Select(ToProductOptionDto).ToList();
+            await LoadTagItemsAsync(ctx, read);
+            var linkDtos = links.Where(po => po.Option?.ArchivedUtc is null).Select(po => ToProductOptionDto(po, read)).ToList();
             await StageSnapshotAsync(ctx, entity, linkDtos);
             await ctx.SaveChangesAsync();
-            return OkProduct(ToProductDto(entity, linkDtos, EditedProductFlags, await HiddenProductGroupIdsAsync(ctx)), EditedProductFlags);
+            return OkProduct(ToProductDto(entity, linkDtos, EditedProductFlags, read), EditedProductFlags);
         }
         catch (Exception ex) { return ErrorProduct(ex); }
     }
@@ -404,28 +422,6 @@ public class CatalogService : ICatalogManager
 
     public Task<CatalogProductQueryResult> RestoreProduct(Guid productId) => SetArchived(productId, false);
 
-    public async Task<CatalogProductQueryResult> UpdateProductFlags(Guid productId, ProductFlags set = ProductFlags.None, ProductFlags clear = ProductFlags.None)
-    {
-        if ((set & clear) != ProductFlags.None)
-            return new CatalogProductQueryResult { Status = CatalogResultStatus.ValidationError, Message = $"Flags cannot be both set and cleared: {set & clear}." };
-        try
-        {
-            await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await ctx.Products.Include(p => p.Group).FirstOrDefaultAsync(p => p.Id == productId);
-            if (entity is null)
-                return NotFoundProduct();
-
-            var flags = (entity.Flags | set) & ~clear;
-            if (flags != entity.Flags)
-            {
-                entity.Flags = flags;
-                await ctx.SaveChangesAsync();
-            }
-            return OkProduct(ToProductDto(entity, null, ProductLocatorFlags.None, await HiddenProductGroupIdsAsync(ctx)), ProductLocatorFlags.IncludeArchived | ProductLocatorFlags.IncludeHidden);
-        }
-        catch (Exception ex) { return ErrorProduct(ex); }
-    }
-
     private async Task<CatalogProductQueryResult> SetArchived(Guid productId, bool archived)
     {
         try
@@ -440,10 +436,10 @@ public class CatalogService : ICatalogManager
 
             if (entity.ArchivedUtc.HasValue != archived)
             {
-                entity.ArchivedUtc = archived ? DateTimeOffset.UtcNow : null;
+                SetArchived(entity, archived);
                 await ctx.SaveChangesAsync();
             }
-            return OkProduct(ToProductDto(entity, null, ProductLocatorFlags.None, await HiddenProductGroupIdsAsync(ctx)), ProductLocatorFlags.IncludeArchived | ProductLocatorFlags.IncludeHidden);
+            return OkProduct(await MapProductAsync(ctx, entity, AnyStatus, await LoadReadContextAsync(ctx, AnyStatus)), AnyStatus);
         }
         catch (Exception ex) { return ErrorProduct(ex); }
     }
@@ -467,29 +463,13 @@ public class CatalogService : ICatalogManager
 
             if (entity.ArchivedUtc.HasValue != archived)
             {
-                entity.ArchivedUtc = archived ? DateTimeOffset.UtcNow : null;
+                SetArchived(entity, archived);
                 await SnapshotAffectedProductsAsync(ctx, [entity.ProductId]);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogVariantQueryResult { Results = [ToVariantDto(entity)] };
-        }
-        catch (Exception ex) { return new CatalogVariantQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
-    }
-
-    public async Task<CatalogVariantQueryResult> UpdateVariantFlags(Guid variantId, VariantFlags set = VariantFlags.None, VariantFlags clear = VariantFlags.None)
-    {
-        if ((set & clear) != VariantFlags.None)
-            return new CatalogVariantQueryResult { Status = CatalogResultStatus.ValidationError, Message = $"Flags cannot be both set and cleared: {set & clear}." };
-        try
-        {
-            await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await ctx.Variants.FirstOrDefaultAsync(v => v.Id == variantId);
-            if (entity is null)
-                return new CatalogVariantQueryResult { Status = CatalogResultStatus.NotFound };
-
-            entity.Flags = (entity.Flags | set) & ~clear;
-            await ctx.SaveChangesAsync();
-            return new CatalogVariantQueryResult { Results = [ToVariantDto(entity)] };
+            var read = await LoadReadContextAsync(ctx, AnyStatus);
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogVariantQueryResult { Results = [ToVariantDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogVariantQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -505,17 +485,25 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
+            if (ValidateStatus(option.Status, _time.GetUtcNow()) is { } statusError)
+                return new CatalogOptionQueryResult { Status = statusError.Status, Message = statusError.Message };
+            if (await ValidateTagsAsync(ctx, CatalogItemType.Option, option.Tags) is { } tagError)
+                return new CatalogOptionQueryResult { Status = tagError.Status, Message = tagError.Message };
+
             var entity = new Option
             {
                 Name       = option.Name,
                 PriceDelta = option.PriceDelta ?? 0m,
-                Flags      = option.Flags      ?? OptionFlags.None,
                 GroupId    = option.GroupId,
             };
+            ApplyStatus(entity, option.Status);
+            ApplyTags(entity, option.Tags);
             ApplyMetadata(option.Metadata, entity.SetMetadata, entity.RemoveMetadata);
             ctx.Options.Add(entity);
             await ctx.SaveChangesAsync();
-            return new CatalogOptionQueryResult { Results = [ToOptionDto(entity)] };
+            var read = await LoadReadContextAsync(ctx, AnyStatus);
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogOptionQueryResult { Results = [ToOptionDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -534,7 +522,6 @@ public class CatalogService : ICatalogManager
 
             if (option.Name       is not null) entity.Name       = option.Name;
             if (option.PriceDelta.HasValue)    entity.PriceDelta = option.PriceDelta.Value;
-            if (option.Flags.HasValue)         entity.Flags      = option.Flags.Value;
             if (option.GroupId.HasValue)       entity.GroupId    = option.GroupId;
             if (clear.HasFlag(CatalogClearFields.Group)) entity.GroupId = null;
             ApplyMetadata(option.Metadata, entity.SetMetadata, entity.RemoveMetadata);
@@ -560,10 +547,12 @@ public class CatalogService : ICatalogManager
 
             if (entity.ArchivedUtc.HasValue != archived)
             {
-                entity.ArchivedUtc = archived ? DateTimeOffset.UtcNow : null;
+                SetArchived(entity, archived);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogOptionQueryResult { Results = [ToOptionDto(entity)] };
+            var read = await LoadReadContextAsync(ctx, AnyStatus);
+            await LoadTagItemsAsync(ctx, read);
+            return new CatalogOptionQueryResult { Results = [ToOptionDto(entity, read)] };
         }
         catch (Exception ex) { return new CatalogOptionQueryResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
     }
@@ -631,7 +620,7 @@ public class CatalogService : ICatalogManager
             if (clear.HasFlag(CatalogClearFields.Description))      entity.Description      = null;
             if (clear.HasFlag(CatalogClearFields.OriginalFileName)) entity.OriginalFileName = null;
             if (clear.HasFlag(CatalogClearFields.Group))            entity.GroupId          = null;
-            entity.UpdatedUtc = DateTimeOffset.UtcNow;
+            entity.UpdatedUtc = _time.GetUtcNow();
 
             ApplyMetadata(media.Metadata, entity.SetMetadata, entity.RemoveMetadata);
 
@@ -677,14 +666,18 @@ public class CatalogService : ICatalogManager
             if (group.ParentId is { } parentId && await ValidateParentAsync(ctx, null, parentId, groupType) is { } parentError)
                 return FailGroup(parentError.Status, parentError.Message, groupType);
 
+            var now = _time.GetUtcNow();
+            if (ValidateStatus(group.Status, now, statusAllowed: groupType == CatalogGroupType.Product, stockAllowed: false) is { } statusError)
+                return FailGroup(statusError.Status, statusError.Message, groupType);
+
             CatalogGroupDto dto;
             switch (groupType)
             {
                 case CatalogGroupType.Product:
                     var productGroup = NewGroup<ProductGroup, Product>(group);
-                    productGroup.Flags = group.Flags ?? ProductGroupFlags.None;
+                    ApplyStatus(productGroup, group.Status);
                     ctx.ProductGroups.Add(productGroup);
-                    dto = ToGroupDto(productGroup);
+                    dto = ToGroupDto(productGroup, now);
                     break;
                 case CatalogGroupType.Option:
                     var optionGroup = NewGroup<OptionGroup, Option>(group);
@@ -734,25 +727,6 @@ public class CatalogService : ICatalogManager
         catch (Exception ex) { return StorageError(ex); }
     }
 
-    public async Task<CatalogGroupQueryResult> UpdateProductGroupFlags(Guid groupId, ProductGroupFlags set = ProductGroupFlags.None, ProductGroupFlags clear = ProductGroupFlags.None)
-    {
-        const CatalogGroupType type = CatalogGroupType.Product;
-        if ((set & clear) != ProductGroupFlags.None)
-            return FailGroup(CatalogResultStatus.ValidationError, $"Flags cannot be both set and cleared: {set & clear}.", type);
-        try
-        {
-            await using var ctx = await _contextFactory.CreateDbContextAsync();
-            var entity = await ctx.ProductGroups.FirstOrDefaultAsync(g => g.Id == groupId);
-            if (entity is null)
-                return FailGroup(CatalogResultStatus.NotFound, null, type);
-
-            entity.Flags = (entity.Flags | set) & ~clear;
-            await ctx.SaveChangesAsync();
-            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity)], GroupType = type };
-        }
-        catch (Exception ex) { return FailGroup(CatalogResultStatus.StorageError, ex.Message, type); }
-    }
-
     public async Task<CatalogGroupQueryResult> ArchiveProductGroup(Guid groupId)
     {
         const CatalogGroupType type = CatalogGroupType.Product;
@@ -769,10 +743,10 @@ public class CatalogService : ICatalogManager
                     || await ctx.ProductGroups.AnyAsync(g => g.ParentId == groupId && g.ArchivedUtc == null))
                     return FailGroup(CatalogResultStatus.Conflict, $"'{entity.Name}' still has products or categories in it. Move or archive them first.", type);
 
-                entity.ArchivedUtc = DateTimeOffset.UtcNow;
+                SetArchived(entity, true);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity)], GroupType = type };
+            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity, _time.GetUtcNow())], GroupType = type };
         }
         catch (Exception ex) { return FailGroup(CatalogResultStatus.StorageError, ex.Message, type); }
     }
@@ -792,10 +766,10 @@ public class CatalogService : ICatalogManager
                 if (entity.Parent?.ArchivedUtc is not null)
                     return FailGroup(CatalogResultStatus.Conflict, $"Its parent category '{entity.Parent.Name}' is archived. Restore that first.", type);
 
-                entity.ArchivedUtc = null;
+                SetArchived(entity, false);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity)], GroupType = type };
+            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity, _time.GetUtcNow())], GroupType = type };
         }
         catch (Exception ex) { return FailGroup(CatalogResultStatus.StorageError, ex.Message, type); }
     }
@@ -822,6 +796,86 @@ public class CatalogService : ICatalogManager
                 _                        => NotFound()
             };
             return result;
+        }
+        catch (Exception ex) { return StorageError(ex); }
+    }
+
+    // ==================================
+    // ICatalogManager — Status and tags
+    // ==================================
+
+    public Task<CatalogResult> SetStatus(CatalogItemType type, Guid id, CatalogStatus status, DateTimeOffset? until) => type switch
+    {
+        CatalogItemType.Product => SetStatusAsync<Product>(id, status, until),
+        CatalogItemType.Variant => SetStatusAsync<Variant>(id, status, until),
+        CatalogItemType.Option  => SetStatusAsync<Option>(id, status, until),
+        _                       => Task.FromResult(Fail(CatalogResultStatus.ValidationError, $"'{type}' isn't one kind of item."))
+    };
+
+    public Task<CatalogResult> SetProductGroupStatus(Guid groupId, CatalogStatus status, DateTimeOffset? until) =>
+        SetStatusAsync<ProductGroup>(groupId, status, until);
+
+    private Task<CatalogResult> SetStatusAsync<T>(Guid id, CatalogStatus status, DateTimeOffset? until) where T : class, ICatalogEntry =>
+        EditAsync<T>(id, (_, entry) =>
+        {
+            if (until <= _time.GetUtcNow())
+                return Task.FromResult<CatalogResult?>(Fail(CatalogResultStatus.ValidationError, "The end of a status must be in the future."));
+
+            var date = CatalogStatusTime.Normalize(until);
+            switch (status)
+            {
+                case CatalogStatus.Hidden:       entry.HiddenUntil   = date; break;
+                case CatalogStatus.InternalOnly: entry.InternalUntil = date; break;
+                case CatalogStatus.OutOfStock when entry is ICatalogItem item: item.OutOfStockUntil = date; break;
+                default: return Task.FromResult<CatalogResult?>(Fail(CatalogResultStatus.ValidationError, $"{status} can't be set here."));
+            }
+            return Task.FromResult<CatalogResult?>(null);
+        });
+
+    public Task<CatalogResult> SetTag(CatalogItemType type, Guid id, CatalogTagDto tag) => type switch
+    {
+        CatalogItemType.Product => SetTagAsync<Product, ProductTag>(type, id, tag),
+        CatalogItemType.Variant => SetTagAsync<Variant, VariantTag>(type, id, tag),
+        CatalogItemType.Option  => SetTagAsync<Option, OptionTag>(type, id, tag),
+        _                       => Task.FromResult(Fail(CatalogResultStatus.ValidationError, $"'{type}' isn't one kind of item."))
+    };
+
+    private Task<CatalogResult> SetTagAsync<T, TTag>(CatalogItemType type, Guid id, CatalogTagDto tag)
+        where T : class, ICatalogItem<TTag> where TTag : CatalogTag, new() =>
+        EditAsync<T>(id, async (ctx, item) =>
+        {
+            if (await ValidateTagsAsync(ctx, type, [tag]) is { } error) return error;
+            ApplyTags(item, [tag]);
+            return null;
+        });
+
+    public Task<CatalogResult> RemoveTag(CatalogItemType type, Guid id, string key) => type switch
+    {
+        CatalogItemType.Product => RemoveTagAsync<Product, ProductTag>(id, key),
+        CatalogItemType.Variant => RemoveTagAsync<Variant, VariantTag>(id, key),
+        CatalogItemType.Option  => RemoveTagAsync<Option, OptionTag>(id, key),
+        _                       => Task.FromResult(Fail(CatalogResultStatus.ValidationError, $"'{type}' isn't one kind of item."))
+    };
+
+    private Task<CatalogResult> RemoveTagAsync<T, TTag>(Guid id, string key)
+        where T : class, ICatalogItem<TTag> where TTag : CatalogTag, new() =>
+        EditAsync<T>(id, (_, item) =>
+        {
+            item.Tags.RemoveAll(t => t.Key == key);
+            return Task.FromResult<CatalogResult?>(null);
+        });
+
+    /// <summary>Loads one item, edits it and saves, unless <paramref name="edit"/> returns an error.</summary>
+    private async Task<CatalogResult> EditAsync<T>(Guid id, Func<OosDbContext, T, Task<CatalogResult?>> edit) where T : class, ICatalogEntry
+    {
+        try
+        {
+            await using var ctx = await _contextFactory.CreateDbContextAsync();
+            var entity = await ctx.Set<T>().FirstOrDefaultAsync(e => e.Id == id);
+            if (entity is null) return NotFound();
+            if (await edit(ctx, entity) is { } error) return error;
+            await ctx.SaveChangesAsync();
+            return Ok();
         }
         catch (Exception ex) { return StorageError(ex); }
     }
@@ -877,8 +931,8 @@ public class CatalogService : ICatalogManager
     /// Validates the variant and option-link sets on <paramref name="dto"/> before anything is mutated.
     /// Returns the referenced options (tracked) so new links can be wired without a second lookup.
     /// </summary>
-    private static async Task<(CatalogResult? Error, Dictionary<Guid, Option> Options)> ValidateChildrenAsync(
-        OosDbContext ctx, Guid productId, IReadOnlySet<Guid> existingVariantIds, CatalogProductDto dto)
+    private async Task<(CatalogResult? Error, Dictionary<Guid, Option> Options)> ValidateChildrenAsync(
+        OosDbContext ctx, Guid productId, IReadOnlySet<Guid> existingVariantIds, CatalogProductDto dto, ReadContext read)
     {
         var options = new Dictionary<Guid, Option>();
 
@@ -895,6 +949,10 @@ public class CatalogService : ICatalogManager
                     return (Fail(CatalogResultStatus.ValidationError, $"Variant '{v.Name}' cannot be moved to another product."), options);
                 if (v.Id.HasValue && !existingVariantIds.Contains(v.Id.Value))
                     return (Fail(CatalogResultStatus.ValidationError, $"Variant '{v.Id}' does not belong to this product."), options);
+                if (v.Id.HasValue) continue;
+                // Only new variants use these.
+                if ((ValidateStatus(v.Status, read.Now) ?? await ValidateTagsAsync(ctx, CatalogItemType.Variant, v.Tags)) is { } newVariantError)
+                    return (newVariantError, options);
             }
 
             var ids = dto.Variants.Where(v => v.Id.HasValue).Select(v => v.Id!.Value).ToList();
@@ -950,11 +1008,11 @@ public class CatalogService : ICatalogManager
     /// Syncs <paramref name="entity"/>'s variants to <paramref name="dtos"/> (full set, full state per entry).
     /// Must be called after validation.
     /// </summary>
-    private static void ApplyVariants(OosDbContext ctx, Product entity, ICollection<CatalogVariantDto> dtos)
+    private void ApplyVariants(OosDbContext ctx, Product entity, ICollection<CatalogVariantDto> dtos, ReadContext read)
     {
         var keep = dtos.Where(d => d.Id.HasValue).Select(d => d.Id!.Value).ToHashSet();
         foreach (var removed in entity.Variants.Where(v => !keep.Contains(v.Id)))
-            removed.ArchivedUtc ??= DateTimeOffset.UtcNow;
+            removed.ArchivedUtc ??= read.Now;
 
         var byId = entity.Variants.ToDictionary(v => v.Id);
         foreach (var dto in dtos)
@@ -967,7 +1025,9 @@ public class CatalogService : ICatalogManager
             else
             {
                 // Explicit Add: a client-generated Guid key would otherwise be discovered as Unchanged.
-                target = new Variant { ProductId = entity.Id, Flags = dto.Flags ?? VariantFlags.None };
+                target = new Variant { ProductId = entity.Id };
+                ApplyStatus(target, dto.Status);
+                ApplyTags(target, dto.Tags);
                 ctx.Variants.Add(target);
                 // EF already did this if the product is tracked, and a second one would end up in the snapshot.
                 if (!entity.Variants.Contains(target))
@@ -1021,14 +1081,15 @@ public class CatalogService : ICatalogManager
 
     private async Task StageSnapshotAsync(OosDbContext ctx, Product entity, ICollection<CatalogProductOptionDto>? options)
     {
-        var flags = ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeMetadata | ProductLocatorFlags.IncludeHidden;
-        // Archive state, flags and the category are operational state, not product content, so they never produce a
-        // new snapshot. Hidden variants are included, archived ones aren't.
-        var dto = ToProductDto(entity, options, flags, new HashSet<Guid>());
+        var flags = ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeMetadata | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal;
+        // Statuses, tags, archive state and the category are operational state, not product content, so they never
+        // produce a new snapshot. Hidden and internal variants are included, archived ones aren't.
+        var dto = ToProductDto(entity, options, flags, new ReadContext(_time.GetUtcNow(), ToVisibility(flags)));
         dto = dto with
         {
-            IsArchived = null, ArchivedUtc = null, Flags = null, FlagStates = null, HiddenByGroup = null, CatalogProductGroup = null,
-            Variants = dto.Variants?.Select(v => v with { Flags = null }).ToList()
+            IsArchived = null, ArchivedUtc = null, Status = null, Tags = null, HiddenByGroup = null, InternalByGroup = null, CatalogProductGroup = null,
+            Variants = dto.Variants?.Select(v => v with { Status = null, Tags = null }).ToList(),
+            Options = dto.Options?.Select(o => o with { Option = o.Option is null ? null : o.Option with { Status = null, Tags = null } }).ToList()
         };
         var json = JsonSerializer.Serialize(dto);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
@@ -1054,12 +1115,13 @@ public class CatalogService : ICatalogManager
 
     private async Task SnapshotAffectedProductsAsync(OosDbContext ctx, IEnumerable<Guid> productIds)
     {
+        var read = await LoadReadContextAsync(ctx, EditedProductFlags);
         foreach (var productId in productIds)
         {
-            var product = await BuildProductQuery(ctx, ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeArchived | ProductLocatorFlags.IncludeHidden)
+            var product = await BuildProductQuery(ctx, ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | AnyStatus)
                 .FirstOrDefaultAsync(p => p.Id == productId);
             if (product is null) continue;
-            var options = await LoadOptionsIfRequested(ctx, productId, ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden);
+            var options = await LoadOptionsIfRequested(ctx, productId, EditedProductFlags, read);
             await StageSnapshotAsync(ctx, product, options);
         }
     }
@@ -1068,20 +1130,45 @@ public class CatalogService : ICatalogManager
     // Query helpers
     // ========================
 
-    /// <summary>What <see cref="AddProduct"/> and <see cref="UpdateProduct"/> return: hidden items included, archived ones not.</summary>
+    /// <summary>What <see cref="AddProduct"/> and <see cref="UpdateProduct"/> return: hidden and internal items included, archived ones not.</summary>
     private const ProductLocatorFlags EditedProductFlags =
-        ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden;
+        ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal;
 
-    /// <param name="hiddenGroups">From <see cref="HiddenProductGroupIdsAsync"/>. Only needed without
-    /// <see cref="ProductLocatorFlags.IncludeHidden"/>.</param>
-    private static IQueryable<Product> BuildProductQuery(OosDbContext ctx, ProductLocatorFlags flags, IReadOnlySet<Guid>? hiddenGroups = null)
+    private const ProductLocatorFlags AnyStatus =
+        ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal | ProductLocatorFlags.IncludeArchived;
+
+    /// <summary>
+    /// What one operation needs to decide who can see what: the time, read once so every check agrees, what the caller
+    /// asked to include, and which categories are hidden or internal, themselves or because one above them is.
+    /// </summary>
+    private sealed class ReadContext(DateTimeOffset now, CatalogVisibility visibility)
     {
-        IQueryable<Product> query = ctx.Products.Include(p => p.Group);
+        public DateTimeOffset Now { get; } = now;
+        public CatalogVisibility Visibility { get; } = visibility;
+        public HashSet<Guid> HiddenGroups { get; } = [];
+        public HashSet<Guid> InternalGroups { get; } = [];
+
+        /// <summary>Items in tag values that <see cref="LoadTagItemsAsync"/> has looked up.</summary>
+        public HashSet<CatalogItemRef> CheckedTagItems { get; } = [];
+
+        /// <summary>The ones among <see cref="CheckedTagItems"/> this read may return.</summary>
+        public HashSet<CatalogItemRef> VisibleTagItems { get; } = [];
+    }
+
+    private static CatalogVisibility ToVisibility(ProductLocatorFlags flags) =>
+        (flags.HasFlag(ProductLocatorFlags.IncludeHidden) ? CatalogVisibility.IncludeHidden : 0)
+        | (flags.HasFlag(ProductLocatorFlags.IncludeInternal) ? CatalogVisibility.IncludeInternal : 0)
+        | (flags.HasFlag(ProductLocatorFlags.IncludeArchived) ? CatalogVisibility.IncludeArchived : 0);
+
+    /// <param name="read">Only needed without <see cref="ProductLocatorFlags.IncludeHidden"/> or
+    /// <see cref="ProductLocatorFlags.IncludeInternal"/>.</param>
+    private static IQueryable<Product> BuildProductQuery(OosDbContext ctx, ProductLocatorFlags flags, ReadContext? read = null)
+    {
+        IQueryable<Product> query = ctx.Products.Include(p => p.Group).AsSingleQuery();
         if (!flags.HasFlag(ProductLocatorFlags.IncludeHidden))
-        {
-            var hidden = (hiddenGroups ?? throw new ArgumentNullException(nameof(hiddenGroups))).ToList();
-            query = query.Where(p => (p.Flags & ProductFlags.Hidden) == 0 && (p.GroupId == null || !hidden.Contains(p.GroupId.Value)));
-        }
+            query = OutsideGroups(query.WhereNotHidden(Required(read).Now), Required(read).HiddenGroups);
+        if (!flags.HasFlag(ProductLocatorFlags.IncludeInternal))
+            query = OutsideGroups(query.WhereNotInternalOnly(Required(read).Now), Required(read).InternalGroups);
         if (!flags.HasFlag(ProductLocatorFlags.IncludeArchived))
             query = query.Where(p => p.ArchivedUtc == null);
         if (flags.HasFlag(ProductLocatorFlags.IncludeVariants))
@@ -1091,6 +1178,14 @@ public class CatalogService : ICatalogManager
         if  (flags.HasFlag(ProductLocatorFlags.IncludeSnapshot))
             query = query.Include(p => p.Snapshots);
         return query;
+
+        static ReadContext Required(ReadContext? read) => read ?? throw new ArgumentNullException(nameof(read));
+
+        static IQueryable<Product> OutsideGroups(IQueryable<Product> products, HashSet<Guid> groups)
+        {
+            var ids = groups.ToList();
+            return products.Where(p => p.GroupId == null || !ids.Contains(p.GroupId.Value));
+        }
     }
 
     private static async Task<CatalogProductSnapshotDto?> LoadSnapshotIfRequested(OosDbContext ctx, Guid productId, ProductLocatorFlags flags)
@@ -1113,7 +1208,7 @@ public class CatalogService : ICatalogManager
             snapshot.SnapshotHash);
     }
 
-    private static async Task<ICollection<CatalogProductOptionDto>?> LoadOptionsIfRequested(OosDbContext ctx, Guid productId, ProductLocatorFlags flags)
+    private async Task<ICollection<CatalogProductOptionDto>?> LoadOptionsIfRequested(OosDbContext ctx, Guid productId, ProductLocatorFlags flags, ReadContext read)
     {
         if (!flags.HasFlag(ProductLocatorFlags.IncludeOptions))
             return null;
@@ -1123,22 +1218,24 @@ public class CatalogService : ICatalogManager
             .Include(po => po.Option)
             .ToListAsync();
 
-        return links
-            .Where(po => (flags.HasFlag(ProductLocatorFlags.IncludeArchived) || po.Option!.ArchivedUtc is null)
-                         && (flags.HasFlag(ProductLocatorFlags.IncludeHidden) || !po.Option!.Flags.HasFlag(OptionFlags.Hidden)))
-            .Select(ToProductOptionDto).ToList();
+        await LoadTagItemsAsync(ctx, read);
+        return links.Where(po => IsVisible(read, po.Option!)).Select(po => ToProductOptionDto(po, read)).ToList();
     }
 
-    private async Task<List<CatalogProductDto>> MapProducts(OosDbContext ctx, List<Product> entities, ProductLocatorFlags flags, IReadOnlySet<Guid> hiddenGroups)
+    private async Task<List<CatalogProductDto>> MapProducts(OosDbContext ctx, List<Product> entities, ProductLocatorFlags flags, ReadContext read)
     {
         var dtos = new List<CatalogProductDto>(entities.Count);
         foreach (var entity in entities)
-        {
-            var options = await LoadOptionsIfRequested(ctx, entity.Id, flags);
-            var snapshot = await LoadSnapshotIfRequested(ctx, entity.Id, flags);
-            dtos.Add(ToProductDto(entity, options, flags, hiddenGroups, snapshot));
-        }
+            dtos.Add(await MapProductAsync(ctx, entity, flags, read));
         return dtos;
+    }
+
+    private async Task<CatalogProductDto> MapProductAsync(OosDbContext ctx, Product entity, ProductLocatorFlags flags, ReadContext read)
+    {
+        var options = await LoadOptionsIfRequested(ctx, entity.Id, flags, read);
+        var snapshot = await LoadSnapshotIfRequested(ctx, entity.Id, flags);
+        await LoadTagItemsAsync(ctx, read);
+        return ToProductDto(entity, options, flags, read, snapshot);
     }
 
     private async Task<HashSet<Guid>> CollectGroupIds(OosDbContext ctx, Guid rootId, CatalogGroupType type, ProductLocatorFlags flags)
@@ -1180,16 +1277,15 @@ public class CatalogService : ICatalogManager
             await AddAncestorIds(ctx, parentId.Value, type, ids);
     }
 
-    /// <summary>
-    /// The product groups that are hidden, either themselves or because a group above them is.
-    /// </summary>
-    private static async Task<HashSet<Guid>> HiddenProductGroupIdsAsync(OosDbContext ctx)
+    private Task<ReadContext> LoadReadContextAsync(OosDbContext ctx, ProductLocatorFlags flags) => LoadReadContextAsync(ctx, ToVisibility(flags));
+
+    private async Task<ReadContext> LoadReadContextAsync(OosDbContext ctx, CatalogVisibility visibility)
     {
+        var read = new ReadContext(_time.GetUtcNow(), visibility);
         var groups = await ctx.ProductGroups.AsNoTracking()
-            .Select(g => new { g.Id, g.ParentId, g.Flags })
+            .Select(g => new { g.Id, g.ParentId, g.HiddenUntil, g.InternalUntil })
             .ToDictionaryAsync(g => g.Id);
 
-        var hidden = new HashSet<Guid>();
         foreach (var group in groups.Values)
         {
             // Tracking what was visited keeps a parent loop in the data from hanging every read.
@@ -1197,34 +1293,88 @@ public class CatalogService : ICatalogManager
             for (var current = group; current is not null && visited.Add(current.Id);
                  current = current.ParentId is { } parentId ? groups.GetValueOrDefault(parentId) : null)
             {
-                if (!current.Flags.HasFlag(ProductGroupFlags.Hidden)) continue;
-                hidden.Add(group.Id);
-                break;
+                if (CatalogStatusTime.IsActive(current.HiddenUntil, read.Now)) read.HiddenGroups.Add(group.Id);
+                if (CatalogStatusTime.IsActive(current.InternalUntil, read.Now)) read.InternalGroups.Add(group.Id);
             }
         }
-        return hidden;
+        return read;
     }
 
-    private static bool IsHidden(Product product, IReadOnlySet<Guid> hiddenGroups) =>
-        product.Flags.HasFlag(ProductFlags.Hidden) || product.GroupId is { } groupId && hiddenGroups.Contains(groupId);
+    /// <summary>
+    /// Looks up the items named in the values of every tag loaded so far, so mapping can leave out the ones this read
+    /// may not return. Call before mapping anything that has tags.
+    /// </summary>
+    private async Task LoadTagItemsAsync(OosDbContext ctx, ReadContext read)
+    {
+        var added = ctx.ChangeTracker.Entries<CatalogTag>()
+            .Where(e => e.State != EntityState.Deleted)
+            .SelectMany(e => TagItems(e.Entity))
+            .Where(read.CheckedTagItems.Add)
+            .ToLookup(i => i.Type, i => i.Id);
+        if (added.Count == 0) return;
 
-    private static bool IsVisible(CatalogVisibility visibility, bool hidden, DateTimeOffset? archivedUtc) =>
-        (!hidden || visibility.HasFlag(CatalogVisibility.IncludeHidden))
-        && (archivedUtc is null || visibility.HasFlag(CatalogVisibility.IncludeArchived));
+        var ids = added[CatalogItemType.Product].ToList();
+        if (ids.Count > 0)
+            foreach (var p in await ctx.Products.Where(p => ids.Contains(p.Id))
+                         .Select(p => new { p.Id, p.HiddenUntil, p.InternalUntil, p.ArchivedUtc, p.GroupId }).ToListAsync())
+                if (IsVisible(read, p.HiddenUntil, p.InternalUntil, p.ArchivedUtc, p.GroupId))
+                    read.VisibleTagItems.Add(new(CatalogItemType.Product, p.Id));
 
-    private static IQueryable<Option> OptionQuery(OosDbContext ctx, CatalogVisibility visibility)
+        ids = added[CatalogItemType.Variant].ToList();
+        if (ids.Count > 0)
+            foreach (var v in await ctx.Variants.Where(v => ids.Contains(v.Id))
+                         .Select(v => new
+                         {
+                             v.Id, v.HiddenUntil, v.InternalUntil, v.ArchivedUtc,
+                             Product = new { v.Product!.HiddenUntil, v.Product.InternalUntil, v.Product.ArchivedUtc, v.Product.GroupId }
+                         }).ToListAsync())
+                if (IsVisible(read, v.HiddenUntil, v.InternalUntil, v.ArchivedUtc)
+                    && IsVisible(read, v.Product.HiddenUntil, v.Product.InternalUntil, v.Product.ArchivedUtc, v.Product.GroupId))
+                    read.VisibleTagItems.Add(new(CatalogItemType.Variant, v.Id));
+
+        ids = added[CatalogItemType.Option].ToList();
+        if (ids.Count > 0)
+            foreach (var o in await ctx.Options.Where(o => ids.Contains(o.Id))
+                         .Select(o => new { o.Id, o.HiddenUntil, o.InternalUntil, o.ArchivedUtc }).ToListAsync())
+                if (IsVisible(read, o.HiddenUntil, o.InternalUntil, o.ArchivedUtc))
+                    read.VisibleTagItems.Add(new(CatalogItemType.Option, o.Id));
+    }
+
+    /// <summary>The items in a tag's value, or none if the tag isn't declared to hold any.</summary>
+    private IReadOnlyList<CatalogItemRef> TagItems(CatalogTag tag) =>
+        _tags.TryGet(tag.Key, out var declared) && declared.ValueType == CatalogTagValueType.Items
+        && CatalogTagValues.Parse(tag.ValueJson) is { } value
+            ? CatalogTagValues.ToItems(value) ?? []
+            : [];
+
+    private static bool IsVisible(ReadContext read, ICatalogEntry entry, Guid? groupId = null) =>
+        IsVisible(read, entry.HiddenUntil, entry.InternalUntil, entry.ArchivedUtc, groupId);
+
+    /// <param name="groupId">The product group whose statuses also apply, if any.</param>
+    private static bool IsVisible(ReadContext read, DateTimeOffset? hiddenUntil, DateTimeOffset? internalUntil, DateTimeOffset? archivedUtc, Guid? groupId = null)
+    {
+        var hidden = CatalogStatusTime.IsActive(hiddenUntil, read.Now) || groupId is { } h && read.HiddenGroups.Contains(h);
+        var internalOnly = CatalogStatusTime.IsActive(internalUntil, read.Now) || groupId is { } i && read.InternalGroups.Contains(i);
+        return (!hidden || read.Visibility.HasFlag(CatalogVisibility.IncludeHidden))
+               && (!internalOnly || read.Visibility.HasFlag(CatalogVisibility.IncludeInternal))
+               && (archivedUtc is null || read.Visibility.HasFlag(CatalogVisibility.IncludeArchived));
+    }
+
+    private static IQueryable<Option> OptionQuery(OosDbContext ctx, ReadContext read)
     {
         IQueryable<Option> query = ctx.Options;
-        if (!visibility.HasFlag(CatalogVisibility.IncludeHidden))
-            query = query.Where(o => (o.Flags & OptionFlags.Hidden) == 0);
-        if (!visibility.HasFlag(CatalogVisibility.IncludeArchived))
+        if (!read.Visibility.HasFlag(CatalogVisibility.IncludeHidden))
+            query = query.WhereNotHidden(read.Now);
+        if (!read.Visibility.HasFlag(CatalogVisibility.IncludeInternal))
+            query = query.WhereNotInternalOnly(read.Now);
+        if (!read.Visibility.HasFlag(CatalogVisibility.IncludeArchived))
             query = query.Where(o => o.ArchivedUtc == null);
         return query;
     }
 
-    private static async Task<IEnumerable<CatalogGroupDto>> LoadGroupsAsync(OosDbContext ctx, CatalogGroupType type) => type switch
+    private static async Task<IEnumerable<CatalogGroupDto>> LoadGroupsAsync(OosDbContext ctx, CatalogGroupType type, DateTimeOffset now) => type switch
     {
-        CatalogGroupType.Product => (await ctx.ProductGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
+        CatalogGroupType.Product => (await ctx.ProductGroups.AsNoTracking().ToListAsync()).Select(g => ToGroupDto(g, now)),
         CatalogGroupType.Option  => (await ctx.OptionGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
         CatalogGroupType.Media   => (await ctx.MediaGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
         CatalogGroupType.Variant => (await ctx.VariantGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
@@ -1244,6 +1394,80 @@ public class CatalogService : ICatalogManager
             if (supplied && clear.HasFlag(field))
                 return Fail(CatalogResultStatus.ValidationError, $"{field} can't be both set and cleared.");
         return null;
+    }
+
+    private static CatalogResult? ValidateStatus(CatalogStatusDto? status, DateTimeOffset now, bool statusAllowed = true, bool stockAllowed = true)
+    {
+        CatalogStatusPeriod?[] periods = [status?.Hidden, status?.InternalOnly, status?.OutOfStock];
+        if (!statusAllowed && periods.Any(p => p is not null))
+            return Fail(CatalogResultStatus.ValidationError, "Only product groups have statuses.");
+        if (!stockAllowed && status?.OutOfStock is not null)
+            return Fail(CatalogResultStatus.ValidationError, "A product group can't be out of stock.");
+        return periods.Any(p => p?.Until <= now)
+            ? Fail(CatalogResultStatus.ValidationError, "The end of a status must be in the future.")
+            : null;
+    }
+
+    /// <summary>Sets the statuses of a new entry. Must be called after validation.</summary>
+    private static void ApplyStatus(ICatalogEntry entry, CatalogStatusDto? status)
+    {
+        entry.HiddenUntil   = CatalogStatusTime.Normalize(status?.Hidden?.Until);
+        entry.InternalUntil = CatalogStatusTime.Normalize(status?.InternalOnly?.Until);
+        if (entry is ICatalogItem item)
+            item.OutOfStockUntil = CatalogStatusTime.Normalize(status?.OutOfStock?.Until);
+    }
+
+    /// <summary>Archives an entry, or restores it hidden, so an old price doesn't go straight back on the menu.</summary>
+    private void SetArchived(ICatalogEntry entry, bool archived)
+    {
+        entry.ArchivedUtc = archived ? _time.GetUtcNow() : null;
+        if (!archived) entry.HiddenUntil = CatalogStatusTime.Permanent;
+    }
+
+    private async Task<CatalogResult?> ValidateTagsAsync(OosDbContext ctx, CatalogItemType type, IReadOnlyCollection<CatalogTagDto>? tags)
+    {
+        if (tags is null) return null;
+        if (tags.Select(t => t.Key).Distinct().Count() != tags.Count)
+            return Fail(CatalogResultStatus.ValidationError, "Duplicate tag in request.");
+
+        foreach (var tag in tags)
+        {
+            if (!_tags.TryGet(tag.Key, out var declared))
+                return Fail(CatalogResultStatus.ValidationError, $"'{tag.Key}' is not a known tag.");
+            if (!declared.AppliesTo.HasFlag(type))
+                return Fail(CatalogResultStatus.ValidationError, $"The tag '{tag.Key}' can't be used on a {type.ToString().ToLowerInvariant()}.");
+            if (CatalogTagValues.Validate(declared, tag.Value) is { } problem)
+                return Fail(CatalogResultStatus.ValidationError, problem);
+            if (declared.ValueType != CatalogTagValueType.Items || !CatalogTagValues.HasValue(tag.Value)) continue;
+
+            var items = CatalogTagValues.ToItems(tag.Value!.Value)!.ToLookup(i => i.Type, i => i.Id);
+            var products = items[CatalogItemType.Product].ToList();
+            var variants = items[CatalogItemType.Variant].ToList();
+            var options  = items[CatalogItemType.Option].ToList();
+            if (products.Count > 0 && await ctx.Products.CountAsync(p => products.Contains(p.Id)) != products.Count
+                || variants.Count > 0 && await ctx.Variants.CountAsync(v => variants.Contains(v.Id)) != variants.Count
+                || options.Count > 0 && await ctx.Options.CountAsync(o => options.Contains(o.Id)) != options.Count)
+                return Fail(CatalogResultStatus.ValidationError, $"The tag '{tag.Key}' lists an item that does not exist.");
+        }
+        return null;
+    }
+
+    /// <summary>Adds tags, or replaces their values. Must be called after validation.</summary>
+    private void ApplyTags<TTag>(ICatalogItem<TTag> item, IReadOnlyCollection<CatalogTagDto>? tags) where TTag : CatalogTag, new()
+    {
+        foreach (var dto in tags ?? [])
+        {
+            var tag = item.Tags.FirstOrDefault(t => t.Key == dto.Key);
+            if (tag is null)
+                item.Tags.Add(tag = new TTag { Key = dto.Key });
+
+            if (!CatalogTagValues.HasValue(dto.Value))
+                tag.ValueJson = null;
+            else if (_tags.TryGet(dto.Key, out var declared) && declared.ValueType == CatalogTagValueType.Items)
+                tag.ValueJson = CatalogTagValues.FromItems(CatalogTagValues.ToItems(dto.Value!.Value)!).GetRawText();
+            else
+                tag.ValueJson = dto.Value!.Value.GetRawText();
+        }
     }
 
     /// <summary>Merges metadata keys. A JSON null removes its key.</summary>
@@ -1287,7 +1511,7 @@ public class CatalogService : ICatalogManager
     /// <param name="groupId">The group getting the parent, or null for a new group.</param>
     private async Task<CatalogResult?> ValidateParentAsync(OosDbContext ctx, Guid? groupId, Guid parentId, CatalogGroupType type)
     {
-        var parent = (await LoadGroupsAsync(ctx, type)).FirstOrDefault(g => g.Id == parentId);
+        var parent = (await LoadGroupsAsync(ctx, type, _time.GetUtcNow())).FirstOrDefault(g => g.Id == parentId);
         if (parent is null)
             return Fail(CatalogResultStatus.ValidationError, "The parent group does not exist.");
         if (parent.ArchivedUtc is not null)
@@ -1345,47 +1569,71 @@ public class CatalogService : ICatalogManager
     // DTO mapping
     // ========================
 
-    private static CatalogProductDto ToProductDto(Product p, ICollection<CatalogProductOptionDto>? options, ProductLocatorFlags flags,
-        IReadOnlySet<Guid> hiddenGroups, CatalogProductSnapshotDto? snapshot = null) =>
+    private CatalogProductDto ToProductDto(Product p, ICollection<CatalogProductOptionDto>? options, ProductLocatorFlags flags,
+        ReadContext read, CatalogProductSnapshotDto? snapshot = null) =>
         new(
             p.Id,
             p.Name,
             p.Description,
             p.Keywords,
             flags.HasFlag(ProductLocatorFlags.IncludeMetadata) ? p.Metadata : null,
-            flags.HasFlag(ProductLocatorFlags.IncludeVariants) ? p.Variants
-                .Where(v => (flags.HasFlag(ProductLocatorFlags.IncludeArchived) || v.ArchivedUtc is null)
-                            && (flags.HasFlag(ProductLocatorFlags.IncludeHidden) || !v.Flags.HasFlag(VariantFlags.Hidden)))
-                .Select(ToVariantDto).ToList() : null,
+            flags.HasFlag(ProductLocatorFlags.IncludeVariants)
+                ? p.Variants.Where(v => IsVisible(read, v)).Select(v => ToVariantDto(v, read)).ToList()
+                : null,
             options,
             flags.HasFlag(ProductLocatorFlags.IncludeMedia) ? (p.CoverMedia is null ? null : ToMediaDto(p.CoverMedia)) : null,
             flags.HasFlag(ProductLocatorFlags.IncludeMedia) ? (p.Album is null ? null : ToGroupDto(p.Album)) : null,
-            p.Group is null ? null : ToGroupDto(p.Group),
+            p.Group is null ? null : ToGroupDto(p.Group, read.Now),
             snapshot,
             p.ArchivedUtc.HasValue,
-            p.Flags,
-            ToFlagStates(p.Flags),
+            ToStatusDto(p, read.Now),
+            ToTagDtos(p.Tags, read),
             p.ArchivedUtc,
-            p.GroupId is { } groupId && hiddenGroups.Contains(groupId)
+            p.GroupId is { } hiddenId && read.HiddenGroups.Contains(hiddenId),
+            p.GroupId is { } internalId && read.InternalGroups.Contains(internalId)
         );
 
-    private static readonly ProductFlags[] NamedProductFlags =
-        Enum.GetValues<ProductFlags>().Where(f => f != ProductFlags.None).ToArray();
+    private static CatalogStatusDto ToStatusDto(ICatalogEntry entry, DateTimeOffset now)
+    {
+        return new CatalogStatusDto(Period(entry.HiddenUntil), Period(entry.InternalUntil), Period((entry as ICatalogItem)?.OutOfStockUntil));
 
-    /// <summary>Every named <see cref="ProductFlags"/> value, keyed by name, so frontends never decode the bitmask.</summary>
-    private static IReadOnlyDictionary<string, bool> ToFlagStates(ProductFlags flags) =>
-        NamedProductFlags.ToDictionary(f => f.ToString(), f => flags.HasFlag(f));
+        CatalogStatusPeriod? Period(DateTimeOffset? until) => CatalogStatusTime.IsActive(until, now) ? new(until!.Value) : null;
+    }
 
-    private static CatalogVariantDto ToVariantDto(Variant v) =>
+    /// <summary>
+    /// Tags that are no longer declared are left out, and so are listed items this read may not return. A tag that
+    /// needs a list is left out with the last of them.
+    /// </summary>
+    private List<CatalogTagDto> ToTagDtos(IEnumerable<CatalogTag> tags, ReadContext read)
+    {
+        var dtos = new List<CatalogTagDto>();
+        foreach (var tag in tags.OrderBy(t => t.Key, StringComparer.Ordinal))
+        {
+            if (!_tags.TryGet(tag.Key, out var declared)) continue;
+
+            var value = CatalogTagValues.Parse(tag.ValueJson);
+            if (declared.ValueType == CatalogTagValueType.Items)
+            {
+                var items = TagItems(tag).Where(read.VisibleTagItems.Contains).ToList();
+                if (items.Count == 0 && declared.ValueRequired) continue;
+                value = items.Count == 0 ? null : CatalogTagValues.FromItems(items);
+            }
+            dtos.Add(new CatalogTagDto(tag.Key, value));
+        }
+        return dtos;
+    }
+
+    private CatalogVariantDto ToVariantDto(Variant v, ReadContext read) =>
         new(v.Id, v.GroupId, v.ProductId, v.Name, v.Price, v.StrikePrice, v.Cost, v.Sku, v.Barcode,
-            v.MetadataJson is null ? null : v.Metadata, v.Flags, v.ArchivedUtc);
+            v.MetadataJson is null ? null : v.Metadata, ToStatusDto(v, read.Now), ToTagDtos(v.Tags, read), v.ArchivedUtc);
 
-    private static CatalogOptionDto ToOptionDto(Option o) =>
-        new(o.Id, o.GroupId, o.Name, o.PriceDelta, o.Flags, o.MetadataJson is null ? null : o.Metadata, o.ArchivedUtc);
+    private CatalogOptionDto ToOptionDto(Option o, ReadContext read) =>
+        new(o.Id, o.GroupId, o.Name, o.PriceDelta, ToStatusDto(o, read.Now), o.MetadataJson is null ? null : o.Metadata,
+            ToTagDtos(o.Tags, read), o.ArchivedUtc);
 
-    private static CatalogProductOptionDto ToProductOptionDto(ProductOption po) =>
+    private CatalogProductOptionDto ToProductOptionDto(ProductOption po, ReadContext read) =>
         new(po.ProductId, po.OptionId, po.DefaultState, po.PriceDeltaOverride,
-            po.Option is null ? null : ToOptionDto(po.Option),
+            po.Option is null ? null : ToOptionDto(po.Option, read),
             po.Option is null && po.PriceDeltaOverride is null && po.DefaultState != ProductOptionDefaultState.Included
                 ? null
                 : po.EffectivePriceDelta);
@@ -1395,8 +1643,8 @@ public class CatalogService : ICatalogManager
             m.Extension, m.MimeType, m.MediaType, m.SizeBytes, m.Hash,
             m.MetadataJson is null ? null : m.Metadata);
 
-    private static CatalogGroupDto ToGroupDto(ProductGroup g) =>
-        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, g.Flags, g.ArchivedUtc);
+    private static CatalogGroupDto ToGroupDto(ProductGroup g, DateTimeOffset now) =>
+        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, ToStatusDto(g, now), g.ArchivedUtc);
 
     private static CatalogGroupDto ToGroupDto(OptionGroup g) =>
         new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority);

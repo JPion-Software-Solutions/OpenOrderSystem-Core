@@ -361,11 +361,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<long?>("ArchivedUtc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("INTEGER");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("HiddenUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("InternalUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("TEXT");
@@ -374,6 +377,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("OutOfStockUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("PriceDelta")
                         .HasPrecision(18, 2)
@@ -413,6 +419,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.ToTable("OptionGroups");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("OptionTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -431,11 +456,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("INTEGER");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("HiddenUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("InternalUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("TEXT");
@@ -446,6 +474,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("OutOfStockUntil")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -474,7 +505,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Flags")
+                    b.Property<long?>("HiddenUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("InternalUntil")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -550,6 +584,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.ToTable("ProductSnapshots");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("ProductTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,11 +619,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("INTEGER");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("HiddenUntil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("InternalUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("TEXT");
@@ -578,6 +634,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("OutOfStockUntil")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -631,6 +690,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.HasIndex("ParentId");
 
                     b.ToTable("VariantGroups");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("VariantTags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -884,6 +962,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("AllowInternalItems")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("CreatedAt")
                         .HasColumnType("INTEGER");
@@ -1249,6 +1330,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.MediaGroup", "Album")
@@ -1315,6 +1405,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", "Group")
@@ -1339,6 +1438,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .HasForeignKey("ParentId");
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -1512,6 +1620,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Navigation("Members");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", b =>
+                {
+                    b.Navigation("Tags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionGroup", b =>
                 {
                     b.Navigation("Children");
@@ -1523,6 +1636,8 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                 {
                     b.Navigation("Snapshots");
 
+                    b.Navigation("Tags");
+
                     b.Navigation("Variants");
                 });
 
@@ -1531,6 +1646,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Navigation("Children");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", b =>

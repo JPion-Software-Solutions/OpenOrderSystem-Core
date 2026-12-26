@@ -24,8 +24,12 @@ public interface ICartService
     /// <summary>
     /// Creates a new cart, persists it to the database, and loads it into the cache.
     /// </summary>
+    /// <param name="allowInternalItems">
+    /// Whether internal-only items can go in this cart. Pass <see langword="true"/> only when staff are taking the
+    /// order, and work that out from their permissions, never from something the client sends.
+    /// </param>
     /// <returns>The newly created cart.</returns>
-    Task<Data.DataModels.V2.Ordering.Cart> CreateAsync();
+    Task<Data.DataModels.V2.Ordering.Cart> CreateAsync(bool allowInternalItems = false);
 
     /// <summary>
     /// Retrieves a cart by ID via the cache service.

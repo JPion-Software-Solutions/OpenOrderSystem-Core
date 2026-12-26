@@ -1,0 +1,292 @@
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
+{
+    /// <inheritdoc />
+    public partial class StatusDatesAndTags : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "HiddenUntil",
+                table: "Variants",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "InternalUntil",
+                table: "Variants",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "OutOfStockUntil",
+                table: "Variants",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "HiddenUntil",
+                table: "Products",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "InternalUntil",
+                table: "Products",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "OutOfStockUntil",
+                table: "Products",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "HiddenUntil",
+                table: "ProductGroups",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "InternalUntil",
+                table: "ProductGroups",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "HiddenUntil",
+                table: "Options",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "InternalUntil",
+                table: "Options",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "OutOfStockUntil",
+                table: "Options",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "AllowInternalItems",
+                table: "Carts",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.CreateTable(
+                name: "OptionTags",
+                columns: table => new
+                {
+                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ValueJson = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_OptionTags", x => new { x.ItemId, x.Key });
+                    table.ForeignKey(
+                        name: "FK_OptionTags_Options_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Options",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ProductTags",
+                columns: table => new
+                {
+                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ValueJson = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductTags", x => new { x.ItemId, x.Key });
+                    table.ForeignKey(
+                        name: "FK_ProductTags_Products_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Products",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "VariantTags",
+                columns: table => new
+                {
+                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ValueJson = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_VariantTags", x => new { x.ItemId, x.Key });
+                    table.ForeignKey(
+                        name: "FK_VariantTags_Variants_ItemId",
+                        column: x => x.ItemId,
+                        principalTable: "Variants",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OptionTags_Key",
+                table: "OptionTags",
+                column: "Key");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductTags_Key",
+                table: "ProductTags",
+                column: "Key");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_VariantTags_Key",
+                table: "VariantTags",
+                column: "Key");
+
+            // The old flags become dates with no end, and highlighted and promoted become tags. A disabled option was
+            // retired, which is now what archiving means. The Custom and Addon flags were never used, so they are dropped.
+            migrationBuilder.Sql(
+                """
+                UPDATE "Products" SET "HiddenUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 2) <> 0;
+                UPDATE "Variants" SET "HiddenUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 1) <> 0;
+                UPDATE "ProductGroups" SET "HiddenUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 1) <> 0;
+                UPDATE "Options" SET "HiddenUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 2) <> 0;
+                UPDATE "Products" SET "OutOfStockUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 1) <> 0;
+                UPDATE "Options" SET "OutOfStockUntil" = TIMESTAMPTZ '9999-12-31 00:00:00+00' WHERE ("Flags" & 1) <> 0;
+                UPDATE "Options" SET "ArchivedUtc" = now() WHERE ("Flags" & 4) <> 0 AND "ArchivedUtc" IS NULL;
+                INSERT INTO "ProductTags" ("ItemId", "Key") SELECT "Id", 'core.highlighted' FROM "Products" WHERE ("Flags" & 4) <> 0;
+                INSERT INTO "ProductTags" ("ItemId", "Key") SELECT "Id", 'core.on_special' FROM "Products" WHERE ("Flags" & 8) <> 0;
+                """);
+
+            migrationBuilder.DropColumn(
+                name: "Flags",
+                table: "Variants");
+
+            migrationBuilder.DropColumn(
+                name: "Flags",
+                table: "Products");
+
+            migrationBuilder.DropColumn(
+                name: "Flags",
+                table: "ProductGroups");
+
+            migrationBuilder.DropColumn(
+                name: "Flags",
+                table: "Options");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.AddColumn<int>(
+                name: "Flags",
+                table: "Variants",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Flags",
+                table: "Products",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Flags",
+                table: "ProductGroups",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
+            migrationBuilder.AddColumn<int>(
+                name: "Flags",
+                table: "Options",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
+            // Internal-only items go back to hidden, since the old version would show them to customers.
+            migrationBuilder.Sql(
+                """
+                UPDATE "Products" SET "Flags" = (CASE WHEN "OutOfStockUntil" > now() THEN 1 ELSE 0 END)
+                    + (CASE WHEN "HiddenUntil" > now() OR "InternalUntil" > now() THEN 2 ELSE 0 END)
+                    + (CASE WHEN EXISTS (SELECT 1 FROM "ProductTags" WHERE "ProductTags"."ItemId" = "Products"."Id" AND "ProductTags"."Key" = 'core.highlighted') THEN 4 ELSE 0 END)
+                    + (CASE WHEN EXISTS (SELECT 1 FROM "ProductTags" WHERE "ProductTags"."ItemId" = "Products"."Id" AND "ProductTags"."Key" = 'core.on_special') THEN 8 ELSE 0 END);
+                UPDATE "Options" SET "Flags" = (CASE WHEN "OutOfStockUntil" > now() THEN 1 ELSE 0 END) + (CASE WHEN "HiddenUntil" > now() OR "InternalUntil" > now() THEN 2 ELSE 0 END);
+                UPDATE "Variants" SET "Flags" = (CASE WHEN "HiddenUntil" > now() OR "InternalUntil" > now() THEN 1 ELSE 0 END);
+                UPDATE "ProductGroups" SET "Flags" = (CASE WHEN "HiddenUntil" > now() OR "InternalUntil" > now() THEN 1 ELSE 0 END);
+                """);
+
+            migrationBuilder.DropTable(
+                name: "OptionTags");
+
+            migrationBuilder.DropTable(
+                name: "ProductTags");
+
+            migrationBuilder.DropTable(
+                name: "VariantTags");
+
+            migrationBuilder.DropColumn(
+                name: "HiddenUntil",
+                table: "Variants");
+
+            migrationBuilder.DropColumn(
+                name: "InternalUntil",
+                table: "Variants");
+
+            migrationBuilder.DropColumn(
+                name: "OutOfStockUntil",
+                table: "Variants");
+
+            migrationBuilder.DropColumn(
+                name: "HiddenUntil",
+                table: "Products");
+
+            migrationBuilder.DropColumn(
+                name: "InternalUntil",
+                table: "Products");
+
+            migrationBuilder.DropColumn(
+                name: "OutOfStockUntil",
+                table: "Products");
+
+            migrationBuilder.DropColumn(
+                name: "HiddenUntil",
+                table: "ProductGroups");
+
+            migrationBuilder.DropColumn(
+                name: "InternalUntil",
+                table: "ProductGroups");
+
+            migrationBuilder.DropColumn(
+                name: "HiddenUntil",
+                table: "Options");
+
+            migrationBuilder.DropColumn(
+                name: "InternalUntil",
+                table: "Options");
+
+            migrationBuilder.DropColumn(
+                name: "OutOfStockUntil",
+                table: "Options");
+
+            migrationBuilder.DropColumn(
+                name: "AllowInternalItems",
+                table: "Carts");
+        }
+    }
+}

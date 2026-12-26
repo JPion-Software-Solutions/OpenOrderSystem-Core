@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 
 namespace OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -19,7 +18,8 @@ public record CatalogProductDto(
     CatalogGroupDto? CatalogProductGroup,
     CatalogProductSnapshotDto? CurrentSnapshot = null,
     bool? IsArchived = null,
-    ProductFlags? Flags = null,
-    IReadOnlyDictionary<string, bool>? FlagStates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CatalogStatusDto? Status = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyCollection<CatalogTagDto>? Tags = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ArchivedUtc = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? HiddenByGroup = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? HiddenByGroup = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? InternalByGroup = null);

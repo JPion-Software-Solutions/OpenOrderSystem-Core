@@ -38,11 +38,12 @@ public class CartService : ICartService
     }
 
     /// <inheritdoc/>
-    public async Task<Cart> CreateAsync()
+    public async Task<Cart> CreateAsync(bool allowInternalItems = false)
     {
         var cart = new Cart
         {
             Id = Guid.NewGuid(),
+            AllowInternalItems = allowInternalItems,
             CreatedAt = DateTimeOffset.UtcNow,
             LastActive = DateTimeOffset.UtcNow
         };
@@ -125,7 +126,8 @@ public class CartService : ICartService
             return CartLookupResult.Rejected(lookup.Cart!, "Quantity must be at least 1.");
 
         var productResult = await _catalog.FindProduct(productId,
-            ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden);
+            ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions
+            | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal);
         var product = productResult.Results.SingleOrDefault();
         var variant = product?.Variants?.FirstOrDefault(v => v.Id == variantId);
 
@@ -136,10 +138,10 @@ public class CartService : ICartService
             return CartLookupResult.NotFound();
         }
 
-        if (UnavailableReason(product) is { } reason)
+        var reason = UnavailableReason(product.Name, product.Status, lookup.Cart!, product.HiddenByGroup, product.InternalByGroup)
+                     ?? UnavailableReason($"{product.Name} ({variant.Name})", variant.Status, lookup.Cart!);
+        if (reason is not null)
             return CartLookupResult.Rejected(lookup.Cart!, reason);
-        if (variant.Flags is { } variantFlags && variantFlags.HasFlag(VariantFlags.Hidden))
-            return CartLookupResult.Rejected(lookup.Cart!, $"{product.Name} ({variant.Name}) is not available.");
 
         var draft = DeserializeDraft(lookup.Cart!);
 
@@ -243,7 +245,8 @@ public class CartService : ICartService
             return CartLookupResult.Rejected(lookup.Cart!, "Option quantity cannot be negative.");
 
         // Selection state and pricing come from the product's option links, never from the request.
-        var productResult = await _catalog.FindProduct(line.ProductId, ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden);
+        var productResult = await _catalog.FindProduct(line.ProductId, ProductLocatorFlags.IncludeOptions
+            | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal);
         var product = productResult.Results.SingleOrDefault();
         if (!productResult.IsSuccess || product is null)
             return CartLookupResult.Rejected(lookup.Cart!, $"{line.ProductName} is no longer available.");
@@ -278,7 +281,7 @@ public class CartService : ICartService
                 continue;
             if (removing)
                 return CartLookupResult.Rejected(lookup.Cart!, $"{link.Option?.Name} is not included on {line.ProductName}, so it cannot be removed.");
-            if (UnavailableReason(link.Option) is { } reason)
+            if (UnavailableReason(link.Option?.Name, link.Option?.Status, lookup.Cart!) is { } reason)
                 return CartLookupResult.Rejected(lookup.Cart!, reason);
 
             selected.Add(ToDraftOption(link, OptionSelectionState.Added, request.Quantity));
@@ -333,20 +336,16 @@ public class CartService : ICartService
         };
     }
 
-    private static string? UnavailableReason(CatalogProductDto product) => product.Flags switch
+    /// <summary>Why this cart can't have an item, in words for the customer, or <see langword="null"/> if it can.</summary>
+    private static string? UnavailableReason(string? name, CatalogStatusDto? status, Cart cart, bool? hiddenByGroup = false, bool? internalByGroup = false)
     {
-        { } f when f.HasFlag(ProductFlags.OutOfStock) => $"{product.Name} is out of stock.",
-        { } f when f.HasFlag(ProductFlags.Hidden) || product.HiddenByGroup == true => $"{product.Name} is not available.",
-        _ => null
-    };
-
-    private static string? UnavailableReason(CatalogOptionDto? option) => option?.Flags switch
-    {
-        null => "That option is not available.",
-        { } f when f.HasFlag(OptionFlags.OutOfStock) => $"{option.Name} is out of stock.",
-        { } f when (f & (OptionFlags.Disabled | OptionFlags.Hidden)) != 0 => $"{option.Name} is not available.",
-        _ => null
-    };
+        // Customers never see internal items, so this doesn't name them.
+        if (status is null || !cart.AllowInternalItems && (status.InternalOnly is not null || internalByGroup == true))
+            return "That item is not available.";
+        if (status.Hidden is not null || hiddenByGroup == true)
+            return $"{name} is not available.";
+        return status.OutOfStock is not null ? $"{name} is out of stock." : null;
+    }
 
     private static CartDraft DeserializeDraft(Cart cart)
     {

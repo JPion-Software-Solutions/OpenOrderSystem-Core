@@ -20,7 +20,7 @@ namespace OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 /// <see cref="SetMetadata{T}(string, T)"/>, and <see cref="RemoveMetadata(string)"/> to keep internal caches coherent.
 /// </para>
 /// </remarks>
-public class Product : IGroupMember<ProductGroup, Product>
+public class Product : IGroupMember<ProductGroup, Product>, ICatalogItem<ProductTag>
 {
     private Dictionary<string, JsonElement>? _metadataCache;
     private string? _metadataJsonCache;
@@ -101,28 +101,31 @@ public class Product : IGroupMember<ProductGroup, Product>
     /// </summary>
     public List<ProductSnapshot>? Snapshots { get; set; }
 
-    /// <summary>
-    /// Behavioral and display flags for this product.
-    /// </summary>
-    /// <seealso cref="ProductFlags"/>
-    public ProductFlags Flags { get; set; } = ProductFlags.None;
+    /// <inheritdoc />
+    public DateTimeOffset? HiddenUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? InternalUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? OutOfStockUntil { get; set; }
+
+    /// <inheritdoc />
+    public List<ProductTag> Tags { get; set; } = [];
 
     /// <summary>
     /// When this product was archived, or <see langword="null"/> while it is active. Archived products are retired
     /// rather than deleted, so their snapshots and the order history that references them remain intact. Catalog
     /// reads exclude them unless explicitly requested.
     /// </summary>
-    /// <remarks>
-    /// Kept as its own indexed column rather than a <see cref="ProductFlags"/> bit, because a bitwise
-    /// filter cannot use an index and this filter is applied to every catalog read.
-    /// </remarks>
     public DateTimeOffset? ArchivedUtc { get; set; }
     
     /// <summary>
     /// Arbitrary extension metadata for this product.
     /// </summary>
     /// <remarks>
-    /// Metadata is intended for non-core extension fields (plugin/vendor specific data, UI hints, etc.).
+    /// Metadata is information about the product (calories, spice level, etc.). Something that makes code do something
+    /// is a tag instead (see <see cref="CatalogTag"/>).
     /// Values that require querying, indexing, or core validation should be promoted to first-class columns.
     /// </remarks>
     [NotMapped]
@@ -218,122 +221,4 @@ public class Product : IGroupMember<ProductGroup, Product>
         _metadataJsonCache = MetadataJson;
         _metadataCache = dict;
     }
-}
-
-/// <summary>
-/// Behavioral and display flags for a <see cref="Product"/>, controlling availability,
-/// visibility, promotional state, and extensibility via operator-configurable and
-/// addon-reserved flag slots.
-/// </summary>
-[Flags]
-public enum ProductFlags
-{
-    /// <summary>
-    /// No flags set.
-    /// </summary>
-    None = 0,
-
-    /// <summary>
-    /// Indicates the product is currently out of stock and cannot be ordered.
-    /// Distinct from variant-level availability.
-    /// </summary>
-    OutOfStock = 1 << 0,
-
-    /// <summary>
-    /// Hides the product from customer-facing views entirely.
-    /// Distinct from <see cref="OutOfStock"/> which may still surface the product as unavailable.
-    /// </summary>
-    Hidden = 1 << 1,
-
-    /// <summary>
-    /// Marks the product as editorially highlighted by the operator (e.g., seasonal item,
-    /// staff pick, new addition). Set and cleared manually by the operator.
-    /// </summary>
-    IsHighlighted = 1 << 2,
-
-    /// <summary>
-    /// Indicates an active promotion is running on this product. Typically set and cleared
-    /// programmatically by the promotional service rather than manually by the operator.
-    /// </summary>
-    IsPromoted = 1 << 3,
-
-    // ----------------------------
-    // Operator Custom Flags (1–6)
-    // ----------------------------
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom1 = 1 << 7,
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom2 = 1 << 8,
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom3 = 1 << 9,
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom4 = 1 << 10,
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom5 = 1 << 11,
-
-    /// <summary>
-    /// Operator-configurable flag. Semantics are defined in system configuration.
-    /// </summary>
-    Custom6 = 1 << 12,
-
-    // ----------------------------
-    // Addon Reserved Flags (1–6)
-    // ----------------------------
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon1 = 1 << 15,
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon2 = 1 << 16,
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon3 = 1 << 17,
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon4 = 1 << 18,
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon5 = 1 << 19,
-
-    /// <summary>
-    /// Reserved for plugin and integration use. When set, indicates that addon-specific
-    /// metadata is present on this product. Plugins should check their namespaced metadata
-    /// keys before acting. See addon development documentation for key namespacing conventions.
-    /// </summary>
-    Addon6 = 1 << 20,
 }

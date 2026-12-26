@@ -373,11 +373,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<DateTimeOffset?>("ArchivedUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("int");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("nvarchar(max)");
@@ -386,6 +389,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("PriceDelta")
                         .HasPrecision(18, 2)
@@ -425,6 +431,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.ToTable("OptionGroups");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("OptionTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -443,11 +468,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("int");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("nvarchar(max)");
@@ -458,6 +486,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
 
@@ -486,8 +517,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("int");
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -562,6 +596,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.ToTable("ProductSnapshots");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("ProductTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -578,11 +631,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("int");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("nvarchar(max)");
@@ -590,6 +646,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -644,6 +703,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.HasIndex("ParentId");
 
                     b.ToTable("VariantGroups");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("VariantTags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -897,6 +975,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowInternalItems")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -1264,6 +1345,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.MediaGroup", "Album")
@@ -1330,6 +1420,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", "Group")
@@ -1354,6 +1453,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .HasForeignKey("ParentId");
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -1527,6 +1635,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Navigation("Members");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", b =>
+                {
+                    b.Navigation("Tags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionGroup", b =>
                 {
                     b.Navigation("Children");
@@ -1538,6 +1651,8 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                 {
                     b.Navigation("Snapshots");
 
+                    b.Navigation("Tags");
+
                     b.Navigation("Variants");
                 });
 
@@ -1546,6 +1661,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Navigation("Children");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", b =>

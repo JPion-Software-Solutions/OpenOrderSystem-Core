@@ -64,6 +64,12 @@ public class Cart
     public int? OrderConfirmation { get; set; } = null;
 
     /// <summary>
+    /// Whether this is a staff cart, which can hold internal-only items. Set when the cart is created, from who is
+    /// creating it, never from something the client sends.
+    /// </summary>
+    public bool AllowInternalItems { get; set; }
+
+    /// <summary>
     /// The date and time this cart was created (UTC).
     /// </summary>
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

@@ -12,7 +12,7 @@ database failures come back as `StorageError` with the exception message.
 |---|---|---|
 | Product's own fields | Leave unchanged | Yes, by naming it in `clear` ([`CatalogClearFields`](Results-Flags-And-Enums.md#catalogclearfields)) |
 | Metadata keys | A key that isn't sent is kept | Yes: send the key with a JSON `null` |
-| Product `Flags` | Not changed by `UpdateProduct`; use `UpdateProductFlags` | Yes, via the `clear` mask |
+| Statuses and tags | Not changed by updates; use [`SetStatus`, `SetTag` and `RemoveTag`](#status-and-tags) | Yes |
 | `Variants` / `Options` collections on a product | Leave the whole collection untouched | Yes: a supplied list is the full set, and each entry is full state. See [Product-Variant-And-Option-Sync.md](Product-Variant-And-Option-Sync.md) |
 | Options, media, groups | Leave unchanged | Yes, by naming it in `clear` |
 
@@ -23,7 +23,7 @@ database failures come back as `StorageError` with the exception message.
 - Sets name, description, keywords, cover media, album, product group and metadata from the DTO.
 - If `Variants` or `Options` are supplied, they are created in the same save, following the
   [sync rules](Product-Variant-And-Option-Sync.md). A variant entry with an `Id` is rejected.
-- `Flags` are applied, so a product can be added already hidden.
+- `Status` and `Tags` are applied, so a product can be added already hidden.
 - Creates the product's first [snapshot](Product-Snapshots.md).
 - Returns the new product with `Variants` and `Options` populated (`WithFlags = IncludeVariants | IncludeOptions`).
 
@@ -40,26 +40,6 @@ database failures come back as `StorageError` with the exception message.
 
 - Works on archived products too, so an archived product can be corrected before it is restored.
 
-### `UpdateProductFlags(Guid productId, ProductFlags set = None, ProductFlags clear = None)` → `CatalogProductQueryResult`
-
-Product flags (`OutOfStock`, `Hidden`, `IsHighlighted`, `IsPromoted`, operator `Custom1–6`, `Addon1–6`)
-are changed **only** here. `UpdateProduct` never touches them.
-
-- Turns on the bits in `set` and turns off the bits in `clear`; every other bit is left as it is. This way
-  an operator toggling `Hidden` and the promotion service setting `IsPromoted` can't overwrite each other.
-- A bit in both masks is a `ValidationError`. `NotFound` if the product doesn't exist.
-- Works on archived products. If nothing changes, nothing is saved.
-- **No snapshot is written.** Flags are operational state, not product content.
-- Returns the product's scalar fields, including the resulting `Flags` and `FlagStates`.
-
-```csharp
-await catalog.UpdateProductFlags(id, set: ProductFlags.OutOfStock);                  // mark unavailable
-await catalog.UpdateProductFlags(id, clear: ProductFlags.OutOfStock | ProductFlags.Hidden);
-```
-
-**Concurrency:** this loads the row, changes it and saves it. Two calls on the same product at the same
-moment can still race, and the last save wins for the whole value.
-
 ### Archiving products
 
 Products are **never deleted**. Deleting one would remove its snapshots, which order lines depend on.
@@ -69,7 +49,7 @@ and is hidden from reads.
 | Method | Behavior |
 |---|---|
 | `ArchiveProduct(CatalogProductDto)` / `ArchiveProduct(Guid)` | Sets `ArchivedUtc` to the current time. The DTO overload requires `Id`. Archiving an already-archived product succeeds without change and keeps the original date. No snapshot is written. |
-| `RestoreProduct(CatalogProductDto)` / `RestoreProduct(Guid)` | Clears `ArchivedUtc`. Restoring a product that isn't archived succeeds without change. `Conflict` if its group is archived. |
+| `RestoreProduct(CatalogProductDto)` / `RestoreProduct(Guid)` | Clears `ArchivedUtc` and hides the product, so it isn't on the menu until someone shows it. Restoring a product that isn't archived succeeds without change. `Conflict` if its group is archived. |
 
 Both return the product's scalar fields, including `IsArchived`.
 
@@ -87,8 +67,7 @@ Both return the product's scalar fields, including `IsArchived`.
 
 | Method | Behavior |
 |---|---|
-| `ArchiveVariant(Guid)` / `RestoreVariant(Guid)` | Archives or restores one variant and re-snapshots its product. The variant keeps its SKU while archived. |
-| `UpdateVariantFlags(Guid, set, clear)` | Works like `UpdateProductFlags`. No snapshot. |
+| `ArchiveVariant(Guid)` / `RestoreVariant(Guid)` | Archives one variant, or restores it hidden, and re-snapshots its product. The variant keeps its SKU while archived. |
 
 Variants are added and edited through `UpdateProduct`, which also archives any variant left out of the list.
 
@@ -99,9 +78,9 @@ override) is done through `UpdateProduct`'s `Options` collection, not here.
 
 | Method | Behavior |
 |---|---|
-| `AddOption(CatalogOptionDto)` | `Name` is required. `PriceDelta` defaults to `0`, `Flags` to `None`. Returns the new option. |
-| `UpdateOption(CatalogOptionDto, clear)` | `Id` is required. Partial update of name, price delta, flags, group and metadata. **Doesn't re-snapshot products that use the option.** |
-| `ArchiveOption(Guid)` / `RestoreOption(Guid)` | Archives or restores an option. Its links to products are kept, so restoring puts it back on them. **Products aren't re-snapshotted.** An archived option can't be linked to another product. |
+| `AddOption(CatalogOptionDto)` | `Name` is required. `PriceDelta` defaults to `0`. `Status` and `Tags` are applied. Returns the new option. |
+| `UpdateOption(CatalogOptionDto, clear)` | `Id` is required. Partial update of name, price delta, group and metadata. **Doesn't re-snapshot products that use the option.** |
+| `ArchiveOption(Guid)` / `RestoreOption(Guid)` | Archives an option, or restores it hidden. Its links to products are kept, so restoring puts it back on them. **Products aren't re-snapshotted.** An archived option can't be linked to another product. |
 
 ## Media
 
@@ -120,8 +99,24 @@ override) is done through `UpdateProduct`'s `Options` collection, not here.
 | `AddGroup(CatalogGroupDto, groupType)` | `Name` is required. `Description` defaults to empty, `SortPriority` to `0`. Returns the new group. |
 | `UpdateGroup(CatalogGroupDto, groupType, clear)` | `Id` is required. Partial update of name, description, parent and sort priority. Clear `Parent` to move it to the top level. A parent that doesn't exist, is archived, or is inside the group is a `ValidationError`. |
 | `DeleteGroup(CatalogGroupDto, groupType)` / `DeleteGroup(Guid, groupType)` | Hard delete of an option, media or variant group. `ValidationError` for product groups, which are archived. If the group still has members or child groups, the database is expected to reject the delete (optional FKs with no cascade) and you get `StorageError`. Empty the group first. |
-| `ArchiveProductGroup(Guid)` / `RestoreProductGroup(Guid)` | `Conflict` when archiving a group with active products or child groups, or restoring one whose parent is archived. |
-| `UpdateProductGroupFlags(Guid, set, clear)` | Works like `UpdateProductFlags`. Hiding a group hides everything under it. |
+| `ArchiveProductGroup(Guid)` / `RestoreProductGroup(Guid)` | `Conflict` when archiving a group with active products or child groups, or restoring one whose parent is archived. A restored group comes back hidden. |
+
+## Status and tags
+
+What these mean, and how to declare a tag, is in [Status-And-Tags.md](Status-And-Tags.md). None of them writes a snapshot,
+and all work on archived items.
+
+| Method | Behavior |
+|---|---|
+| `SetStatus(CatalogItemType, Guid, CatalogStatus, until)` | Sets one status until a date, or `CatalogStatusTime.Permanent`. Null clears it. The other statuses are left alone. `ValidationError` if the date has passed. |
+| `SetProductGroupStatus(Guid, CatalogStatus, until)` | The same for a category, and so for everything in it. `ValidationError` for `OutOfStock`. |
+| `SetTag(CatalogItemType, Guid, CatalogTagDto)` | Adds the tag, or replaces its value if it's already there. `ValidationError` if the tag isn't declared, doesn't go on that kind of item, or has the wrong kind of value. |
+| `RemoveTag(CatalogItemType, Guid, key)` | Succeeds if the tag isn't there. |
+
+```csharp
+await catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.OutOfStock, tomorrow);
+await catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, null);   // show it again
+```
 
 ## Variant pricing (bulk)
 

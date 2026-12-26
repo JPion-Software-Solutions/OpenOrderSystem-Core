@@ -43,6 +43,12 @@ public enum ProductLocatorFlags
     IncludeHidden                = 1 << 6,
 
     /// <summary>
+    /// Include internal-only products, products in an internal-only category, and internal-only variants and options in
+    /// the products returned. Only for staff interfaces: decide it from who is asking, never from what a client sends.
+    /// </summary>
+    IncludeInternal              = 1 << 7,
+
+    /// <summary>
     /// Include all products within the queried group(s) as well as any products in their parent group(s).
     /// </summary>
     CollapseParentGroupMembers   = 1 << 10,

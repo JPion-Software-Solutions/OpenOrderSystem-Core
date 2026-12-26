@@ -42,6 +42,21 @@ public interface ICatalogDataContext
     public DbSet<ProductOption> ProductOptions  { get; set; }
 
     /// <summary>
+    /// Tags on products. A tag drives behavior; information about an item is metadata.
+    /// </summary>
+    public DbSet<ProductTag> ProductTags { get; set; }
+
+    /// <summary>
+    /// Tags on variants.
+    /// </summary>
+    public DbSet<VariantTag> VariantTags { get; set; }
+
+    /// <summary>
+    /// Tags on options.
+    /// </summary>
+    public DbSet<OptionTag> OptionTags { get; set; }
+
+    /// <summary>
     /// Media assets tracked by the catalog (images, audio, video, files).
     /// </summary>
     public DbSet<Media> Media { get; set; }

@@ -167,7 +167,7 @@ public sealed class CatalogUpdateTests : CatalogTestBase
         var category = await AddCategory("Pizzas");
 
         Ok(await Catalog.UpdateProduct(product with { CatalogProductGroup = ById(category) }));
-        Ok(await Catalog.UpdateVariantFlags(product.Variants!.Single().Id!.Value, set: VariantFlags.Hidden));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, product.Variants!.Single().Id!.Value, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
         Ok(await Catalog.UpdateProduct(new(product.Id, "Cheese", null, null, null, null, null, null, null, null)));
 
         await using var db = Db();
@@ -175,6 +175,7 @@ public sealed class CatalogUpdateTests : CatalogTestBase
         // Shapes older snapshots don't have would give every product a new hash.
         Assert.DoesNotContain("ArchivedUtc", json);
         Assert.DoesNotContain("HiddenByGroup", json);
-        Assert.DoesNotContain("\"Flags\":0", json);
+        Assert.DoesNotContain("\"Status\"", json);
+        Assert.DoesNotContain("\"Tags\"", json);
     }
 }

@@ -18,7 +18,7 @@ This is the only way to add or edit variants, and the only way to link options t
 | `null` | Leave this collection exactly as it is. |
 | A list, even an empty one | This is the **complete set**. Variants not in the list are archived; option links not in it are removed. |
 
-> ⚠️ **Load the product with `IncludeHidden` before editing it.** Otherwise its hidden variants and option links aren't in
+> ⚠️ **Load the product with `IncludeHidden` and `IncludeInternal` before editing it.** Otherwise its hidden and internal-only variants and option links aren't in
 > the lists you send back, and are archived or removed.
 
 An empty `Variants` list archives every variant, which is allowed: a product with no variants simply
@@ -56,7 +56,7 @@ Unlike product-level fields, each entry in these lists replaces the stored recor
 | `Name`, `Price` | `ValidationError` (required) |
 | `StrikePrice`, `Cost`, `Sku`, `Barcode`, `GroupId` | **Cleared** |
 | `Metadata` | **All metadata cleared** (a supplied dictionary replaces the old one entirely, rather than merging) |
-| `Flags` | Used for a new variant, ignored for an existing one |
+| `Status`, `Tags` | Used for a new variant, ignored for an existing one |
 | `ProductId` | Fine. If set, it must equal the product being saved |
 
 **Option link entry:**
@@ -100,7 +100,7 @@ rejected by that index, and the call returns `StorageError`. Do the swap in two 
 ```csharp
 var current = (await catalog.FindProduct(id,
     ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeMetadata
-    | ProductLocatorFlags.IncludeHidden))
+    | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal))
     .Results.Single();
 
 var variants = current.Variants!.ToList();

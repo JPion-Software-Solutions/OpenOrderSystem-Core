@@ -7,12 +7,14 @@ never throws (see [Results-Flags-And-Enums.md](Results-Flags-And-Enums.md)).
 
 ## Conventions
 
-- **Hidden and archived items are left out by default**, as if they didn't exist. Product reads include them with
-  `ProductLocatorFlags.IncludeHidden` and `IncludeArchived`, which also apply to the variants and options in the
-  products returned. Variant, option and group reads take a `CatalogVisibility` with the same two choices.
-- **A hidden category hides everything under it**, at any depth, without changing the flags of what's in it.
-  `HiddenByGroup` on a product says that's why it's hidden.
-- **Staff pages need `IncludeHidden`**, above all before an edit: `UpdateProduct` archives or unlinks whatever isn't
+- **Hidden, internal-only and archived items are left out by default**, as if they didn't exist. Product reads include them with
+  `ProductLocatorFlags.IncludeHidden`, `IncludeInternal` and `IncludeArchived`, which also apply to the variants and options in the
+  products returned. Variant, option and group reads take a `CatalogVisibility` with the same three choices. An item that's both
+  hidden and internal needs both.
+- **A hidden or internal-only category makes everything under it the same**, at any depth, without changing the statuses
+  of what's in it. `HiddenByGroup` and `InternalByGroup` on a product say that's why.
+- **Staff ordering needs `IncludeInternal`.** Decide it from who is asking, never from what a client sends.
+- **Admin pages need `IncludeHidden` and `IncludeInternal`**, above all before an edit: `UpdateProduct` archives or unlinks whatever isn't
   sent back.
 
 - **Single-item finders** (`FindProduct`, `FindVariant`, `FindOption`, `FindMedia`, `FindGroup`)
@@ -49,6 +51,7 @@ loaded. Without flags you get only the product's own scalar fields and its `Cata
 | `IncludeSnapshot` | `CurrentSnapshot`, the most recent snapshot, including its `Id` |
 | `IncludeArchived` | Doesn't add a field. Includes archived products, variants and options (`IsArchived` and `ArchivedUtc` tell them apart) |
 | `IncludeHidden` | Doesn't add a field. Includes hidden products, variants and options, and products in hidden categories |
+| `IncludeInternal` | The same for internal-only ones |
 
 > Ordering uses `FindProduct(id, IncludeSnapshot)` to get the snapshot ID to stamp onto `OrderLine`. See [Product-Snapshots.md](Product-Snapshots.md).
 

@@ -5,6 +5,7 @@ using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 using OpenOrderSystem.Core.Data.DataModels.V2.Core;
 using OpenOrderSystem.Core.Data.DataModels.V2.Devices;
 using OpenOrderSystem.Core.Data.DataModels.V2.EventBus;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Data.DataModels.V2.Ordering;
 using OpenOrderSystem.Core.Data.Interfaces;
 using OpenOrderSystem.Core.Services.Catalog.Interfaces;
@@ -70,6 +71,21 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
     /// including default state and optional overrides.
     /// </summary>
     public DbSet<ProductOption> ProductOptions  { get; set; }
+
+    /// <summary>
+    /// Tags on products. A tag drives behavior; information about an item is metadata.
+    /// </summary>
+    public DbSet<ProductTag> ProductTags { get; set; }
+
+    /// <summary>
+    /// Tags on variants.
+    /// </summary>
+    public DbSet<VariantTag> VariantTags { get; set; }
+
+    /// <summary>
+    /// Tags on options.
+    /// </summary>
+    public DbSet<OptionTag> OptionTags { get; set; }
 
     /// <summary>
     /// Media assets tracked by the catalog (images, audio, video, files).
@@ -262,6 +278,10 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
             .HasIndex(p => p.ArchivedUtc)
             .HasDatabaseName("IX_Product_ArchivedUtc");
 
+        ConfigureTags<Product, ProductTag>(modelBuilder);
+        ConfigureTags<Variant, VariantTag>(modelBuilder);
+        ConfigureTags<Option, OptionTag>(modelBuilder);
+
         // Products are archived, never deleted. Restrict these deletes so a stray hard delete
         // fails instead of cascading through snapshots into order history.
         modelBuilder.Entity<ProductSnapshot>()
@@ -324,5 +344,18 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
             .WithMany()
             .HasForeignKey(s => s.ShadowAnchorStageId)
             .OnDelete(DeleteBehavior.ClientSetNull);
+    }
+
+    private static void ConfigureTags<TItem, TTag>(ModelBuilder modelBuilder)
+        where TItem : class, ICatalogItem<TTag>
+        where TTag : CatalogTag, new()
+    {
+        modelBuilder.Entity<TTag>().HasKey(t => new { t.ItemId, t.Key });
+        // Finds everything with a given tag.
+        modelBuilder.Entity<TTag>().HasIndex(t => t.Key);
+        modelBuilder.Entity<TItem>().HasMany<TTag>(nameof(ICatalogItem<TTag>.Tags)).WithOne()
+            .HasForeignKey(t => t.ItemId).OnDelete(DeleteBehavior.Cascade);
+        // Loaded with their item everywhere, so no query can forget them.
+        modelBuilder.Entity<TItem>().Navigation(nameof(ICatalogItem<TTag>.Tags)).AutoInclude();
     }
 }

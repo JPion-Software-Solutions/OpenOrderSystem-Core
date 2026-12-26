@@ -22,7 +22,7 @@ namespace OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 /// <see cref="SetMetadata{T}(string, T)"/>, <see cref="RemoveMetadata(string)"/>).
 /// </para>
 /// </remarks>
-public class Variant : IGroupMember<VariantGroup, Variant>
+public class Variant : IGroupMember<VariantGroup, Variant>, ICatalogItem<VariantTag>
 {
     private BarcodeRecord? _barcodeCache;
     private string? _barcodeJsonCache;
@@ -145,10 +145,17 @@ public class Variant : IGroupMember<VariantGroup, Variant>
     [NotMapped]
     public IReadOnlyDictionary<string, JsonElement> Metadata => EnsureMetadataLoaded();
 
-    /// <summary>
-    /// Flags controlling this variant's visibility.
-    /// </summary>
-    public VariantFlags Flags { get; set; } = VariantFlags.None;
+    /// <inheritdoc />
+    public DateTimeOffset? HiddenUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? InternalUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? OutOfStockUntil { get; set; }
+
+    /// <inheritdoc />
+    public List<VariantTag> Tags { get; set; } = [];
 
     /// <summary>
     /// When this variant was archived, or <see langword="null"/> while it is active.
@@ -281,16 +288,6 @@ public class Variant : IGroupMember<VariantGroup, Variant>
     public record BarcodeRecord(BarcodeSymbology Symbology, string Code);
 }
 
-[Flags]
-public enum VariantFlags
-{
-    None = 0,
-
-    /// <summary>
-    /// Hides the variant from customer-facing views.
-    /// </summary>
-    Hidden = 1 << 0
-}
 
 /// <summary>
 /// Barcode symbologies supported by OOS.

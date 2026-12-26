@@ -18,9 +18,10 @@ Owns every cart write. Reads are delegated to [`ICartCacheService`](ICartCacheSe
 
 ## Lifecycle
 
-### `CreateAsync()` → `Cart`
+### `CreateAsync(bool allowInternalItems = false)` → `Cart`
 Creates an empty cart, saves it, and caches it. Returns the `Cart` entity; its `Id` is the cart
-reference you give the client.
+reference you give the client. `allowInternalItems` lets internal-only items in and is stored on the cart. Pass `true` only
+when staff are taking the order, decided from their permissions and never from what the client sends.
 
 ### `GetAsync(Guid cartId)` → `CartLookupResult`
 Passes straight through to `ICartCacheService.GetAsync`. Returns `Found`, `Disposed` or `NotFound`.
@@ -45,7 +46,7 @@ the full build. Each call adds a **new line**, even if the same variant is alrea
 | Result | When |
 |---|---|
 | `NotFound` | Product or variant doesn't exist or is archived |
-| `Rejected` | `quantity` < 1, the product is `OutOfStock`, or the product, its category or the variant is `Hidden` |
+| `Rejected` | `quantity` < 1, the product or variant is out of stock, or the product, its category or the variant is hidden, or internal only in a cart that doesn't allow that |
 
 ### `RemoveItemAsync(cartId, lineId)`
 Removes the line with that `LineId`. `NotFound` if no line matches.

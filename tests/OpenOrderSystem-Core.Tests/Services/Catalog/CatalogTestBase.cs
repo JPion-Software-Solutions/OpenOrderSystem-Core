@@ -1,9 +1,11 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Data.Providers;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
+using OpenOrderSystem.Core.Services.Catalog.Tags;
 
 namespace OpenOrderSystem.Core.Tests.Services.Catalog;
 
@@ -16,7 +18,17 @@ public abstract class CatalogTestBase : IAsyncLifetime
     private ContextFactory _factory = null!;
 
     protected const ProductLocatorFlags Everything = ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions
-        | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeMetadata | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeArchived;
+        | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeMetadata | ProductLocatorFlags.IncludeHidden
+        | ProductLocatorFlags.IncludeInternal | ProductLocatorFlags.IncludeArchived;
+
+    protected static readonly CatalogTagRegistry TagRegistry = new([
+        new("core.highlighted", "Highlighted", "", CatalogItemType.Any, CatalogTagValueType.None, false),
+        new("core.promoted_offer", "Promoted offer", "", CatalogItemType.Any, CatalogTagValueType.Items, true),
+        new("test.badge", "Badge", "", CatalogItemType.Product, CatalogTagValueType.Text, true),
+        new("test.points", "Points", "", CatalogItemType.Any, CatalogTagValueType.Number, false),
+    ]);
+
+    protected FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
     protected CatalogService Catalog { get; private set; } = null!;
 
@@ -24,7 +36,7 @@ public abstract class CatalogTestBase : IAsyncLifetime
     {
         _connection.Open();
         _factory = new ContextFactory(new DbContextOptionsBuilder<SqliteOosDbContext>().UseSqlite(_connection).Options);
-        Catalog = new CatalogService(_factory);
+        Catalog = new CatalogService(_factory, TagRegistry, Clock);
         await using var db = Db();
         await db.Database.MigrateAsync();
     }

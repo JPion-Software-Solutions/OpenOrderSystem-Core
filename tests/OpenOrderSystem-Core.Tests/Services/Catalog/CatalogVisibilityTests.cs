@@ -31,6 +31,8 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         Assert.NotNull(Ok(await Catalog.FindVariant(large.Id.Value, CatalogVisibility.IncludeArchived)).Results.Single().ArchivedUtc);
 
         Ok(await Catalog.RestoreVariant(large.Id.Value));
+        Assert.Equal(["Small"], VariantNames(await Read(product.Id)));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, large.Id.Value, CatalogStatus.Hidden, null));
         Assert.Equal(["Large", "Small"], VariantNames(await Read(product.Id)));
     }
 
@@ -94,7 +96,8 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         // Saving the product meanwhile must not drop a link its editor couldn't see.
         Ok(await Catalog.UpdateProduct(loaded));
         Ok(await Catalog.RestoreOption(option));
-        Assert.Equal(option, (await Read(product.Id))!.Options!.Single().OptionId);
+        Assert.Empty((await Read(product.Id))!.Options!);
+        Assert.Equal(option, (await Read(product.Id, ProductLocatorFlags.IncludeHidden))!.Options!.Single().OptionId);
     }
 
     [Fact]
@@ -103,8 +106,8 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         var option = await AddOption("Bacon");
         var product = await Add(NewProduct("Cheese", NewVariant("Large", 12m), NewVariant("Small", 8m)) with { Options = [Link(option)] });
         var large = product.Variants!.Single(v => v.Name == "Large").Id!.Value;
-        Ok(await Catalog.UpdateVariantFlags(large, set: VariantFlags.Hidden));
-        Ok(await Catalog.UpdateOption(new(option, null, null, null, OptionFlags.Hidden)));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, large, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Option, option, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
 
         var customer = (await Read(product.Id))!;
         var staff = (await Read(product.Id, ProductLocatorFlags.IncludeHidden))!;
@@ -118,7 +121,7 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindOption(option)).Status);
         Ok(await Catalog.FindOption(option, CatalogVisibility.IncludeHidden));
 
-        Ok(await Catalog.UpdateProductFlags(product.Id!.Value, set: ProductFlags.Hidden));
+        Ok(await Catalog.SetStatus(CatalogItemType.Product, product.Id!.Value, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
         Assert.Null(await Read(product.Id));
         Assert.NotNull(await Read(product.Id, ProductLocatorFlags.IncludeHidden));
     }
@@ -126,7 +129,7 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
     [Fact]
     public async Task A_product_can_be_added_already_hidden()
     {
-        var product = await Add(NewProduct("Holiday Pizza") with { Flags = ProductFlags.Hidden });
+        var product = await Add(NewProduct("Holiday Pizza") with { Status = new(Hidden: CatalogStatusPeriod.Permanent) });
 
         Assert.Null(await Read(product.Id));
     }
@@ -137,9 +140,9 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         var food = await AddCategory("Food");
         var pizzas = await AddCategory("Pizzas", food);
         var shown = await Add(NewProduct("Cheese", NewVariant("Large", 12m)) with { CatalogProductGroup = ById(pizzas) });
-        var hidden = await Add(NewProduct("Secret") with { CatalogProductGroup = ById(pizzas), Flags = ProductFlags.Hidden });
+        var hidden = await Add(NewProduct("Secret") with { CatalogProductGroup = ById(pizzas), Status = new(Hidden: CatalogStatusPeriod.Permanent) });
 
-        Ok(await Catalog.UpdateProductGroupFlags(food, set: ProductGroupFlags.Hidden));
+        Ok(await Catalog.SetProductGroupStatus(food, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
 
         Assert.Null(await Read(shown.Id));
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindVariant(shown.Variants!.Single().Id!.Value)).Status);
@@ -148,9 +151,9 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         Assert.Equal(2, Ok(await Catalog.ListGroups(CatalogGroupType.Product, CatalogVisibility.IncludeHidden)).Results.Count);
         var staff = (await Read(shown.Id, ProductLocatorFlags.IncludeHidden))!;
         Assert.True(staff.HiddenByGroup);
-        Assert.False(staff.FlagStates!["Hidden"]);
+        Assert.Null(staff.Status!.Hidden);
 
-        Ok(await Catalog.UpdateProductGroupFlags(food, clear: ProductGroupFlags.Hidden));
+        Ok(await Catalog.SetProductGroupStatus(food, CatalogStatus.Hidden, null));
 
         Assert.NotNull(await Read(shown.Id));
         Assert.Null(await Read(hidden.Id));
@@ -176,7 +179,8 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         Ok(await Catalog.RestoreProductGroup(food));
         Ok(await Catalog.RestoreProductGroup(pizzas));
         Ok(await Catalog.RestoreProduct(product.Id.Value));
-        Assert.NotNull(await Read(product.Id));
+        Assert.Null(await Read(product.Id));
+        Assert.NotNull(await Read(product.Id, ProductLocatorFlags.IncludeHidden));
     }
 
     [Fact]

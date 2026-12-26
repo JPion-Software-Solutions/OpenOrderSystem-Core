@@ -370,11 +370,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<DateTimeOffset?>("ArchivedUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("integer");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("text");
@@ -383,6 +386,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("PriceDelta")
                         .HasPrecision(18, 2)
@@ -422,6 +428,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.ToTable("OptionGroups");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("text");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("OptionTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -440,11 +465,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("integer");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Keywords")
                         .HasColumnType("text");
@@ -455,6 +483,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -483,8 +514,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("integer");
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -559,6 +593,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.ToTable("ProductSnapshots");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("text");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("ProductTags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -575,11 +628,14 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<int>("Flags")
-                        .HasColumnType("integer");
-
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("HiddenUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("InternalUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("MetadataJson")
                         .HasColumnType("text");
@@ -587,6 +643,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -640,6 +699,25 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.HasIndex("ParentId");
 
                     b.ToTable("VariantGroups");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ValueJson")
+                        .HasColumnType("text");
+
+                    b.HasKey("ItemId", "Key");
+
+                    b.HasIndex("Key");
+
+                    b.ToTable("VariantTags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -893,6 +971,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowInternalItems")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1258,6 +1339,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.MediaGroup", "Album")
@@ -1324,6 +1414,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.ProductTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Product", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
                 {
                     b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", "Group")
@@ -1348,6 +1447,15 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .HasForeignKey("ParentId");
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantTag", b =>
+                {
+                    b.HasOne("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Core.MaintenanceBypassToken", b =>
@@ -1521,6 +1629,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Navigation("Members");
                 });
 
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Option", b =>
+                {
+                    b.Navigation("Tags");
+                });
+
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.OptionGroup", b =>
                 {
                     b.Navigation("Children");
@@ -1532,6 +1645,8 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                 {
                     b.Navigation("Snapshots");
 
+                    b.Navigation("Tags");
+
                     b.Navigation("Variants");
                 });
 
@@ -1540,6 +1655,11 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Navigation("Children");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.Variant", b =>
+                {
+                    b.Navigation("Tags");
                 });
 
             modelBuilder.Entity("OpenOrderSystem.Core.Data.DataModels.V2.Catalog.VariantGroup", b =>

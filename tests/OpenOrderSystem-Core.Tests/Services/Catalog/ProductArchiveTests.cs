@@ -28,13 +28,13 @@ public sealed class ProductArchiveTests : CatalogTestBase
     [Fact]
     public async Task Archiving_records_when_and_hides_the_product_and_its_variants_from_reads()
     {
-        var start = DateTimeOffset.UtcNow.AddSeconds(-1);
+        var start = Clock.GetUtcNow().AddSeconds(-1);
 
         var result = await Catalog.ArchiveProduct(_product.Id);
 
         Assert.True(result.IsSuccess, result.Message);
         Assert.True(result.Results.Single().IsArchived);
-        Assert.InRange((await StoredDate())!.Value, start, DateTimeOffset.UtcNow.AddSeconds(1));
+        Assert.InRange((await StoredDate())!.Value, start, Clock.GetUtcNow().AddSeconds(1));
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindProduct(_product.Id)).Status);
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindVariant(_product.Variants[0].Id)).Status);
         Assert.True((await Catalog.FindProduct(_product.Id, ProductLocatorFlags.IncludeArchived)).IsSuccess);
@@ -52,7 +52,7 @@ public sealed class ProductArchiveTests : CatalogTestBase
     }
 
     [Fact]
-    public async Task Restoring_clears_the_date()
+    public async Task Restoring_clears_the_date_and_brings_it_back_hidden()
     {
         await Catalog.ArchiveProduct(_product.Id);
 
@@ -60,7 +60,9 @@ public sealed class ProductArchiveTests : CatalogTestBase
 
         Assert.False(result.Results.Single().IsArchived);
         Assert.Null(await StoredDate());
-        Assert.True((await Catalog.FindProduct(_product.Id)).IsSuccess);
-        Assert.True((await Catalog.FindVariant(_product.Variants[0].Id)).IsSuccess);
+        Assert.True(result.Results.Single().Status!.Hidden!.IsPermanent);
+        Assert.False((await Catalog.FindProduct(_product.Id)).IsSuccess);
+        Assert.True((await Catalog.FindProduct(_product.Id, ProductLocatorFlags.IncludeHidden)).IsSuccess);
+        Assert.True((await Catalog.FindVariant(_product.Variants[0].Id, CatalogVisibility.IncludeHidden)).IsSuccess);
     }
 }

@@ -13,7 +13,6 @@ namespace OpenOrderSystem.Core.Tests.Data.DataModels;
 public sealed class ArchiveDatesMigrationTests : IDisposable
 {
     private const string Before = "AddServiceAccountConstraints";
-    private const string After = "ArchiveDatesAndHiddenFlags";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly SqliteOosDbContext _db;
@@ -40,7 +39,8 @@ public sealed class ArchiveDatesMigrationTests : IDisposable
                 ('00000000-0000-0000-0000-000000000001', 'Active', 0, 0),
                 ('00000000-0000-0000-0000-000000000002', 'Archived', 0, 1);
             """);
-        await migrator.MigrateAsync(After);
+        // On to the latest, because the model can only read that schema.
+        await migrator.MigrateAsync();
         return await _db.Products.AsNoTracking().ToDictionaryAsync(p => p.Name, p => p.ArchivedUtc.HasValue);
     }
 

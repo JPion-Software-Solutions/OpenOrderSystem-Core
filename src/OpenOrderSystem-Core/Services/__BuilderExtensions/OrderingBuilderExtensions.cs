@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Interfaces;
+using OpenOrderSystem.Core.Services.Catalog.Tags;
 using OpenOrderSystem.Core.Services.Ordering.CartServices;
 using OpenOrderSystem.Core.Services.Ordering.CartServices.Interfaces;
 using OpenOrderSystem.Core.Services.Ordering.OrderNumbers;
@@ -35,9 +36,17 @@ namespace OpenOrderSystem.Core.Services.__BuilderExtensions;
 /// </remarks>
 public static class OrderingBuilderExtensions
 {
-    /// <summary>Registers the product catalog. Safe to call more than once.</summary>
+    /// <summary>Registers the product catalog and the tags it accepts. Safe to call more than once.</summary>
+    /// <remarks>
+    /// Tags are found by scanning the loaded assemblies (see <see cref="CatalogTagAttribute"/>), so load plugin
+    /// assemblies before calling this.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Thrown, listing every problem, if a tag declaration is invalid.</exception>
     public static WebApplicationBuilder AddOosCatalogServices(this WebApplicationBuilder bob)
     {
+        if (bob.Services.All(d => d.ServiceType != typeof(ICatalogTagRegistry)))
+            bob.Services.AddSingleton<ICatalogTagRegistry>(CatalogTagRegistry.FromLoadedAssemblies());
+
         // One catalog per scope; readers and the manager share it.
         bob.Services.TryAddScoped<CatalogService>();
         bob.Services.TryAddScoped<ICatalogManager>(sp => sp.GetRequiredService<CatalogService>());

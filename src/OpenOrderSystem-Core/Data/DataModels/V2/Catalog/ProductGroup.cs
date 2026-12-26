@@ -3,17 +3,22 @@ using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 
-public class ProductGroup : IGroupable<ProductGroup, Product>
+/// <summary>
+/// A menu category. While it is hidden or internal only, so is everything in it, whatever their own statuses say.
+/// Showing it again brings back exactly what was visible before.
+/// </summary>
+public class ProductGroup : IGroupable<ProductGroup, Product>, ICatalogEntry
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int SortPriority { get; set; }
 
-    /// <summary>
-    /// Flags controlling the group's visibility.
-    /// </summary>
-    public ProductGroupFlags Flags { get; set; } = ProductGroupFlags.None;
+    /// <inheritdoc />
+    public DateTimeOffset? HiddenUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? InternalUntil { get; set; }
 
     /// <summary>
     /// When this group was archived, or <see langword="null"/> while it is active.
@@ -24,16 +29,4 @@ public class ProductGroup : IGroupable<ProductGroup, Product>
     public ProductGroup? Parent { get; set; }
     public ICollection<ProductGroup>? Children { get; set; }
     public ICollection<Product>? Members { get; set;}
-}
-
-[Flags]
-public enum ProductGroupFlags
-{
-    None = 0,
-
-    /// <summary>
-    /// Hides the group, and everything in it, from customer-facing views. The flags of its products and
-    /// child groups don't change, so clearing this brings back exactly what was visible before.
-    /// </summary>
-    Hidden = 1 << 0
 }

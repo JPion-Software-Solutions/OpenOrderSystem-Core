@@ -15,5 +15,6 @@ public record CatalogVariantDto(
     string? Sku,
     Variant.BarcodeRecord? Barcode,
     IReadOnlyDictionary<string, JsonElement>? Metadata,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VariantFlags? Flags = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CatalogStatusDto? Status = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyCollection<CatalogTagDto>? Tags = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ArchivedUtc = null);

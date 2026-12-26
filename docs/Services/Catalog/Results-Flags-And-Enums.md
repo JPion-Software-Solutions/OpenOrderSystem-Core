@@ -49,6 +49,7 @@ Combine values with `|`.
 | `IncludeSnapshot` | 1 << 4 | Load the latest snapshot into `CurrentSnapshot` |
 | `IncludeArchived` | 1 << 5 | Include archived products, variants and options |
 | `IncludeHidden` | 1 << 6 | Include hidden products, variants and options, and products in hidden categories |
+| `IncludeInternal` | 1 << 7 | The same for internal-only items. Only for staff: decide it from who is asking, never from what a client sends |
 | `CollapseParentGroupMembers` | 1 << 10 | Group queries also return products in ancestor groups |
 | `CollapseChildrenGroupMembers` | 1 << 11 | Group queries also return products in all descendant groups |
 
@@ -68,7 +69,11 @@ The collapse flags only affect `FindProducts`.
 ## `CatalogVisibility`
 
 `Services/Catalog/CatalogVisibility.cs`. A `[Flags]` enum for variant, option and group reads: `None`, `IncludeHidden`,
-`IncludeArchived`.
+`IncludeArchived`, `IncludeInternal`.
+
+## `CatalogItemType`, `CatalogStatus` and `CatalogTagValueType`
+
+What `SetStatus`, `SetTag` and `RemoveTag` work with. See [Status-And-Tags.md](Status-And-Tags.md).
 
 ## `CatalogClearFields`
 
@@ -87,10 +92,6 @@ Any other field, or one the DTO also sets, is a `ValidationError`.
 
 | Enum | Values |
 |---|---|
-| `ProductFlags` | `[Flags]`: `OutOfStock`, `Hidden`, `IsHighlighted`, `IsPromoted` (bits 0–3); operator-defined `Custom1–6` (bits 7–12); plugin-reserved `Addon1–6` (bits 15–20). Changed via `UpdateProductFlags` |
 | `ProductOptionDefaultState` | `Optional` (customer may add it), `Included` (part of the product by default; effective delta is 0) |
-| `OptionFlags` | `None`, `OutOfStock` (temporarily unavailable), `Hidden` (hidden from customers, visible to staff), `Disabled` |
-| `VariantFlags` | `[Flags]`: `None`, `Hidden`. Changed via `UpdateVariantFlags` |
-| `ProductGroupFlags` | `[Flags]`: `None`, `Hidden` (hides the group and everything in it). Changed via `UpdateProductGroupFlags` |
 | `MediaType` | Banded by category: `Image` 100–199, `Audio` 200–299, `Video` 300–399, `File` 400–499 (e.g. `Image_Png = 102`, `File_Pdf = 401`). The `*_STOP` values mark the end of each band. Unknown types are `Unsupported = 0`. Full list in `Data/DataModels/V2/Catalog/Media.cs` |
 | `BarcodeSymbology` | `Unknown`, `UPC`, `Code128`, `EAN8`, `EAN13` |

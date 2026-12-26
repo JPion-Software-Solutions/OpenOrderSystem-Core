@@ -16,7 +16,7 @@ customer's actual selections are frozen onto `OrderLine` from the cart.
 | `ProductId` | The product this captures. |
 | `PreviousSnapshotId` | The snapshot it replaced, forming a per-product history chain. `null` for the first snapshot. |
 | `SchemaVersion` | Shape of `SnapshotJson`. Currently `1`. |
-| `SnapshotJson` | `CatalogProductDto` serialized with variants, media, metadata and option links. `CurrentSnapshot`, `IsArchived`, `Flags`, `FlagStates` and `CatalogProductGroup` inside it are always null. Hidden variants and options are included; archived ones aren't. |
+| `SnapshotJson` | `CatalogProductDto` serialized with variants, media, metadata and option links. `CurrentSnapshot`, `IsArchived`, `Status`, `Tags` and `CatalogProductGroup` inside it are always null. Hidden and internal-only variants and options are included; archived ones aren't. |
 | `SnapshotHash` | SHA-256 (hex) of `SnapshotJson`. |
 | `CreatedUtc` | When the snapshot was written. The latest one by this time is the "current" snapshot. |
 
@@ -31,7 +31,7 @@ A snapshot is staged in the **same save** as the change that caused it, so the t
 | `UpdateVariantGroupPricing` | One per affected product (archived products included), again only if it changed |
 | `ArchiveVariant` / `RestoreVariant` | Yes: archived variants aren't in the snapshot |
 | `ArchiveProduct` / `RestoreProduct` | Never. Archive state is lifecycle, not content |
-| `UpdateProductFlags` / `UpdateVariantFlags` / `UpdateProductGroupFlags` | Never. Flags are operational state, not content |
+| `SetStatus` / `SetProductGroupStatus` / `SetTag` / `RemoveTag` | Never. They are operational state, not content |
 
 **Deduplication:** if the new JSON hashes the same as the latest snapshot, nothing is written.
 Repeated no-op saves don't grow the history.

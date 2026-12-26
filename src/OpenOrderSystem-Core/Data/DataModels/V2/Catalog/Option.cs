@@ -6,7 +6,7 @@ using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 
 namespace OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 
-public class Option : IGroupMember<OptionGroup, Option>
+public class Option : IGroupMember<OptionGroup, Option>, ICatalogItem<OptionTag>
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -22,10 +22,17 @@ public class Option : IGroupMember<OptionGroup, Option>
     /// </summary>
     public decimal PriceDelta { get; set; }
 
-    /// <summary>
-    /// Flags controlling availability/visibility and other option behaviors.
-    /// </summary>
-    public OptionFlags Flags { get; set; } = OptionFlags.None;
+    /// <inheritdoc />
+    public DateTimeOffset? HiddenUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? InternalUntil { get; set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? OutOfStockUntil { get; set; }
+
+    /// <inheritdoc />
+    public List<OptionTag> Tags { get; set; } = [];
 
     /// <summary>
     /// When this option was archived, or <see langword="null"/> while it is active.
@@ -77,25 +84,4 @@ public class Option : IGroupMember<OptionGroup, Option>
         try { return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(MetadataJson) ?? []; }
         catch (JsonException) { return []; }
     }
-}
-
-[Flags]
-public enum OptionFlags
-{
-    None = 0,
-
-    /// <summary>
-    /// Option is temporarily unavailable and cannot be selected.
-    /// </summary>
-    OutOfStock = 1 << 0,
-
-    /// <summary>
-    /// Option is hidden from customers but may be visible to staff/admin tools.
-    /// </summary>
-    Hidden = 1 << 1,
-
-    /// <summary>
-    /// Option is disabled/retired and cannot be selected.
-    /// </summary>
-    Disabled = 1 << 2
 }
