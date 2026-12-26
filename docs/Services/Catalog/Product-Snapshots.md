@@ -31,6 +31,7 @@ A snapshot is staged in the **same save** as the change that caused it, so the t
 | `UpdateVariantGroupPricing` | One per affected product (archived products included), again only if it changed |
 | `ArchiveVariant` / `RestoreVariant` | Yes: archived variants aren't in the snapshot |
 | `ArchiveProduct` / `RestoreProduct` | Never. Archive state is lifecycle, not content |
+| `ApplyBatch` / `UndoBatch` | One per product whose content changed, products using a changed option included |
 | `SetStatus` / `SetProductGroupStatus` / `SetTag` / `RemoveTag` | Never. They are operational state, not content |
 
 **Deduplication:** if the new JSON hashes the same as the latest snapshot, nothing is written.

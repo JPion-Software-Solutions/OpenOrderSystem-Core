@@ -13,9 +13,15 @@ public static class CatalogBatchValidator
     /// <summary>Checks a batch.</summary>
     /// <param name="tags">The declared tags.</param>
     /// <returns>Every problem found. Empty if there are none.</returns>
-    public static IReadOnlyList<CatalogBatchProblem> Validate(CatalogBatch batch, ICatalogTagRegistry tags)
+    public static IReadOnlyList<CatalogBatchProblem> Validate(CatalogBatch batch, ICatalogTagRegistry tags) => Validate(batch, tags, undoing: false);
+
+    /// <param name="undoing">
+    /// Whether this is an undo batch. Those can archive in an update, put back values a normal batch couldn't set, and
+    /// name tags that aren't declared anymore.
+    /// </param>
+    internal static IReadOnlyList<CatalogBatchProblem> Validate(CatalogBatch batch, ICatalogTagRegistry tags, bool undoing)
     {
-        var run = new Run(tags);
+        var run = new Run(tags, undoing);
         run.Check(batch);
         return run.Problems;
     }
@@ -25,7 +31,7 @@ public static class CatalogBatchValidator
     /// <summary>Something an entry points at: an ID, or the key of something this batch adds.</summary>
     private readonly record struct Target(Guid? Id, string? Key);
 
-    private sealed class Run(ICatalogTagRegistry tags)
+    private sealed class Run(ICatalogTagRegistry tags, bool undoing)
     {
         private readonly Dictionary<string, EntryType> _keys = new(StringComparer.Ordinal);
         private readonly HashSet<(EntryType, Guid)> _targets = [];
@@ -43,7 +49,7 @@ public static class CatalogBatchValidator
                 return;
             }
             List<CatalogBatchEntry> update = batch.Update ?? [], add = batch.Add ?? [], remove = batch.Remove ?? [];
-            if (update.Count + add.Count + remove.Count == 0)
+            if (update.Count + add.Count + remove.Count == 0 && !undoing)
                 Problem("", "The batch doesn't change anything.");
 
             // Keys first, since an entry can refer to one that comes later.
@@ -258,16 +264,20 @@ public static class CatalogBatchValidator
                 case CatalogBatchFieldKind.Money when value.GetDecimal() < field.Min:
                     Problem($"{at}.new", $"This must be {field.Min} or more.");
                     break;
+                // Prices are stored with two, and one that gets rounded when it's saved can't be undone later.
+                case CatalogBatchFieldKind.Money when !undoing && decimal.Round(value.GetDecimal(), 2) != value.GetDecimal():
+                    Problem($"{at}.new", "This can't have more than two decimals.");
+                    break;
                 case CatalogBatchFieldKind.Id when name == "ParentId" && action == Action.Update && value.GetGuid() == entry.Id:
                     Problem($"{at}.new", "A category can't be inside itself.");
                     break;
                 case CatalogBatchFieldKind.Archived when action == Action.Add:
                     Problem(at, "Something new can't be archived or restored.");
                     break;
-                case CatalogBatchFieldKind.Archived when value.GetBoolean():
+                case CatalogBatchFieldKind.Archived when value.GetBoolean() && !undoing:
                     Problem($"{at}.new", "This can only be set to false, to restore something. Use a remove to archive it.");
                     break;
-                case CatalogBatchFieldKind.Archived when change.Previous.ValueKind != JsonValueKind.True:
+                case CatalogBatchFieldKind.Archived when !value.GetBoolean() && change.Previous.ValueKind != JsonValueKind.True:
                     Problem($"{at}.previous", "Only something archived can be restored, so this must be true.");
                     break;
             }
@@ -319,7 +329,7 @@ public static class CatalogBatchValidator
 
                 if (!tags.TryGet(key, out var declared))
                 {
-                    Problem(at, $"'{key}' is not a known tag.");
+                    if (!undoing) Problem(at, $"'{key}' is not a known tag.");
                     return;
                 }
                 if (!declared.AppliesTo.HasFlag(itemType!.Value))

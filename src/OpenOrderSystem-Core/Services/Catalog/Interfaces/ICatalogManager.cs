@@ -1,3 +1,4 @@
+using OpenOrderSystem.Core.Services.Catalog.Batches;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -306,4 +307,26 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// <param name="strikePrice">The new strike-through price to apply, or <see langword="null"/> to leave unchanged.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
     Task<CatalogResult> UpdateVariantGroupPricing(string variantGroupName, decimal? price, decimal? strikePrice);
+
+    // -------------------------
+    // Batches
+    // -------------------------
+
+    /// <summary>
+    /// Applies a batch, all or nothing. Refused if anything it expects doesn't match the catalog as it is now.
+    /// </summary>
+    /// <returns>
+    /// On success, the batch that undoes it (see <see cref="CatalogBatchResult.Undo"/>). Otherwise every problem found.
+    /// </returns>
+    Task<CatalogBatchResult> ApplyBatch(CatalogBatch batch);
+
+    /// <summary>Finds out whether <see cref="ApplyBatch"/> would work right now, without changing anything.</summary>
+    Task<CatalogBatchResult> CheckBatch(CatalogBatch batch);
+
+    /// <summary>
+    /// Reverses an applied batch. Anything changed since then is left alone and listed in
+    /// <see cref="CatalogBatchResult.Skipped"/>, and the rest is put back.
+    /// </summary>
+    /// <param name="undo">The <see cref="CatalogBatchResult.Undo"/> of the applied batch.</param>
+    Task<CatalogBatchResult> UndoBatch(CatalogBatch undo);
 }

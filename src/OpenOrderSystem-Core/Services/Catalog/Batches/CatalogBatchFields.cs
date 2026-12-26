@@ -51,9 +51,10 @@ internal static class CatalogBatchFields
         }
     };
 
-    private static readonly JsonSerializerOptions BarcodeJson = new()
+    private static readonly JsonSerializerOptions ValueJson = new()
     {
         PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
@@ -78,12 +79,88 @@ internal static class CatalogBatchFields
         };
     }
 
+    /// <summary>Reads a value that <see cref="CheckKind"/> accepted, so it can be compared with <see cref="Get"/>.</summary>
+    public static object? Read(CatalogBatchFieldKind kind, JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : kind switch
+    {
+        CatalogBatchFieldKind.Text => value.GetString(),
+        CatalogBatchFieldKind.Money => value.GetDecimal(),
+        CatalogBatchFieldKind.Integer => value.GetInt32(),
+        CatalogBatchFieldKind.Id => value.GetGuid(),
+        CatalogBatchFieldKind.Barcode => ToBarcode(value),
+        CatalogBatchFieldKind.DefaultState => ToDefaultState(value),
+        CatalogBatchFieldKind.Archived => value.GetBoolean(),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    /// <summary>The opposite of <see cref="Read"/>.</summary>
+    public static JsonElement Write(object? value) => JsonSerializer.SerializeToElement(value, ValueJson);
+
+    /// <summary>A field's value now. <see cref="IsArchived"/> isn't included.</summary>
+    public static object? Get(object entity, string field) => (entity, field) switch
+    {
+        (Product p, "Name") => p.Name,
+        (Product p, "Description") => p.Description,
+        (Product p, "Keywords") => p.Keywords,
+        (Product p, "CoverMediaId") => p.CoverMediaId,
+        (Product p, "AlbumId") => p.AlbumId,
+        (Product p, "GroupId") => p.GroupId,
+        (Variant v, "Name") => v.Name,
+        (Variant v, "Price") => v.Price,
+        (Variant v, "StrikePrice") => v.StrikePrice,
+        (Variant v, "Cost") => v.Cost,
+        (Variant v, "Sku") => v.Sku,
+        (Variant v, "Barcode") => v.Barcode,
+        (Variant v, "GroupId") => v.GroupId,
+        (Option o, "Name") => o.Name,
+        (Option o, "PriceDelta") => o.PriceDelta,
+        (Option o, "GroupId") => o.GroupId,
+        (ProductOption l, "DefaultState") => l.DefaultState,
+        (ProductOption l, "PriceDeltaOverride") => l.PriceDeltaOverride,
+        (ProductGroup g, "Name") => g.Name,
+        // Categories store "no description" as blank.
+        (ProductGroup g, "Description") => g.Description.Length == 0 ? null : g.Description,
+        (ProductGroup g, "ParentId") => g.ParentId,
+        (ProductGroup g, "SortPriority") => g.SortPriority,
+        _ => throw new ArgumentOutOfRangeException(nameof(field), field, null)
+    };
+
+    /// <summary>Sets a field to a value from <see cref="Read"/>.</summary>
+    public static void Set(object entity, string field, object? value)
+    {
+        switch (entity, field)
+        {
+            case (Product p, "Name"): p.Name = (string)value!; break;
+            case (Product p, "Description"): p.Description = (string?)value; break;
+            case (Product p, "Keywords"): p.Keywords = (string?)value; break;
+            case (Product p, "CoverMediaId"): p.CoverMediaId = (Guid?)value; break;
+            case (Product p, "AlbumId"): p.AlbumId = (Guid?)value; break;
+            case (Product p, "GroupId"): p.GroupId = (Guid?)value; break;
+            case (Variant v, "Name"): v.Name = (string)value!; break;
+            case (Variant v, "Price"): v.Price = (decimal)value!; break;
+            case (Variant v, "StrikePrice"): v.StrikePrice = (decimal?)value; break;
+            case (Variant v, "Cost"): v.Cost = (decimal?)value; break;
+            case (Variant v, "Sku"): v.Sku = (string?)value; break;
+            case (Variant v, "Barcode"): v.Barcode = (Variant.BarcodeRecord?)value; break;
+            case (Variant v, "GroupId"): v.GroupId = (Guid?)value; break;
+            case (Option o, "Name"): o.Name = (string)value!; break;
+            case (Option o, "PriceDelta"): o.PriceDelta = (decimal)value!; break;
+            case (Option o, "GroupId"): o.GroupId = (Guid?)value; break;
+            case (ProductOption l, "DefaultState"): l.DefaultState = (ProductOptionDefaultState)value!; break;
+            case (ProductOption l, "PriceDeltaOverride"): l.PriceDeltaOverride = (decimal?)value; break;
+            case (ProductGroup g, "Name"): g.Name = (string)value!; break;
+            case (ProductGroup g, "Description"): g.Description = (string?)value ?? string.Empty; break;
+            case (ProductGroup g, "ParentId"): g.ParentId = (Guid?)value; break;
+            case (ProductGroup g, "SortPriority"): g.SortPriority = (int)value!; break;
+            default: throw new ArgumentOutOfRangeException(nameof(field), field, null);
+        }
+    }
+
     public static Variant.BarcodeRecord? ToBarcode(JsonElement value)
     {
         if (value.ValueKind != JsonValueKind.Object) return null;
         try
         {
-            var barcode = value.Deserialize<Variant.BarcodeRecord>(BarcodeJson);
+            var barcode = value.Deserialize<Variant.BarcodeRecord>(ValueJson);
             return string.IsNullOrWhiteSpace(barcode?.Code) ? null : barcode;
         }
         catch (JsonException) { return null; }

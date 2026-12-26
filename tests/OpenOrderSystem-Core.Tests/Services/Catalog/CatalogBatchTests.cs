@@ -80,6 +80,8 @@ public sealed class CatalogBatchTests
     [Theory]
     [InlineData("variant", "'Price':{'previous':1,'new':2.5}", null)]
     [InlineData("variant", "'Price':{'previous':1,'new':-1}", ".new")]
+    [InlineData("variant", "'Price':{'previous':1,'new':9.891}", ".new")]
+    [InlineData("variant", "'Price':{'previous':9.891,'new':9.890}", null)]
     [InlineData("variant", "'Price':{'previous':1,'new':null}", ".new")]
     [InlineData("variant", "'Price':{'previous':1,'new':'2.5'}", ".new")]
     [InlineData("variant", "'Price':{'previous':'1','new':2}", ".previous")]

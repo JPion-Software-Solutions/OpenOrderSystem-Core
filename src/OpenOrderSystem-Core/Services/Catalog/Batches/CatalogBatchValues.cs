@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -30,6 +31,20 @@ internal static partial class CatalogBatchValues
         untilUtc = date.ToUniversalTime();
         return true;
     }
+
+    /// <summary>
+    /// Whether two ends of a status are the same moment. SQLite drops part of a second when it saves a date, so
+    /// anything closer than that counts.
+    /// </summary>
+    public static bool SameStatus(DateTimeOffset? a, DateTimeOffset? b) =>
+        a is null || b is null ? a is null && b is null : (a.Value - b.Value).Duration() < TimeSpan.FromSeconds(1);
+
+    public static JsonElement WriteStatus(DateTimeOffset? untilUtc) => JsonSerializer.SerializeToElement(
+        untilUtc is null ? null : untilUtc >= ICatalogEntry.Permanent ? Permanent : untilUtc.Value.ToString("O", CultureInfo.InvariantCulture));
+
+    /// <summary>The opposite of <see cref="TryReadTag"/>.</summary>
+    public static JsonElement WriteTag(bool exists, JsonElement? tagValue) => JsonSerializer.SerializeToElement(
+        !exists ? null : tagValue is { } value ? new Dictionary<string, JsonElement> { ["value"] = value } : []);
 
     /// <summary>Reads a tag.</summary>
     /// <param name="exists">False when the item doesn't have the tag.</param>
