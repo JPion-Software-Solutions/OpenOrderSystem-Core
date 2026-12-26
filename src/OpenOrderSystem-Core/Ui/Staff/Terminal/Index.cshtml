@@ -1,3 +1,4 @@
+@using OpenOrderSystem.Core.ConfigKeys
 @using OpenOrderSystem.Core.Services.Config.Interfaces
 @using OpenOrderSystem.Core.Services.UI.Terminal
 @using OpenOrderSystem.Core.Ui.Staff.Terminal.Models
@@ -6,8 +7,8 @@
 @inject IConfigurationStore _config
 
 @{
-    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
-    var storeLogoUrl =  await _config.GetConfigurationAsync(SiteConfigKeys.LogoUrl);
+    var storeName = await _config.GetConfigurationAsync(Site.StoreNameFull);
+    var storeLogoUrl =  await _config.GetConfigurationAsync(Site.LogoUrl);
     var hasStoreName = !string.IsNullOrWhiteSpace(storeName);
     var hasStoreLogoUrl = !string.IsNullOrWhiteSpace(storeLogoUrl);
 

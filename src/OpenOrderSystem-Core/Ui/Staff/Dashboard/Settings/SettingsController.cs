@@ -3,10 +3,10 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using OpenOrderSystem.Core.ConfigKeys;
 using OpenOrderSystem.Core.Permissions;
 using OpenOrderSystem.Core.Services.Addresses;
 using OpenOrderSystem.Core.Services.Addresses.Interfaces;
-using OpenOrderSystem.Core.Services.Config;
 using OpenOrderSystem.Core.Services.Config.Interfaces;
 using OpenOrderSystem.Core.Services.Permissions.Authorization;
 using OpenOrderSystem.Core.Ui.Staff.Dashboard.Settings.DTO;
@@ -41,11 +41,11 @@ public class SettingsController(
     {
         var dto = new BusinessDto
         {
-            BusinessName = await ReadAsync(SiteConfigKeys.BusinessName) ?? string.Empty,
-            LocationName = await ReadAsync(SiteConfigKeys.LocationName),
-            BusinessAddress = await ReadAsync<PostalAddress>(SiteConfigKeys.BusinessAddress),
-            BusinessPhone = await ReadAsync(SiteConfigKeys.BusinessPhone) ?? string.Empty,
-            LogoUrl = await ReadAsync(SiteConfigKeys.LogoUrl),
+            BusinessName = await ReadAsync(Site.BusinessName) ?? string.Empty,
+            LocationName = await ReadAsync(Site.LocationName),
+            BusinessAddress = await ReadAsync<PostalAddress>(Site.BusinessAddress),
+            BusinessPhone = await ReadAsync(Site.BusinessPhone) ?? string.Empty,
+            LogoUrl = await ReadAsync(Site.LogoUrl),
         };
 
         return View(dto);
@@ -77,12 +77,12 @@ public class SettingsController(
             if (await config.SetConfigurationAsync(key, value, options) is null) locked.Add(field);
         }
 
-        await Set(SiteConfigKeys.BusinessName, name, "Business name");
-        await Set(SiteConfigKeys.LocationName, location ?? string.Empty, "Location name");
-        await Set(SiteConfigKeys.StoreNameFull, location is null ? name : $"{name} {location}", "Full store name");
-        await Set(SiteConfigKeys.BusinessAddress, address, "Address");
-        await Set(SiteConfigKeys.BusinessPhone, dto.BusinessPhone.Trim(), "Phone");
-        await Set(SiteConfigKeys.LogoUrl, dto.LogoUrl?.Trim() ?? string.Empty, "Logo");
+        await Set(Site.BusinessName, name, "Business name");
+        await Set(Site.LocationName, location ?? string.Empty, "Location name");
+        await Set(Site.StoreNameFull, location is null ? name : $"{name} {location}", "Full store name");
+        await Set(Site.BusinessAddress, address, "Address");
+        await Set(Site.BusinessPhone, dto.BusinessPhone.Trim(), "Phone");
+        await Set(Site.LogoUrl, dto.LogoUrl?.Trim() ?? string.Empty, "Logo");
 
         if (locked.Count > 0)
         {

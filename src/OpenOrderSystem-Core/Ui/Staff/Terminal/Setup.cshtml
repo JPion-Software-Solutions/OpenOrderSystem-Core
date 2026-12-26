@@ -1,3 +1,4 @@
+@using OpenOrderSystem.Core.ConfigKeys
 @using OpenOrderSystem.Core.Services.Config.Interfaces
 @using OpenOrderSystem.Core.Services.UI.Terminal
 @model OpenOrderSystem.Core.Ui.Staff.Terminal.Models.TerminalSetupModel
@@ -12,7 +13,7 @@
 
 @{
     Layout = "_WizardLayout";
-    var storeName = await _config.GetConfigurationAsync(SiteConfigKeys.StoreNameFull);
+    var storeName = await _config.GetConfigurationAsync(Site.StoreNameFull);
     var editing = Model.Current is not null;
     var layout = Model.Current?.Layout ?? Model.Defaults.Layout;
 

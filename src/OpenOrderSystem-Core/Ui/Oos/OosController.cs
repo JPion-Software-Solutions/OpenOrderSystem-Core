@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using OpenOrderSystem.Core.Services.Config;
+using OpenOrderSystem.Core.ConfigKeys;
 using OpenOrderSystem.Core.Services.Config.Interfaces;
+using OpenOrderSystem.Core.Ui.Staff.Dashboard;
 using OpenOrderSystem.Core.Ui.Staff.Terminal;
 
 namespace OpenOrderSystem.Core.Ui.Oos;
@@ -10,26 +11,41 @@ namespace OpenOrderSystem.Core.Ui.Oos;
 [OosUiHome]
 public class OosController : Controller
 {
+
+    /// <summary>The <see cref="Site.HomeTargetRoute"/> value that serves OOS's own customer ordering UI at the site root.</summary>
+    public const string UseInternalCustomerUi = "__INTERNAL_UI_ENABLED__";
+
+    /// <summary>
+    /// Starts a <see cref="Site.HomeTargetRoute"/> value that sends the site root to an external ordering provider: the rest of
+    /// the value is its URL.
+    /// </summary>
+    public const string UseExternalCustomerUiPrefix = "__REDIRECT_TO:";
+
+    public const string UseStaffDashboard = "__USE_STAFF_DASHBOARD__";
+    
     private readonly IConfigurationStore _config;
     public OosController(IConfigurationStore config)
     {
         _config = config;
     }
     
-    /// <summary>The site root: what it shows is set by <see cref="SiteConfigKeys.CustomerUi"/>.</summary>
+    /// <summary>The site root: what it shows is set by <see cref="Site.HomeTargetRoute"/>.</summary>
     public async Task<IActionResult> Index()
     {
-        var customerUi = await _config.GetConfigurationAsync(SiteConfigKeys.CustomerUi);
+        var target = await _config.GetConfigurationAsync(Site.HomeTargetRoute);
         
         //allow customers to order directly through OOS server using a dedicated, simplified UI
-        if (customerUi == SiteConfigKeys.UseInternalCustomerUi) return View();
+        if (target == UseInternalCustomerUi) return View();
         
         //redirect customers to the external ordering provider outside the OOS server
-        if (customerUi != null && customerUi.StartsWith(SiteConfigKeys.UseExternalCustomerUiPrefix))
+        if (target != null && target.StartsWith(UseExternalCustomerUiPrefix))
         {
-            var redirectUrl = customerUi.Substring(SiteConfigKeys.UseExternalCustomerUiPrefix.Length);
+            var redirectUrl = target.Substring(UseExternalCustomerUiPrefix.Length);
             return Redirect(redirectUrl);
         }
+
+        if (target != null && target == UseStaffDashboard)
+            return RedirectToAction(nameof(DashboardController.Index), "Dashboard");
         
         return RedirectToAction(nameof(TerminalController.Index), "Terminal");
     }
