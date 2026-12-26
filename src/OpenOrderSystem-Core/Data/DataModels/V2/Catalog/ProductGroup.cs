@@ -15,10 +15,10 @@ public class ProductGroup : IGroupable<ProductGroup, Product>, ICatalogEntry
     public int SortPriority { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? HiddenUntil { get; set; }
+    public DateTimeOffset? HiddenUntilUtc { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? InternalUntil { get; set; }
+    public DateTimeOffset? InternalUntilUtc { get; set; }
 
     /// <summary>
     /// When this group was archived, or <see langword="null"/> while it is active.

@@ -250,7 +250,7 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// <param name="id">The item.</param>
     /// <param name="status">The status to change. The others are left alone.</param>
     /// <param name="until">
-    /// When it ends on its own, <see cref="Data.DataModels.V2.Catalog.CatalogStatusTime.Permanent"/> for no end, or
+    /// When it ends on its own, in any time zone (it is saved as UTC), <see cref="Data.DataModels.V2.Interfaces.Catalog.ICatalogEntry.Permanent"/> for no end, or
     /// <see langword="null"/> to clear it now. A date that has passed is a <see cref="CatalogResultStatus.ValidationError"/>.
     /// </param>
     Task<CatalogResult> SetStatus(CatalogItemType type, Guid id, CatalogStatus status, DateTimeOffset? until);

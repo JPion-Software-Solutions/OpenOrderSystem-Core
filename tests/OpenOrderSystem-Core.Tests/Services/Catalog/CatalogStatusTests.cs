@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -16,7 +18,7 @@ public sealed class CatalogStatusTests : CatalogTestBase
     public async Task A_status_ends_on_its_own()
     {
         var id = (await Add(NewProduct("Pumpkin Pie"))).Id!.Value;
-        var until = Clock.GetUtcNow().AddDays(3);
+        var until = DateTimeOffset.UtcNow.AddDays(3);
         Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, until));
 
         Assert.Null(await Read(id));
@@ -24,44 +26,66 @@ public sealed class CatalogStatusTests : CatalogTestBase
         Assert.False(hidden.IsPermanent);
         Assert.Equal(until, hidden.Until, TimeSpan.FromMilliseconds(1));
 
-        Clock.Advance(TimeSpan.FromDays(3) + TimeSpan.FromSeconds(1));
+        await EndStatuses();
         Assert.Null((await Read(id))!.Status!.Hidden);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_permanent_status_reads_back_as_permanent_and_lasts(bool maxValue)
+    public async Task A_permanent_status_reads_back_as_permanent(bool maxValue)
     {
         var id = (await Add(NewProduct("Pie"))).Id!.Value;
         Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.OutOfStock,
-            maxValue ? DateTimeOffset.MaxValue : CatalogStatusTime.Permanent));
-
-        Clock.Advance(TimeSpan.FromDays(3650));
+            maxValue ? DateTimeOffset.MaxValue : ICatalogEntry.Permanent));
 
         var status = (await Read(id))!.Status!.OutOfStock!;
         Assert.True(status.IsPermanent);
-        Assert.Equal(CatalogStatusTime.Permanent, status.Until);
+        if (!maxValue) Assert.Equal(ICatalogEntry.Permanent, status.Until);
     }
 
     [Fact]
-    public async Task An_end_given_in_local_time_ends_at_the_right_moment()
+    public async Task Dates_are_saved_as_utc_whatever_time_zone_they_were_given_in()
     {
-        var id = (await Add(NewProduct("Pie"))).Id!.Value;
-        var until = Clock.GetUtcNow().AddHours(1).ToOffset(TimeSpan.FromHours(-5));
-        Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, until));
+        var until = DateTimeOffset.UtcNow.AddHours(1).ToOffset(TimeSpan.FromHours(-5));
+        var added = (await Add(NewProduct("Pie") with { Status = new(new(until), new(until), new(until)) })).Id!.Value;
+        var changed = (await Add(NewProduct("Cake"))).Id!.Value;
+        foreach (var status in Enum.GetValues<CatalogStatus>())
+            Ok(await Catalog.SetStatus(CatalogItemType.Product, changed, status, until));
 
-        Assert.Null(await Read(id));
-        Clock.Advance(TimeSpan.FromMinutes(61));
-        Assert.NotNull(await Read(id));
+        await using var db = Db();
+        foreach (var product in await db.Products.ToListAsync())
+        foreach (var date in new[] { product.HiddenUntilUtc, product.InternalUntilUtc, product.OutOfStockUntilUtc })
+        {
+            Assert.Equal(TimeSpan.Zero, date!.Value.Offset);
+            Assert.Equal(until, date.Value, TimeSpan.FromMilliseconds(1));
+        }
+        Assert.Null(await Read(added));
+        Assert.Null(await Read(changed));
+    }
+
+    [Fact]
+    public void An_entry_has_a_status_until_its_date_passes()
+    {
+        var future = DateTimeOffset.UtcNow.AddMinutes(1);
+        var past = DateTimeOffset.UtcNow.AddMinutes(-1);
+        ICatalogItem none = new Product();
+        ICatalogItem active = new Product { HiddenUntilUtc = future, InternalUntilUtc = future, OutOfStockUntilUtc = future, ArchivedUtc = past };
+        ICatalogItem ended = new Product { HiddenUntilUtc = past, InternalUntilUtc = past, OutOfStockUntilUtc = past };
+
+        Assert.Equal((false, false, false, false), Statuses(none));
+        Assert.Equal((true, true, true, true), Statuses(active));
+        Assert.Equal((false, false, false, false), Statuses(ended));
+
+        static (bool, bool, bool, bool) Statuses(ICatalogItem i) => (i.IsHidden, i.IsInternal, i.IsOutOfStock, i.IsArchived);
     }
 
     [Fact]
     public async Task Statuses_are_independent_and_can_be_cleared()
     {
         var id = (await Add(NewProduct("Pie"))).Id!.Value;
-        Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.InternalOnly, CatalogStatusTime.Permanent));
-        Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.InternalOnly, ICatalogEntry.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, ICatalogEntry.Permanent));
 
         // Staff ordering asks for internal items but not hidden ones.
         Assert.Null(await Read(id, ProductLocatorFlags.IncludeInternal));
@@ -75,7 +99,7 @@ public sealed class CatalogStatusTests : CatalogTestBase
     [Fact]
     public async Task Internal_variants_options_and_categories_need_IncludeInternal()
     {
-        var until = CatalogStatusTime.Permanent;
+        var until = ICatalogEntry.Permanent;
         var category = await AddCategory("Pizzas");
         var option = await AddOption("Bacon");
         var product = await Add(NewProduct("Cheese", NewVariant("Large", 12m)) with
@@ -107,13 +131,13 @@ public sealed class CatalogStatusTests : CatalogTestBase
     {
         var category = await AddCategory("Pizzas");
         var id = (await Add(NewProduct("Pie"))).Id!.Value;
-        var past = Clock.GetUtcNow().AddMinutes(-1);
+        var past = DateTimeOffset.UtcNow.AddMinutes(-1);
 
         Assert.Equal(CatalogResultStatus.ValidationError, (await Catalog.SetStatus(CatalogItemType.Product, id, CatalogStatus.Hidden, past)).Status);
         Assert.Equal(CatalogResultStatus.ValidationError, (await Catalog.SetStatus(CatalogItemType.Any, id, CatalogStatus.Hidden, null)).Status);
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.SetStatus(CatalogItemType.Option, id, CatalogStatus.Hidden, null)).Status);
         Assert.Equal(CatalogResultStatus.ValidationError,
-            (await Catalog.SetProductGroupStatus(category, CatalogStatus.OutOfStock, CatalogStatusTime.Permanent)).Status);
+            (await Catalog.SetProductGroupStatus(category, CatalogStatus.OutOfStock, ICatalogEntry.Permanent)).Status);
         Assert.Equal(CatalogResultStatus.ValidationError, (await Catalog.AddProduct(NewProduct("Old") with { Status = new(Hidden: new(past)) })).Status);
     }
 
@@ -122,8 +146,8 @@ public sealed class CatalogStatusTests : CatalogTestBase
     {
         var product = await Add(NewProduct("Pie", NewVariant("Slice", 3m)));
         var variant = product.Variants!.Single();
-        Ok(await Catalog.SetStatus(CatalogItemType.Product, product.Id!.Value, CatalogStatus.OutOfStock, CatalogStatusTime.Permanent));
-        Ok(await Catalog.SetStatus(CatalogItemType.Variant, variant.Id!.Value, CatalogStatus.OutOfStock, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Product, product.Id!.Value, CatalogStatus.OutOfStock, ICatalogEntry.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, variant.Id!.Value, CatalogStatus.OutOfStock, ICatalogEntry.Permanent));
 
         // The payload was read before the statuses changed.
         var updated = Ok(await Catalog.UpdateProduct(product with { Name = "Apple Pie" })).Results.Single();

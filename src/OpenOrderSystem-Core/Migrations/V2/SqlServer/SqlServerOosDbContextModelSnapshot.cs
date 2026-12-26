@@ -376,10 +376,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("MetadataJson")
@@ -390,7 +390,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("PriceDelta")
@@ -471,10 +471,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Keywords")
@@ -487,7 +487,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
@@ -517,10 +517,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Name")
@@ -634,10 +634,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("MetadataJson")
@@ -647,7 +647,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.SqlServer
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<decimal>("Price")

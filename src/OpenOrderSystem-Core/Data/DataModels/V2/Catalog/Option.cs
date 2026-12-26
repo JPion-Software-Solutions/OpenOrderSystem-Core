@@ -23,13 +23,13 @@ public class Option : IGroupMember<OptionGroup, Option>, ICatalogItem<OptionTag>
     public decimal PriceDelta { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? HiddenUntil { get; set; }
+    public DateTimeOffset? HiddenUntilUtc { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? InternalUntil { get; set; }
+    public DateTimeOffset? InternalUntilUtc { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? OutOfStockUntil { get; set; }
+    public DateTimeOffset? OutOfStockUntilUtc { get; set; }
 
     /// <inheritdoc />
     public List<OptionTag> Tags { get; set; } = [];

@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Time.Testing;
 using OpenOrderSystem.Core.Data.DataModels.V2;
 using OpenOrderSystem.Core.Data.Providers;
 using OpenOrderSystem.Core.Services.Catalog;
@@ -28,15 +27,13 @@ public abstract class CatalogTestBase : IAsyncLifetime
         new("test.points", "Points", "", CatalogItemType.Any, CatalogTagValueType.Number, false),
     ]);
 
-    protected FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
-
     protected CatalogService Catalog { get; private set; } = null!;
 
     public virtual async Task InitializeAsync()
     {
         _connection.Open();
         _factory = new ContextFactory(new DbContextOptionsBuilder<SqliteOosDbContext>().UseSqlite(_connection).Options);
-        Catalog = new CatalogService(_factory, TagRegistry, Clock);
+        Catalog = new CatalogService(_factory, TagRegistry);
         await using var db = Db();
         await db.Database.MigrateAsync();
     }
@@ -50,6 +47,19 @@ public abstract class CatalogTestBase : IAsyncLifetime
     protected IDbContextFactory<OosDbContext> Factory => _factory;
 
     protected OosDbContext Db() => _factory.CreateDbContext();
+
+    /// <summary>Moves the end of every status to a minute ago, as if that much time had passed.</summary>
+    protected async Task EndStatuses()
+    {
+        DateTimeOffset? past = DateTimeOffset.UtcNow.AddMinutes(-1);
+        await using var db = Db();
+        await db.Products.Where(x => x.HiddenUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.HiddenUntilUtc, past));
+        await db.Products.Where(x => x.InternalUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.InternalUntilUtc, past));
+        await db.Products.Where(x => x.OutOfStockUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.OutOfStockUntilUtc, past));
+        await db.Variants.Where(x => x.InternalUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.InternalUntilUtc, past));
+        await db.Variants.Where(x => x.OutOfStockUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.OutOfStockUntilUtc, past));
+        await db.ProductGroups.Where(x => x.InternalUntilUtc != null).ExecuteUpdateAsync(s => s.SetProperty(x => x.InternalUntilUtc, past));
+    }
 
     protected static CatalogProductDto NewProduct(string name, params CatalogVariantDto[] variants) =>
         new(null, name, null, null, null, variants, null, null, null, null);

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 using OpenOrderSystem.Core.Services.Ordering.CartServices;
@@ -45,9 +46,9 @@ public sealed class CartHiddenItemTests : CatalogTestBase
     {
         CatalogResult result = hidden switch
         {
-            "product" => await Catalog.SetStatus(CatalogItemType.Product, _product.Id!.Value, CatalogStatus.Hidden, CatalogStatusTime.Permanent),
-            "variant" => await Catalog.SetStatus(CatalogItemType.Variant, _variant, CatalogStatus.Hidden, CatalogStatusTime.Permanent),
-            _ => await Catalog.SetProductGroupStatus(_category, CatalogStatus.Hidden, CatalogStatusTime.Permanent),
+            "product" => await Catalog.SetStatus(CatalogItemType.Product, _product.Id!.Value, CatalogStatus.Hidden, ICatalogEntry.Permanent),
+            "variant" => await Catalog.SetStatus(CatalogItemType.Variant, _variant, CatalogStatus.Hidden, ICatalogEntry.Permanent),
+            _ => await Catalog.SetProductGroupStatus(_category, CatalogStatus.Hidden, ICatalogEntry.Permanent),
         };
         Ok(result);
 
@@ -64,7 +65,7 @@ public sealed class CartHiddenItemTests : CatalogTestBase
     [InlineData("category")]
     public async Task An_internal_item_goes_in_staff_carts_only(string target)
     {
-        var until = Clock.GetUtcNow().AddDays(1);
+        var until = DateTimeOffset.UtcNow.AddDays(1);
         Ok(target switch
         {
             "product" => await Catalog.SetStatus(CatalogItemType.Product, _product.Id!.Value, CatalogStatus.InternalOnly, until),
@@ -77,7 +78,7 @@ public sealed class CartHiddenItemTests : CatalogTestBase
         Assert.Equal(CartLookupStatus.Rejected, customer.Status);
         Assert.DoesNotContain("Cheese", customer.Message);
         Assert.Equal(CartLookupStatus.Found, (await AddToCart(staff: true)).Status);
-        Clock.Advance(TimeSpan.FromDays(2));
+        await EndStatuses();
         Assert.Equal(CartLookupStatus.Found, (await AddToCart()).Status);
     }
 
@@ -87,13 +88,13 @@ public sealed class CartHiddenItemTests : CatalogTestBase
     public async Task An_out_of_stock_item_is_rejected_until_it_is_back(CatalogItemType type)
     {
         var id = type == CatalogItemType.Product ? _product.Id!.Value : _variant;
-        Ok(await Catalog.SetStatus(type, id, CatalogStatus.OutOfStock, Clock.GetUtcNow().AddHours(3)));
+        Ok(await Catalog.SetStatus(type, id, CatalogStatus.OutOfStock, DateTimeOffset.UtcNow.AddHours(3)));
 
         var added = await AddToCart(staff: true);
 
         Assert.Equal(CartLookupStatus.Rejected, added.Status);
         Assert.Contains("out of stock", added.Message);
-        Clock.Advance(TimeSpan.FromHours(4));
+        await EndStatuses();
         Assert.Equal(CartLookupStatus.Found, (await AddToCart()).Status);
     }
 
@@ -102,7 +103,7 @@ public sealed class CartHiddenItemTests : CatalogTestBase
     {
         var option = await AddOption("Test sauce");
         Ok(await Catalog.UpdateProduct(new CatalogProductDto(_product.Id, null, null, null, null, null, [new(null, option, null, null)], null, null, null)));
-        Ok(await Catalog.SetStatus(CatalogItemType.Option, option, CatalogStatus.InternalOnly, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Option, option, CatalogStatus.InternalOnly, ICatalogEntry.Permanent));
 
         Assert.Equal(CartLookupStatus.Rejected, await Choose(staff: false));
         Assert.Equal(CartLookupStatus.Found, await Choose(staff: true));

@@ -53,7 +53,7 @@ attach to products, media, the groups that organize all of these, and product sn
 | `Option` | Independent of products. Holds a global `PriceDelta`, metadata, status dates, tags and `ArchivedUtc`. |
 | `ProductOption` | Join between a product and an option: `DefaultState` (Optional/Included) and an optional `PriceDeltaOverride`. Composite key `(ProductId, OptionId)`. |
 | `Media` | File metadata (path, MIME type, size, hash, metadata). |
-| `ProductGroup` / `OptionGroup` / `MediaGroup` / `VariantGroup` | Tree-shaped groups (`ParentId`, `SortPriority`), all implementing `IGroupable`. Membership is optional: a member's `GroupId` may be null. Variant groups can span products, which is what bulk pricing uses. Product groups also have `HiddenUntil`, `InternalUntil` and `ArchivedUtc`. |
+| `ProductGroup` / `OptionGroup` / `MediaGroup` / `VariantGroup` | Tree-shaped groups (`ParentId`, `SortPriority`), all implementing `IGroupable`. Membership is optional: a member's `GroupId` may be null. Variant groups can span products, which is what bulk pricing uses. Product groups also have `HiddenUntilUtc`, `InternalUntilUtc` and `ArchivedUtc`. |
 | `ProductSnapshot` | Immutable JSON capture of a product graph, chained by `PreviousSnapshotId`. |
 
 ## Registration status

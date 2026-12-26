@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Data.Providers;
 
 namespace OpenOrderSystem.Core.Tests.Data.DataModels;
@@ -54,18 +55,18 @@ public sealed class StatusDatesMigrationTests : IAsyncLifetime
     public async Task Flags_become_permanent_dates_and_tags()
     {
         var products = await _db.Products.AsNoTracking().ToDictionaryAsync(p => p.Name);
-        Assert.Null(products["Plain"].HiddenUntil);
-        Assert.Null(products["Plain"].OutOfStockUntil);
-        Assert.Equal(CatalogStatusTime.Permanent, products["OutOfStock"].OutOfStockUntil);
-        Assert.Null(products["OutOfStock"].HiddenUntil);
-        Assert.Equal(CatalogStatusTime.Permanent, products["Hidden"].HiddenUntil);
+        Assert.Null(products["Plain"].HiddenUntilUtc);
+        Assert.Null(products["Plain"].OutOfStockUntilUtc);
+        Assert.Equal(ICatalogEntry.Permanent, products["OutOfStock"].OutOfStockUntilUtc);
+        Assert.Null(products["OutOfStock"].HiddenUntilUtc);
+        Assert.Equal(ICatalogEntry.Permanent, products["Hidden"].HiddenUntilUtc);
         Assert.Equal(["core.highlighted", "core.on_special"], products["Marked"].Tags.Select(t => t.Key).Order());
-        Assert.Equal(CatalogStatusTime.Permanent, (await _db.Variants.AsNoTracking().SingleAsync()).HiddenUntil);
-        Assert.Equal(CatalogStatusTime.Permanent, (await _db.ProductGroups.AsNoTracking().SingleAsync()).HiddenUntil);
+        Assert.Equal(ICatalogEntry.Permanent, (await _db.Variants.AsNoTracking().SingleAsync()).HiddenUntilUtc);
+        Assert.Equal(ICatalogEntry.Permanent, (await _db.ProductGroups.AsNoTracking().SingleAsync()).HiddenUntilUtc);
 
         var options = await _db.Options.AsNoTracking().ToDictionaryAsync(o => o.Name);
-        Assert.Equal(CatalogStatusTime.Permanent, options["OutOfStock"].OutOfStockUntil);
-        Assert.Equal(CatalogStatusTime.Permanent, options["Hidden"].HiddenUntil);
+        Assert.Equal(ICatalogEntry.Permanent, options["OutOfStock"].OutOfStockUntilUtc);
+        Assert.Equal(ICatalogEntry.Permanent, options["Hidden"].HiddenUntilUtc);
         Assert.NotNull(options["Disabled"].ArchivedUtc);
         Assert.Null(options["Hidden"].ArchivedUtc);
     }
@@ -74,7 +75,7 @@ public sealed class StatusDatesMigrationTests : IAsyncLifetime
     public async Task Rolling_back_restores_the_flags_and_hides_internal_items()
     {
         var plain = await _db.Products.SingleAsync(p => p.Name == "Plain");
-        plain.InternalUntil = CatalogStatusTime.Permanent;
+        plain.InternalUntilUtc = ICatalogEntry.Permanent;
         await _db.SaveChangesAsync();
 
         await _migrator.MigrateAsync(Before);

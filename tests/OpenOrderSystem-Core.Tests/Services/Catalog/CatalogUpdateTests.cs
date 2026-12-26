@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -167,7 +168,7 @@ public sealed class CatalogUpdateTests : CatalogTestBase
         var category = await AddCategory("Pizzas");
 
         Ok(await Catalog.UpdateProduct(product with { CatalogProductGroup = ById(category) }));
-        Ok(await Catalog.SetStatus(CatalogItemType.Variant, product.Variants!.Single().Id!.Value, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, product.Variants!.Single().Id!.Value, CatalogStatus.Hidden, ICatalogEntry.Permanent));
         Ok(await Catalog.UpdateProduct(new(product.Id, "Cheese", null, null, null, null, null, null, null, null)));
 
         await using var db = Db();

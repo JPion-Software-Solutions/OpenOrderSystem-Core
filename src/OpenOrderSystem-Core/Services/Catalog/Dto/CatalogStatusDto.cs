@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 
 namespace OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -18,9 +18,9 @@ public record CatalogStatusDto(
 public record CatalogStatusPeriod(DateTimeOffset Until)
 {
     /// <summary>A status that lasts until someone changes it.</summary>
-    public static CatalogStatusPeriod Permanent { get; } = new(CatalogStatusTime.Permanent);
+    public static CatalogStatusPeriod Permanent { get; } = new(ICatalogEntry.Permanent);
 
-    public bool IsPermanent => Until >= CatalogStatusTime.Permanent;
+    public bool IsPermanent => Until >= ICatalogEntry.Permanent;
 }
 
 /// <summary>A tag on a product, variant or option.</summary>

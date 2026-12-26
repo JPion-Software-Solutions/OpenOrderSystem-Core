@@ -108,7 +108,7 @@ and all work on archived items.
 
 | Method | Behavior |
 |---|---|
-| `SetStatus(CatalogItemType, Guid, CatalogStatus, until)` | Sets one status until a date, or `CatalogStatusTime.Permanent`. Null clears it. The other statuses are left alone. `ValidationError` if the date has passed. |
+| `SetStatus(CatalogItemType, Guid, CatalogStatus, until)` | Sets one status until a date, or `ICatalogEntry.Permanent`. The date can be in any time zone; it's saved as UTC. Null clears it. The other statuses are left alone. `ValidationError` if the date has passed. |
 | `SetProductGroupStatus(Guid, CatalogStatus, until)` | The same for a category, and so for everything in it. `ValidationError` for `OutOfStock`. |
 | `SetTag(CatalogItemType, Guid, CatalogTagDto)` | Adds the tag, or replaces its value if it's already there. `ValidationError` if the tag isn't declared, doesn't go on that kind of item, or has the wrong kind of value. |
 | `RemoveTag(CatalogItemType, Guid, key)` | Succeeds if the tag isn't there. |

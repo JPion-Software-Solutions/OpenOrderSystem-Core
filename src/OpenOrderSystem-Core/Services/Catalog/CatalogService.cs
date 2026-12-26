@@ -15,14 +15,11 @@ public class CatalogService : ICatalogManager
 {
     private readonly IDbContextFactory<OosDbContext> _contextFactory;
     private readonly ICatalogTagRegistry _tags;
-    private readonly TimeProvider _time;
 
-    /// <param name="timeProvider">The clock; defaults to <see cref="TimeProvider.System"/>. Tests pass their own.</param>
-    public CatalogService(IDbContextFactory<OosDbContext> contextFactory, ICatalogTagRegistry tags, TimeProvider? timeProvider = null)
+    public CatalogService(IDbContextFactory<OosDbContext> contextFactory, ICatalogTagRegistry tags)
     {
         _contextFactory = contextFactory;
         _tags = tags;
-        _time = timeProvider ?? TimeProvider.System;
     }
 
     // ===========================
@@ -287,8 +284,8 @@ public class CatalogService : ICatalogManager
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
             var read = await LoadReadContextAsync(ctx, visibility);
-            var results = (await LoadGroupsAsync(ctx, groupType, read.Now))
-                .Where(g => match(g) && IsVisible(read, null, null, g.ArchivedUtc, g.Id))
+            var results = (await LoadGroupsAsync(ctx, groupType))
+                .Where(g => match(g) && IsVisible(read, read.HiddenGroups.Contains(g.Id!.Value), read.InternalGroups.Contains(g.Id.Value), g.ArchivedUtc is not null))
                 .OrderBy(g => g.SortPriority).ThenBy(g => g.Name)
                 .ToList();
             return single && results.Count == 0
@@ -310,7 +307,7 @@ public class CatalogService : ICatalogManager
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
             var read = await LoadReadContextAsync(ctx, EditedProductFlags);
-            if (ValidateStatus(product.Status, read.Now) is { } statusError)
+            if (ValidateStatus(product.Status) is { } statusError)
                 return new CatalogProductQueryResult { Status = statusError.Status, Message = statusError.Message };
             if (await ValidateTagsAsync(ctx, CatalogItemType.Product, product.Tags) is { } tagError)
                 return new CatalogProductQueryResult { Status = tagError.Status, Message = tagError.Message };
@@ -327,13 +324,13 @@ public class CatalogService : ICatalogManager
 
             if (await ApplyProductLinksAsync(ctx, entity, product) is { } linkError)
                 return new CatalogProductQueryResult { Status = linkError.Status, Message = linkError.Message };
-            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, new HashSet<Guid>(), product, read);
+            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, new HashSet<Guid>(), product);
             if (error is not null)
                 return new CatalogProductQueryResult { Status = error.Status, Message = error.Message };
 
             ctx.Products.Add(entity);
             if (product.Variants is not null)
-                ApplyVariants(ctx, entity, product.Variants, read);
+                ApplyVariants(ctx, entity, product.Variants);
             var links = product.Options is null ? [] : ApplyOptionLinks(ctx, entity.Id, [], product.Options, options);
 
             await LoadTagItemsAsync(ctx, read);
@@ -366,7 +363,7 @@ public class CatalogService : ICatalogManager
             if (entity is null)
                 return NotFoundProduct();
 
-            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, entity.Variants.Select(v => v.Id).ToHashSet(), product, read);
+            var (error, options) = await ValidateChildrenAsync(ctx, entity.Id, entity.Variants.Select(v => v.Id).ToHashSet(), product);
             if (error is not null)
                 return new CatalogProductQueryResult { Status = error.Status, Message = error.Message };
 
@@ -385,7 +382,7 @@ public class CatalogService : ICatalogManager
             ApplyMetadata(product.Metadata, entity.SetMetadata, entity.RemoveMetadata);
 
             if (product.Variants is not null)
-                ApplyVariants(ctx, entity, product.Variants, read);
+                ApplyVariants(ctx, entity, product.Variants);
 
             var existingLinks = await ctx.ProductOptions
                 .Include(po => po.Option)
@@ -485,7 +482,7 @@ public class CatalogService : ICatalogManager
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
-            if (ValidateStatus(option.Status, _time.GetUtcNow()) is { } statusError)
+            if (ValidateStatus(option.Status) is { } statusError)
                 return new CatalogOptionQueryResult { Status = statusError.Status, Message = statusError.Message };
             if (await ValidateTagsAsync(ctx, CatalogItemType.Option, option.Tags) is { } tagError)
                 return new CatalogOptionQueryResult { Status = tagError.Status, Message = tagError.Message };
@@ -620,7 +617,7 @@ public class CatalogService : ICatalogManager
             if (clear.HasFlag(CatalogClearFields.Description))      entity.Description      = null;
             if (clear.HasFlag(CatalogClearFields.OriginalFileName)) entity.OriginalFileName = null;
             if (clear.HasFlag(CatalogClearFields.Group))            entity.GroupId          = null;
-            entity.UpdatedUtc = _time.GetUtcNow();
+            entity.UpdatedUtc = DateTimeOffset.UtcNow;
 
             ApplyMetadata(media.Metadata, entity.SetMetadata, entity.RemoveMetadata);
 
@@ -666,8 +663,7 @@ public class CatalogService : ICatalogManager
             if (group.ParentId is { } parentId && await ValidateParentAsync(ctx, null, parentId, groupType) is { } parentError)
                 return FailGroup(parentError.Status, parentError.Message, groupType);
 
-            var now = _time.GetUtcNow();
-            if (ValidateStatus(group.Status, now, statusAllowed: groupType == CatalogGroupType.Product, stockAllowed: false) is { } statusError)
+            if (ValidateStatus(group.Status, statusAllowed: groupType == CatalogGroupType.Product, stockAllowed: false) is { } statusError)
                 return FailGroup(statusError.Status, statusError.Message, groupType);
 
             CatalogGroupDto dto;
@@ -677,7 +673,7 @@ public class CatalogService : ICatalogManager
                     var productGroup = NewGroup<ProductGroup, Product>(group);
                     ApplyStatus(productGroup, group.Status);
                     ctx.ProductGroups.Add(productGroup);
-                    dto = ToGroupDto(productGroup, now);
+                    dto = ToGroupDto(productGroup);
                     break;
                 case CatalogGroupType.Option:
                     var optionGroup = NewGroup<OptionGroup, Option>(group);
@@ -746,7 +742,7 @@ public class CatalogService : ICatalogManager
                 SetArchived(entity, true);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity, _time.GetUtcNow())], GroupType = type };
+            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity)], GroupType = type };
         }
         catch (Exception ex) { return FailGroup(CatalogResultStatus.StorageError, ex.Message, type); }
     }
@@ -769,7 +765,7 @@ public class CatalogService : ICatalogManager
                 SetArchived(entity, false);
                 await ctx.SaveChangesAsync();
             }
-            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity, _time.GetUtcNow())], GroupType = type };
+            return new CatalogGroupQueryResult { Results = [ToGroupDto(entity)], GroupType = type };
         }
         catch (Exception ex) { return FailGroup(CatalogResultStatus.StorageError, ex.Message, type); }
     }
@@ -818,15 +814,15 @@ public class CatalogService : ICatalogManager
     private Task<CatalogResult> SetStatusAsync<T>(Guid id, CatalogStatus status, DateTimeOffset? until) where T : class, ICatalogEntry =>
         EditAsync<T>(id, (_, entry) =>
         {
-            if (until <= _time.GetUtcNow())
+            if (until <= DateTimeOffset.UtcNow)
                 return Task.FromResult<CatalogResult?>(Fail(CatalogResultStatus.ValidationError, "The end of a status must be in the future."));
 
-            var date = CatalogStatusTime.Normalize(until);
+            var untilUtc = until?.ToUniversalTime();
             switch (status)
             {
-                case CatalogStatus.Hidden:       entry.HiddenUntil   = date; break;
-                case CatalogStatus.InternalOnly: entry.InternalUntil = date; break;
-                case CatalogStatus.OutOfStock when entry is ICatalogItem item: item.OutOfStockUntil = date; break;
+                case CatalogStatus.Hidden:       entry.HiddenUntilUtc   = untilUtc; break;
+                case CatalogStatus.InternalOnly: entry.InternalUntilUtc = untilUtc; break;
+                case CatalogStatus.OutOfStock when entry is ICatalogItem item: item.OutOfStockUntilUtc = untilUtc; break;
                 default: return Task.FromResult<CatalogResult?>(Fail(CatalogResultStatus.ValidationError, $"{status} can't be set here."));
             }
             return Task.FromResult<CatalogResult?>(null);
@@ -932,7 +928,7 @@ public class CatalogService : ICatalogManager
     /// Returns the referenced options (tracked) so new links can be wired without a second lookup.
     /// </summary>
     private async Task<(CatalogResult? Error, Dictionary<Guid, Option> Options)> ValidateChildrenAsync(
-        OosDbContext ctx, Guid productId, IReadOnlySet<Guid> existingVariantIds, CatalogProductDto dto, ReadContext read)
+        OosDbContext ctx, Guid productId, IReadOnlySet<Guid> existingVariantIds, CatalogProductDto dto)
     {
         var options = new Dictionary<Guid, Option>();
 
@@ -951,7 +947,7 @@ public class CatalogService : ICatalogManager
                     return (Fail(CatalogResultStatus.ValidationError, $"Variant '{v.Id}' does not belong to this product."), options);
                 if (v.Id.HasValue) continue;
                 // Only new variants use these.
-                if ((ValidateStatus(v.Status, read.Now) ?? await ValidateTagsAsync(ctx, CatalogItemType.Variant, v.Tags)) is { } newVariantError)
+                if ((ValidateStatus(v.Status) ?? await ValidateTagsAsync(ctx, CatalogItemType.Variant, v.Tags)) is { } newVariantError)
                     return (newVariantError, options);
             }
 
@@ -1008,11 +1004,11 @@ public class CatalogService : ICatalogManager
     /// Syncs <paramref name="entity"/>'s variants to <paramref name="dtos"/> (full set, full state per entry).
     /// Must be called after validation.
     /// </summary>
-    private void ApplyVariants(OosDbContext ctx, Product entity, ICollection<CatalogVariantDto> dtos, ReadContext read)
+    private void ApplyVariants(OosDbContext ctx, Product entity, ICollection<CatalogVariantDto> dtos)
     {
         var keep = dtos.Where(d => d.Id.HasValue).Select(d => d.Id!.Value).ToHashSet();
         foreach (var removed in entity.Variants.Where(v => !keep.Contains(v.Id)))
-            removed.ArchivedUtc ??= read.Now;
+            removed.ArchivedUtc ??= DateTimeOffset.UtcNow;
 
         var byId = entity.Variants.ToDictionary(v => v.Id);
         foreach (var dto in dtos)
@@ -1084,7 +1080,7 @@ public class CatalogService : ICatalogManager
         var flags = ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeMedia | ProductLocatorFlags.IncludeMetadata | ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal;
         // Statuses, tags, archive state and the category are operational state, not product content, so they never
         // produce a new snapshot. Hidden and internal variants are included, archived ones aren't.
-        var dto = ToProductDto(entity, options, flags, new ReadContext(_time.GetUtcNow(), ToVisibility(flags)));
+        var dto = ToProductDto(entity, options, flags, new ReadContext(ToVisibility(flags)));
         dto = dto with
         {
             IsArchived = null, ArchivedUtc = null, Status = null, Tags = null, HiddenByGroup = null, InternalByGroup = null, CatalogProductGroup = null,
@@ -1138,12 +1134,10 @@ public class CatalogService : ICatalogManager
         ProductLocatorFlags.IncludeHidden | ProductLocatorFlags.IncludeInternal | ProductLocatorFlags.IncludeArchived;
 
     /// <summary>
-    /// What one operation needs to decide who can see what: the time, read once so every check agrees, what the caller
-    /// asked to include, and which categories are hidden or internal, themselves or because one above them is.
+    /// What one operation needs to decide who can see what: what the caller asked to include, and which categories are hidden or internal, themselves or because one above them is.
     /// </summary>
-    private sealed class ReadContext(DateTimeOffset now, CatalogVisibility visibility)
+    private sealed class ReadContext(CatalogVisibility visibility)
     {
-        public DateTimeOffset Now { get; } = now;
         public CatalogVisibility Visibility { get; } = visibility;
         public HashSet<Guid> HiddenGroups { get; } = [];
         public HashSet<Guid> InternalGroups { get; } = [];
@@ -1166,9 +1160,9 @@ public class CatalogService : ICatalogManager
     {
         IQueryable<Product> query = ctx.Products.Include(p => p.Group).AsSingleQuery();
         if (!flags.HasFlag(ProductLocatorFlags.IncludeHidden))
-            query = OutsideGroups(query.WhereNotHidden(Required(read).Now), Required(read).HiddenGroups);
+            query = OutsideGroups(WhereNotHidden(query), Required(read).HiddenGroups);
         if (!flags.HasFlag(ProductLocatorFlags.IncludeInternal))
-            query = OutsideGroups(query.WhereNotInternalOnly(Required(read).Now), Required(read).InternalGroups);
+            query = OutsideGroups(WhereNotInternal(query), Required(read).InternalGroups);
         if (!flags.HasFlag(ProductLocatorFlags.IncludeArchived))
             query = query.Where(p => p.ArchivedUtc == null);
         if (flags.HasFlag(ProductLocatorFlags.IncludeVariants))
@@ -1281,10 +1275,8 @@ public class CatalogService : ICatalogManager
 
     private async Task<ReadContext> LoadReadContextAsync(OosDbContext ctx, CatalogVisibility visibility)
     {
-        var read = new ReadContext(_time.GetUtcNow(), visibility);
-        var groups = await ctx.ProductGroups.AsNoTracking()
-            .Select(g => new { g.Id, g.ParentId, g.HiddenUntil, g.InternalUntil })
-            .ToDictionaryAsync(g => g.Id);
+        var read = new ReadContext(visibility);
+        var groups = await ctx.ProductGroups.AsNoTracking().ToDictionaryAsync(g => g.Id);
 
         foreach (var group in groups.Values)
         {
@@ -1293,8 +1285,9 @@ public class CatalogService : ICatalogManager
             for (var current = group; current is not null && visited.Add(current.Id);
                  current = current.ParentId is { } parentId ? groups.GetValueOrDefault(parentId) : null)
             {
-                if (CatalogStatusTime.IsActive(current.HiddenUntil, read.Now)) read.HiddenGroups.Add(group.Id);
-                if (CatalogStatusTime.IsActive(current.InternalUntil, read.Now)) read.InternalGroups.Add(group.Id);
+                ICatalogEntry entry = current;
+                if (entry.IsHidden) read.HiddenGroups.Add(group.Id);
+                if (entry.IsInternal) read.InternalGroups.Add(group.Id);
             }
         }
         return read;
@@ -1313,30 +1306,23 @@ public class CatalogService : ICatalogManager
             .ToLookup(i => i.Type, i => i.Id);
         if (added.Count == 0) return;
 
+        // Only their statuses matter here, so their own tags aren't loaded.
         var ids = added[CatalogItemType.Product].ToList();
         if (ids.Count > 0)
-            foreach (var p in await ctx.Products.Where(p => ids.Contains(p.Id))
-                         .Select(p => new { p.Id, p.HiddenUntil, p.InternalUntil, p.ArchivedUtc, p.GroupId }).ToListAsync())
-                if (IsVisible(read, p.HiddenUntil, p.InternalUntil, p.ArchivedUtc, p.GroupId))
+            foreach (var p in await ctx.Products.AsNoTracking().IgnoreAutoIncludes().Where(p => ids.Contains(p.Id)).ToListAsync())
+                if (IsVisible(read, p, p.GroupId))
                     read.VisibleTagItems.Add(new(CatalogItemType.Product, p.Id));
 
         ids = added[CatalogItemType.Variant].ToList();
         if (ids.Count > 0)
-            foreach (var v in await ctx.Variants.Where(v => ids.Contains(v.Id))
-                         .Select(v => new
-                         {
-                             v.Id, v.HiddenUntil, v.InternalUntil, v.ArchivedUtc,
-                             Product = new { v.Product!.HiddenUntil, v.Product.InternalUntil, v.Product.ArchivedUtc, v.Product.GroupId }
-                         }).ToListAsync())
-                if (IsVisible(read, v.HiddenUntil, v.InternalUntil, v.ArchivedUtc)
-                    && IsVisible(read, v.Product.HiddenUntil, v.Product.InternalUntil, v.Product.ArchivedUtc, v.Product.GroupId))
+            foreach (var v in await ctx.Variants.AsNoTracking().IgnoreAutoIncludes().Include(v => v.Product).Where(v => ids.Contains(v.Id)).ToListAsync())
+                if (IsVisible(read, v) && IsVisible(read, v.Product!, v.Product!.GroupId))
                     read.VisibleTagItems.Add(new(CatalogItemType.Variant, v.Id));
 
         ids = added[CatalogItemType.Option].ToList();
         if (ids.Count > 0)
-            foreach (var o in await ctx.Options.Where(o => ids.Contains(o.Id))
-                         .Select(o => new { o.Id, o.HiddenUntil, o.InternalUntil, o.ArchivedUtc }).ToListAsync())
-                if (IsVisible(read, o.HiddenUntil, o.InternalUntil, o.ArchivedUtc))
+            foreach (var o in await ctx.Options.AsNoTracking().IgnoreAutoIncludes().Where(o => ids.Contains(o.Id)).ToListAsync())
+                if (IsVisible(read, o))
                     read.VisibleTagItems.Add(new(CatalogItemType.Option, o.Id));
     }
 
@@ -1347,34 +1333,47 @@ public class CatalogService : ICatalogManager
             ? CatalogTagValues.ToItems(value) ?? []
             : [];
 
-    private static bool IsVisible(ReadContext read, ICatalogEntry entry, Guid? groupId = null) =>
-        IsVisible(read, entry.HiddenUntil, entry.InternalUntil, entry.ArchivedUtc, groupId);
-
     /// <param name="groupId">The product group whose statuses also apply, if any.</param>
-    private static bool IsVisible(ReadContext read, DateTimeOffset? hiddenUntil, DateTimeOffset? internalUntil, DateTimeOffset? archivedUtc, Guid? groupId = null)
+    private static bool IsVisible(ReadContext read, ICatalogEntry entry, Guid? groupId = null) =>
+        IsVisible(read,
+            entry.IsHidden || groupId is { } h && read.HiddenGroups.Contains(h),
+            entry.IsInternal || groupId is { } i && read.InternalGroups.Contains(i),
+            entry.IsArchived);
+
+    private static bool IsVisible(ReadContext read, bool hidden, bool internalOnly, bool archived) =>
+        (!hidden || read.Visibility.HasFlag(CatalogVisibility.IncludeHidden))
+        && (!internalOnly || read.Visibility.HasFlag(CatalogVisibility.IncludeInternal))
+        && (!archived || read.Visibility.HasFlag(CatalogVisibility.IncludeArchived));
+
+    // ICatalogEntry.IsHidden and IsInternal as queries, since the database can't run those.
+
+    private static IQueryable<T> WhereNotHidden<T>(IQueryable<T> query) where T : class, ICatalogEntry
     {
-        var hidden = CatalogStatusTime.IsActive(hiddenUntil, read.Now) || groupId is { } h && read.HiddenGroups.Contains(h);
-        var internalOnly = CatalogStatusTime.IsActive(internalUntil, read.Now) || groupId is { } i && read.InternalGroups.Contains(i);
-        return (!hidden || read.Visibility.HasFlag(CatalogVisibility.IncludeHidden))
-               && (!internalOnly || read.Visibility.HasFlag(CatalogVisibility.IncludeInternal))
-               && (archivedUtc is null || read.Visibility.HasFlag(CatalogVisibility.IncludeArchived));
+        var now = DateTimeOffset.UtcNow;
+        return query.Where(e => e.HiddenUntilUtc == null || e.HiddenUntilUtc <= now);
+    }
+
+    private static IQueryable<T> WhereNotInternal<T>(IQueryable<T> query) where T : class, ICatalogEntry
+    {
+        var now = DateTimeOffset.UtcNow;
+        return query.Where(e => e.InternalUntilUtc == null || e.InternalUntilUtc <= now);
     }
 
     private static IQueryable<Option> OptionQuery(OosDbContext ctx, ReadContext read)
     {
         IQueryable<Option> query = ctx.Options;
         if (!read.Visibility.HasFlag(CatalogVisibility.IncludeHidden))
-            query = query.WhereNotHidden(read.Now);
+            query = WhereNotHidden(query);
         if (!read.Visibility.HasFlag(CatalogVisibility.IncludeInternal))
-            query = query.WhereNotInternalOnly(read.Now);
+            query = WhereNotInternal(query);
         if (!read.Visibility.HasFlag(CatalogVisibility.IncludeArchived))
             query = query.Where(o => o.ArchivedUtc == null);
         return query;
     }
 
-    private static async Task<IEnumerable<CatalogGroupDto>> LoadGroupsAsync(OosDbContext ctx, CatalogGroupType type, DateTimeOffset now) => type switch
+    private static async Task<IEnumerable<CatalogGroupDto>> LoadGroupsAsync(OosDbContext ctx, CatalogGroupType type) => type switch
     {
-        CatalogGroupType.Product => (await ctx.ProductGroups.AsNoTracking().ToListAsync()).Select(g => ToGroupDto(g, now)),
+        CatalogGroupType.Product => (await ctx.ProductGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
         CatalogGroupType.Option  => (await ctx.OptionGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
         CatalogGroupType.Media   => (await ctx.MediaGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
         CatalogGroupType.Variant => (await ctx.VariantGroups.AsNoTracking().ToListAsync()).Select(ToGroupDto),
@@ -1396,32 +1395,32 @@ public class CatalogService : ICatalogManager
         return null;
     }
 
-    private static CatalogResult? ValidateStatus(CatalogStatusDto? status, DateTimeOffset now, bool statusAllowed = true, bool stockAllowed = true)
+    private static CatalogResult? ValidateStatus(CatalogStatusDto? status, bool statusAllowed = true, bool stockAllowed = true)
     {
         CatalogStatusPeriod?[] periods = [status?.Hidden, status?.InternalOnly, status?.OutOfStock];
         if (!statusAllowed && periods.Any(p => p is not null))
             return Fail(CatalogResultStatus.ValidationError, "Only product groups have statuses.");
         if (!stockAllowed && status?.OutOfStock is not null)
             return Fail(CatalogResultStatus.ValidationError, "A product group can't be out of stock.");
-        return periods.Any(p => p?.Until <= now)
+        return periods.Any(p => p?.Until <= DateTimeOffset.UtcNow)
             ? Fail(CatalogResultStatus.ValidationError, "The end of a status must be in the future.")
             : null;
     }
 
-    /// <summary>Sets the statuses of a new entry. Must be called after validation.</summary>
+    /// <summary>Sets the statuses of a new entry, in UTC. Must be called after validation.</summary>
     private static void ApplyStatus(ICatalogEntry entry, CatalogStatusDto? status)
     {
-        entry.HiddenUntil   = CatalogStatusTime.Normalize(status?.Hidden?.Until);
-        entry.InternalUntil = CatalogStatusTime.Normalize(status?.InternalOnly?.Until);
+        entry.HiddenUntilUtc   = status?.Hidden?.Until.ToUniversalTime();
+        entry.InternalUntilUtc = status?.InternalOnly?.Until.ToUniversalTime();
         if (entry is ICatalogItem item)
-            item.OutOfStockUntil = CatalogStatusTime.Normalize(status?.OutOfStock?.Until);
+            item.OutOfStockUntilUtc = status?.OutOfStock?.Until.ToUniversalTime();
     }
 
     /// <summary>Archives an entry, or restores it hidden, so an old price doesn't go straight back on the menu.</summary>
-    private void SetArchived(ICatalogEntry entry, bool archived)
+    private static void SetArchived(ICatalogEntry entry, bool archived)
     {
-        entry.ArchivedUtc = archived ? _time.GetUtcNow() : null;
-        if (!archived) entry.HiddenUntil = CatalogStatusTime.Permanent;
+        entry.ArchivedUtc = archived ? DateTimeOffset.UtcNow : null;
+        if (!archived) entry.HiddenUntilUtc = ICatalogEntry.Permanent;
     }
 
     private async Task<CatalogResult?> ValidateTagsAsync(OosDbContext ctx, CatalogItemType type, IReadOnlyCollection<CatalogTagDto>? tags)
@@ -1511,7 +1510,7 @@ public class CatalogService : ICatalogManager
     /// <param name="groupId">The group getting the parent, or null for a new group.</param>
     private async Task<CatalogResult?> ValidateParentAsync(OosDbContext ctx, Guid? groupId, Guid parentId, CatalogGroupType type)
     {
-        var parent = (await LoadGroupsAsync(ctx, type, _time.GetUtcNow())).FirstOrDefault(g => g.Id == parentId);
+        var parent = (await LoadGroupsAsync(ctx, type)).FirstOrDefault(g => g.Id == parentId);
         if (parent is null)
             return Fail(CatalogResultStatus.ValidationError, "The parent group does not exist.");
         if (parent.ArchivedUtc is not null)
@@ -1583,22 +1582,20 @@ public class CatalogService : ICatalogManager
             options,
             flags.HasFlag(ProductLocatorFlags.IncludeMedia) ? (p.CoverMedia is null ? null : ToMediaDto(p.CoverMedia)) : null,
             flags.HasFlag(ProductLocatorFlags.IncludeMedia) ? (p.Album is null ? null : ToGroupDto(p.Album)) : null,
-            p.Group is null ? null : ToGroupDto(p.Group, read.Now),
+            p.Group is null ? null : ToGroupDto(p.Group),
             snapshot,
             p.ArchivedUtc.HasValue,
-            ToStatusDto(p, read.Now),
+            ToStatusDto(p),
             ToTagDtos(p.Tags, read),
             p.ArchivedUtc,
             p.GroupId is { } hiddenId && read.HiddenGroups.Contains(hiddenId),
             p.GroupId is { } internalId && read.InternalGroups.Contains(internalId)
         );
 
-    private static CatalogStatusDto ToStatusDto(ICatalogEntry entry, DateTimeOffset now)
-    {
-        return new CatalogStatusDto(Period(entry.HiddenUntil), Period(entry.InternalUntil), Period((entry as ICatalogItem)?.OutOfStockUntil));
-
-        CatalogStatusPeriod? Period(DateTimeOffset? until) => CatalogStatusTime.IsActive(until, now) ? new(until!.Value) : null;
-    }
+    private static CatalogStatusDto ToStatusDto(ICatalogEntry entry) => new(
+        entry.IsHidden ? new(entry.HiddenUntilUtc!.Value) : null,
+        entry.IsInternal ? new(entry.InternalUntilUtc!.Value) : null,
+        entry is ICatalogItem { IsOutOfStock: true } item ? new(item.OutOfStockUntilUtc!.Value) : null);
 
     /// <summary>
     /// Tags that are no longer declared are left out, and so are listed items this read may not return. A tag that
@@ -1625,10 +1622,10 @@ public class CatalogService : ICatalogManager
 
     private CatalogVariantDto ToVariantDto(Variant v, ReadContext read) =>
         new(v.Id, v.GroupId, v.ProductId, v.Name, v.Price, v.StrikePrice, v.Cost, v.Sku, v.Barcode,
-            v.MetadataJson is null ? null : v.Metadata, ToStatusDto(v, read.Now), ToTagDtos(v.Tags, read), v.ArchivedUtc);
+            v.MetadataJson is null ? null : v.Metadata, ToStatusDto(v), ToTagDtos(v.Tags, read), v.ArchivedUtc);
 
     private CatalogOptionDto ToOptionDto(Option o, ReadContext read) =>
-        new(o.Id, o.GroupId, o.Name, o.PriceDelta, ToStatusDto(o, read.Now), o.MetadataJson is null ? null : o.Metadata,
+        new(o.Id, o.GroupId, o.Name, o.PriceDelta, ToStatusDto(o), o.MetadataJson is null ? null : o.Metadata,
             ToTagDtos(o.Tags, read), o.ArchivedUtc);
 
     private CatalogProductOptionDto ToProductOptionDto(ProductOption po, ReadContext read) =>
@@ -1643,8 +1640,8 @@ public class CatalogService : ICatalogManager
             m.Extension, m.MimeType, m.MediaType, m.SizeBytes, m.Hash,
             m.MetadataJson is null ? null : m.Metadata);
 
-    private static CatalogGroupDto ToGroupDto(ProductGroup g, DateTimeOffset now) =>
-        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, ToStatusDto(g, now), g.ArchivedUtc);
+    private static CatalogGroupDto ToGroupDto(ProductGroup g) =>
+        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, ToStatusDto(g), g.ArchivedUtc);
 
     private static CatalogGroupDto ToGroupDto(OptionGroup g) =>
         new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority);

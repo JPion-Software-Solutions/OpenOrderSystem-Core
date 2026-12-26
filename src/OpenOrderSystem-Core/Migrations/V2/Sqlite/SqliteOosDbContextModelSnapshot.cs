@@ -364,10 +364,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("HiddenUntil")
+                    b.Property<long?>("HiddenUntilUtc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<long?>("InternalUntil")
+                    b.Property<long?>("InternalUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("MetadataJson")
@@ -378,7 +378,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("OutOfStockUntil")
+                    b.Property<long?>("OutOfStockUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("PriceDelta")
@@ -459,10 +459,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("HiddenUntil")
+                    b.Property<long?>("HiddenUntilUtc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<long?>("InternalUntil")
+                    b.Property<long?>("InternalUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Keywords")
@@ -475,7 +475,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("OutOfStockUntil")
+                    b.Property<long?>("OutOfStockUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
@@ -505,10 +505,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("HiddenUntil")
+                    b.Property<long?>("HiddenUntilUtc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<long?>("InternalUntil")
+                    b.Property<long?>("InternalUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -622,10 +622,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("HiddenUntil")
+                    b.Property<long?>("HiddenUntilUtc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<long?>("InternalUntil")
+                    b.Property<long?>("InternalUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("MetadataJson")
@@ -635,7 +635,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("OutOfStockUntil")
+                    b.Property<long?>("OutOfStockUntilUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Price")

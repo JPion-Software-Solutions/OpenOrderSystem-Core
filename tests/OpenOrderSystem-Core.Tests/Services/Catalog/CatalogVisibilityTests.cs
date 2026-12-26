@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 
@@ -106,8 +107,8 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         var option = await AddOption("Bacon");
         var product = await Add(NewProduct("Cheese", NewVariant("Large", 12m), NewVariant("Small", 8m)) with { Options = [Link(option)] });
         var large = product.Variants!.Single(v => v.Name == "Large").Id!.Value;
-        Ok(await Catalog.SetStatus(CatalogItemType.Variant, large, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
-        Ok(await Catalog.SetStatus(CatalogItemType.Option, option, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Variant, large, CatalogStatus.Hidden, ICatalogEntry.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Option, option, CatalogStatus.Hidden, ICatalogEntry.Permanent));
 
         var customer = (await Read(product.Id))!;
         var staff = (await Read(product.Id, ProductLocatorFlags.IncludeHidden))!;
@@ -121,7 +122,7 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindOption(option)).Status);
         Ok(await Catalog.FindOption(option, CatalogVisibility.IncludeHidden));
 
-        Ok(await Catalog.SetStatus(CatalogItemType.Product, product.Id!.Value, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetStatus(CatalogItemType.Product, product.Id!.Value, CatalogStatus.Hidden, ICatalogEntry.Permanent));
         Assert.Null(await Read(product.Id));
         Assert.NotNull(await Read(product.Id, ProductLocatorFlags.IncludeHidden));
     }
@@ -142,7 +143,7 @@ public sealed class CatalogVisibilityTests : CatalogTestBase
         var shown = await Add(NewProduct("Cheese", NewVariant("Large", 12m)) with { CatalogProductGroup = ById(pizzas) });
         var hidden = await Add(NewProduct("Secret") with { CatalogProductGroup = ById(pizzas), Status = new(Hidden: CatalogStatusPeriod.Permanent) });
 
-        Ok(await Catalog.SetProductGroupStatus(food, CatalogStatus.Hidden, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetProductGroupStatus(food, CatalogStatus.Hidden, ICatalogEntry.Permanent));
 
         Assert.Null(await Read(shown.Id));
         Assert.Equal(CatalogResultStatus.NotFound, (await Catalog.FindVariant(shown.Variants!.Single().Id!.Value)).Status);

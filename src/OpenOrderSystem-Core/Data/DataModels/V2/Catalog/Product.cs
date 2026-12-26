@@ -102,13 +102,13 @@ public class Product : IGroupMember<ProductGroup, Product>, ICatalogItem<Product
     public List<ProductSnapshot>? Snapshots { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? HiddenUntil { get; set; }
+    public DateTimeOffset? HiddenUntilUtc { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? InternalUntil { get; set; }
+    public DateTimeOffset? InternalUntilUtc { get; set; }
 
     /// <inheritdoc />
-    public DateTimeOffset? OutOfStockUntil { get; set; }
+    public DateTimeOffset? OutOfStockUntilUtc { get; set; }
 
     /// <inheritdoc />
     public List<ProductTag> Tags { get; set; } = [];

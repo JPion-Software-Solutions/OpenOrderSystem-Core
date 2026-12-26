@@ -373,10 +373,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("MetadataJson")
@@ -387,7 +387,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("PriceDelta")
@@ -468,10 +468,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Keywords")
@@ -484,7 +484,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
@@ -514,10 +514,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
@@ -631,10 +631,10 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset?>("HiddenUntil")
+                    b.Property<DateTimeOffset?>("HiddenUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset?>("InternalUntil")
+                    b.Property<DateTimeOffset?>("InternalUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("MetadataJson")
@@ -644,7 +644,7 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTimeOffset?>("OutOfStockUntil")
+                    b.Property<DateTimeOffset?>("OutOfStockUntilUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("Price")

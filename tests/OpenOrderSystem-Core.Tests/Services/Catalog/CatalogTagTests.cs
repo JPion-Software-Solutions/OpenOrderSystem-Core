@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
+using OpenOrderSystem.Core.Data.DataModels.V2.Interfaces.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
 using OpenOrderSystem.Core.Services.Catalog.Dto;
 using OpenOrderSystem.Core.Services.Catalog.Tags;
@@ -97,7 +98,7 @@ public sealed class CatalogTagTests : CatalogTestBase
             [new(CatalogItemType.Product, beer), new(CatalogItemType.Variant, can), new(CatalogItemType.Option, bacon), new(CatalogItemType.Option, bacon)]))));
         Assert.Equal([beer, can, bacon], (await OfferItems(burger))!.Select(i => i.Id));
 
-        Ok(await Catalog.SetProductGroupStatus(category, CatalogStatus.InternalOnly, CatalogStatusTime.Permanent));
+        Ok(await Catalog.SetProductGroupStatus(category, CatalogStatus.InternalOnly, ICatalogEntry.Permanent));
         Assert.Equal([can, bacon], (await OfferItems(burger))!.Select(i => i.Id));
         Assert.Equal([beer, can, bacon], (await OfferItems(burger, ProductLocatorFlags.IncludeInternal))!.Select(i => i.Id));
 

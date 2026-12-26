@@ -20,10 +20,12 @@ If removing it would change what the system does, it's a tag. If the item would 
 | `OutOfStock` | Can't be ordered | Can't be ordered | Shown |
 | Archived | Not shown | Not shown | In the trash |
 
-- **Statuses are "until" dates**: `HiddenUntil`, `InternalUntil` and `OutOfStockUntil`. Null means not set, a future date
+- **Statuses are "until" dates**: `HiddenUntilUtc`, `InternalUntilUtc` and `OutOfStockUntilUtc`. Null means not set, a future date
   means active, and a past date means expired. They end by themselves; no job runs, and nothing is raised when one does,
   so a menu that's already open doesn't change until it reloads.
-- **`CatalogStatusTime.Permanent`** (9999-12-31 UTC) means "until someone changes it". In a DTO, check `IsPermanent`
+- **Dates are converted to UTC when they're saved**, never when they're read. Anything that sets one of these columns
+  directly has to store UTC.
+- **`ICatalogEntry.Permanent`** (9999-12-31 UTC) means "until someone changes it". In a DTO, check `IsPermanent`
   instead of showing the date.
 - **`ArchivedUtc` is different:** it's when the item was archived, not when that ends.
 - **They're independent.** An internal item that's hidden and then shown again is still internal.
@@ -32,8 +34,9 @@ If removing it would change what the system does, it's a tag. If the item would 
   depth. A category can't be out of stock and has no tags.
 - **Restoring an archived item brings it back hidden**, so an old price doesn't go straight onto the menu.
 
-In C#, use `IsHidden(now)`, `IsInternalOnly(now)` and `IsOutOfStock(now)`. Those can't run in a database query; there, use
-`WhereNotHidden(now)` and `WhereNotInternalOnly(now)`.
+In C#, use `IsHidden`, `IsInternal`, `IsOutOfStock` and `IsArchived` on `ICatalogEntry` / `ICatalogItem`. They compare with the
+current UTC time. They're interface members, so a `Product` variable has to be used as an `ICatalogItem` to reach them, and
+they can't run in a database query; there, compare the date columns with `DateTimeOffset.UtcNow`.
 
 ## Tags
 
