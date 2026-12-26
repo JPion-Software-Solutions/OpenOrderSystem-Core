@@ -53,11 +53,11 @@ public sealed class CatalogBatchJob : IOosJob
             if (cancellationToken.IsCancellationRequested) return;
 
             var result = due.Ending ? await _batches.EndStoredBatch(due.Id) : await _batches.ApplyStoredBatch(due.Id);
-            var action = due.Ending ? "end" : "start";
+            var action = due.Ending ? "ended" : "applied";
             if (result.Status == CatalogResultStatus.StorageError)
             {
                 var failures = Failures.AddOrUpdate(due.Id, 1, (_, count) => count + 1);
-                _logger.LogError("Catalog batch '{Name}' ({Id}) couldn't {Action}, attempt {Attempt}: {Message}", due.Name, due.Id, action, failures, result.Message);
+                _logger.LogError("Catalog batch '{Name}' ({Id}) couldn't be {Action}, attempt {Attempt}: {Message}", due.Name, due.Id, action, failures, result.Message);
                 // A later batch may only match once this one is done, and one that doesn't match fails for good. So they
                 // wait, but not forever.
                 if (failures < MaxBlockingFailures) return;
@@ -66,13 +66,17 @@ public sealed class CatalogBatchJob : IOosJob
 
             Failures.TryRemove(due.Id, out _);
             if (!result.IsSuccess)
-                _logger.LogWarning("Catalog batch '{Name}' ({Id}) couldn't {Action}: {Message} {Problems}", due.Name, due.Id, action, result.Message,
+                _logger.LogWarning("Catalog batch '{Name}' ({Id}) couldn't be {Action}: {Message} {Problems}", due.Name, due.Id, action, result.Message,
                     string.Join("; ", result.Problems.Select(p => $"{p.Path}: {p.Message}")));
             else if (result.Skipped.Count > 0)
-                _logger.LogWarning("Catalog batch '{Name}' ({Id}) ended, but left some things alone: {Skipped}", due.Name, due.Id,
+                _logger.LogWarning("Catalog batch '{Name}' ({Id}) ended, changes undone except: {Skipped}", due.Name, due.Id,
                     string.Join("; ", result.Skipped.Select(p => $"{p.Path}: {p.Message}")));
+            else if (due.Ending)
+                _logger.LogInformation("Catalog batch '{Name}' ({Id}) ended, changes undone.", due.Name, due.Id);
+            else if (due.EndUtc is { } end)
+                _logger.LogInformation("Catalog batch '{Name}' ({Id}) applied, ends {EndUtc:yyyy-MM-dd HH:mm} UTC.", due.Name, due.Id, end);
             else
-                _logger.LogInformation("Catalog batch '{Name}' ({Id}) {Action}ed.", due.Name, due.Id, action);
+                _logger.LogInformation("Catalog batch '{Name}' ({Id}) applied.", due.Name, due.Id);
         }
     }
 

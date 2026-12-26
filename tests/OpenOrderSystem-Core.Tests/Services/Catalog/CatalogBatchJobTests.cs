@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 using OpenOrderSystem.Core.Services.Catalog;
@@ -74,6 +75,26 @@ public sealed class CatalogBatchJobTests : CatalogTestBase
     }
 
     [Fact]
+    public async Task The_log_says_whether_a_batch_is_going_to_end()
+    {
+        var log = new ListLogger();
+        var job = new CatalogBatchJob(Catalog, log);
+        var sale = await Store(10, 8, start: -2, end: 1);
+        await job.RunDueAsync();
+        await Move(sale, -2, -1);
+        await job.RunDueAsync();
+        var change = await Store(10, 12, start: -1);
+        await job.RunDueAsync();
+
+        Assert.Equal(
+        [
+            $"Catalog batch 'Sale' ({sale}) applied, ends {_now.AddHours(1):yyyy-MM-dd HH:mm} UTC.",
+            $"Catalog batch 'Sale' ({sale}) ended, changes undone.",
+            $"Catalog batch 'Sale' ({change}) applied."
+        ], log.Messages);
+    }
+
+    [Fact]
     public async Task A_batch_without_an_end_stays_applied()
     {
         var id = await Store(10, 12, start: -5);
@@ -142,6 +163,15 @@ public sealed class CatalogBatchJobTests : CatalogTestBase
             Assert.Equal(new DateTimeOffset(2099, 1, 4, 0, 0, 0, TimeSpan.Zero), next);
         }
         finally { await scheduler.Shutdown(); }
+    }
+
+    private sealed class ListLogger : ILogger<CatalogBatchJob>
+    {
+        public List<string> Messages { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
     }
 
     /// <summary>Two due batches, the first of which always hits a database error.</summary>

@@ -100,8 +100,8 @@ public partial class CatalogService
             .ThenBy(b => b.Status == CatalogBatchStatus.Applied ? 0 : 1)
             .ThenBy(b => b.CreatedUtc)
             .Select(b => b.Status == CatalogBatchStatus.Applied
-                ? new DueCatalogBatch(b.Id, b.Name, b.EndUtc!.Value, true)
-                : new DueCatalogBatch(b.Id, b.Name, b.StartUtc, false))
+                ? new DueCatalogBatch(b.Id, b.Name, b.EndUtc!.Value, true, b.EndUtc)
+                : new DueCatalogBatch(b.Id, b.Name, b.StartUtc, false, b.EndUtc))
             .ToList();
     }
 
