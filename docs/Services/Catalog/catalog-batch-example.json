@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "created": "2026-12-23T15:56:11-05:00",
+  "update": [
+    {
+      "type": "variant",
+      "id": "00000000-0000-0000-0000-000000000001",
+      "summary": "Cheese Pizza (Large): price changed from 10.99 to 8.99, strike price set to 10.99, calories changed from 900 to 850",
+      "values": {
+        "Price": {
+          "previous": 10.99,
+          "new": 8.99
+        },
+        "StrikePrice": {
+          "previous": null,
+          "new": 10.99
+        }
+      },
+      "metadata": {
+        "nutrition.calories": {
+          "previous": 900,
+          "new": 850
+        }
+      }
+    },
+    {
+      "type": "product",
+      "id": "00000000-0000-0000-0000-000000000002",
+      "summary": "Garlic Knots: description changed, hidden until January 4",
+      "values": {
+        "Description": {
+          "previous": "Previous value",
+          "new": "New value"
+        }
+      },
+      "status": {
+        "Hidden": {
+          "previous": null,
+          "new": "2027-01-04T05:00:00Z"
+        }
+      }
+    },
+    {
+      "type": "productOption",
+      "productId": "00000000-0000-0000-0000-000000000002",
+      "optionId": "00000000-0000-0000-0000-000000000003",
+      "summary": "Garlic Knots: Extra Cheese price override cleared (was 1.50)",
+      "values": {
+        "PriceDeltaOverride": {
+          "previous": 1.5,
+          "new": null
+        }
+      }
+    },
+    {
+      "type": "product",
+      "id": "00000000-0000-0000-0000-000000000004",
+      "summary": "Pumpkin Pie: restored from the Trash and shown on the menu",
+      "values": {
+        "IsArchived": {
+          "previous": true,
+          "new": false
+        }
+      },
+      "status": {
+        "Hidden": {
+          "previous": null,
+          "new": null
+        }
+      }
+    },
+    {
+      "type": "product",
+      "id": "00000000-0000-0000-0000-000000000005",
+      "summary": "Turkey Pizza: moved to Holiday Specials, offers Holiday Pizza and Extra Cheese with it",
+      "relations": {
+        "GroupKey": "holiday-specials"
+      },
+      "tags": {
+        "core.promoted_offer": {
+          "previous": null,
+          "new": {
+            "value": [
+              {
+                "type": "product",
+                "key": "holiday-pizza"
+              },
+              {
+                "type": "option",
+                "id": "00000000-0000-0000-0000-000000000003"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "add": [
+    {
+      "type": "category",
+      "key": "holiday-specials",
+      "summary": "New category: Holiday Specials",
+      "values": {
+        "Name": {
+          "previous": null,
+          "new": "Holiday Specials"
+        },
+        "Description": {
+          "previous": null,
+          "new": "Available through the holidays"
+        },
+        "ParentId": {
+          "previous": null,
+          "new": null
+        },
+        "SortPriority": {
+          "previous": null,
+          "new": 0
+        }
+      }
+    },
+    {
+      "type": "option",
+      "key": "cranberry-drizzle",
+      "summary": "New option: Cranberry Drizzle (+0.75)",
+      "values": {
+        "Name": {
+          "previous": null,
+          "new": "Cranberry Drizzle"
+        },
+        "PriceDelta": {
+          "previous": null,
+          "new": 0.75
+        },
+        "GroupId": {
+          "previous": null,
+          "new": null
+        }
+      }
+    },
+    {
+      "type": "product",
+      "key": "holiday-pizza",
+      "summary": "New product: Holiday Pizza (Medium 13.99, Large 16.99) in Holiday Specials, internal only, highlighted",
+      "relations": {
+        "GroupKey": "holiday-specials"
+      },
+      "values": {
+        "Name": {
+          "previous": null,
+          "new": "Holiday Pizza"
+        },
+        "Description": {
+          "previous": null,
+          "new": "Roasted turkey, stuffing and cranberry"
+        },
+        "Keywords": {
+          "previous": null,
+          "new": "turkey, holiday"
+        },
+        "CoverMediaId": {
+          "previous": null,
+          "new": null
+        },
+        "AlbumId": {
+          "previous": null,
+          "new": null
+        }
+      },
+      "status": {
+        "InternalOnly": {
+          "previous": null,
+          "new": "permanent"
+        }
+      },
+      "tags": {
+        "core.highlighted": {
+          "previous": null,
+          "new": {}
+        }
+      },
+      "metadata": {
+        "spice.level": {
+          "previous": null,
+          "new": "mild"
+        }
+      },
+      "variants": [
+        {
+          "values": {
+            "Name": {
+              "previous": null,
+              "new": "Medium"
+            },
+            "Price": {
+              "previous": null,
+              "new": 13.99
+            },
+            "StrikePrice": {
+              "previous": null,
+              "new": null
+            },
+            "Cost": {
+              "previous": null,
+              "new": null
+            },
+            "Sku": {
+              "previous": null,
+              "new": null
+            },
+            "Barcode": {
+              "previous": null,
+              "new": null
+            },
+            "GroupId": {
+              "previous": null,
+              "new": null
+            }
+          },
+          "metadata": {
+            "nutrition.calories": {
+              "previous": null,
+              "new": 1400
+            }
+          }
+        },
+        {
+          "values": {
+            "Name": {
+              "previous": null,
+              "new": "Large"
+            },
+            "Price": {
+              "previous": null,
+              "new": 16.99
+            },
+            "StrikePrice": {
+              "previous": null,
+              "new": null
+            },
+            "Cost": {
+              "previous": null,
+              "new": null
+            },
+            "Sku": {
+              "previous": null,
+              "new": null
+            },
+            "Barcode": {
+              "previous": null,
+              "new": null
+            },
+            "GroupId": {
+              "previous": null,
+              "new": null
+            }
+          },
+          "metadata": {
+            "nutrition.calories": {
+              "previous": null,
+              "new": 1900
+            }
+          }
+        }
+      ],
+      "options": [
+        {
+          "optionId": "00000000-0000-0000-0000-000000000003",
+          "values": {
+            "DefaultState": {
+              "previous": null,
+              "new": "Optional"
+            },
+            "PriceDeltaOverride": {
+              "previous": null,
+              "new": null
+            }
+          }
+        },
+        {
+          "relations": {
+            "OptionKey": "cranberry-drizzle"
+          },
+          "values": {
+            "DefaultState": {
+              "previous": null,
+              "new": "Included"
+            },
+            "PriceDeltaOverride": {
+              "previous": null,
+              "new": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "remove": [
+    {
+      "type": "product",
+      "id": "00000000-0000-0000-0000-000000000020",
+      "summary": "Summer Salad: moved to the Trash"
+    },
+    {
+      "type": "productOption",
+      "productId": "00000000-0000-0000-0000-000000000002",
+      "optionId": "00000000-0000-0000-0000-000000000021",
+      "summary": "Garlic Knots: Ranch Cup option removed"
+    }
+  ]
+}

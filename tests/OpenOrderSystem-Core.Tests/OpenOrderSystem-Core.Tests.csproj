@@ -25,4 +25,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The documented example has to stay valid. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\Services\Catalog\catalog-batch-example.json" LogicalName="catalog-batch-example.json" />
+  </ItemGroup>
+
 </Project>

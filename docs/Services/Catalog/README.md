@@ -15,6 +15,7 @@ attach to products, media, the groups that organize all of these, and product sn
 | [Product-Variant-And-Option-Sync.md](Product-Variant-And-Option-Sync.md) | How `AddProduct`/`UpdateProduct` handle variants and option links |
 | [Product-Snapshots.md](Product-Snapshots.md) | What snapshots are, when they are created, how ordering uses them |
 | [Status-And-Tags.md](Status-And-Tags.md) | Hidden, internal only, out of stock and archived; tags; when to use a tag or metadata |
+| [Catalog-Batches.md](Catalog-Batches.md) | The batch file format and its checks |
 | [Results-Flags-And-Enums.md](Results-Flags-And-Enums.md) | `CatalogResult` and its statuses, query result types, `ProductLocatorFlags`, `CatalogGroupType` |
 | [DTOs.md](DTOs.md) | Every catalog DTO and its field semantics |
 
