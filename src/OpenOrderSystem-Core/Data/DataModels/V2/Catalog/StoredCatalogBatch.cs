@@ -19,7 +19,7 @@ public class StoredCatalogBatch
 
     public CatalogBatchStatus Status { get; set; }
 
-    /// <summary>When it is applied. If the app isn't running then, it is applied late.</summary>
+    /// <summary>When it is applied. If the app isn't running then, it is applied late, unless its end has passed too.</summary>
     public DateTimeOffset StartUtc { get; set; }
 
     /// <summary>When it is undone, or <see langword="null"/> if its changes are meant to stay.</summary>
@@ -66,5 +66,8 @@ public enum CatalogBatchStatus
     Failed = 3,
 
     /// <summary>It was called off before it was applied.</summary>
-    Canceled = 4
+    Canceled = 4,
+
+    /// <summary>Its end passed before it could be applied, usually because the app was down.</summary>
+    Missed = 5
 }

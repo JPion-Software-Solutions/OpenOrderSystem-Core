@@ -1,7 +1,7 @@
 # Catalog Batches
 
 A batch is a JSON file of catalog changes that are applied together, all or nothing, and can be undone. Batches can be
-stored with a start and an end, but nothing applies them on time yet, and there are no screens for them.
+stored with a start and an end, and a job runs them on time. There are no screens for them yet.
 
 **Source:** `Services/Catalog/Batches/` and `Services/Catalog/CatalogService.Batches.cs`  
 **Example:** [catalog-batch-example.json](catalog-batch-example.json) (a test keeps it valid)
@@ -61,17 +61,24 @@ every reason found. Nothing is saved in either case.
 | `ApplyStoredBatch(id)` | Applies it now, and stores its undo in the same transaction |
 | `EndStoredBatch(id)` | Undoes it now |
 | `CancelStoredBatch(id)` | Calls it off if it's waiting, or undoes it if it's applied |
+| `GetDueBatches()` | What should have started or ended by now, in the order it was meant to happen |
 | `GetStoredBatches(statuses)` / `GetStoredBatchContent(id)` | The list, and one batch's changes |
 
 | Status | Meaning | Next |
 |---|---|---|
-| `Scheduled` | Waiting for its start | `Applied`, `Failed` or `Canceled` |
+| `Scheduled` | Waiting for its start | `Applied`, `Failed`, `Canceled` or `Missed` |
 | `Applied` | Its changes are in the catalog | `Ended` |
 | `Failed` | It didn't match the catalog, so nothing changed. The reasons are kept. | |
 | `Ended` | It was undone. What the undo left alone is kept. | |
 | `Canceled` | Called off before it was applied | |
+| `Missed` | Its end passed before it could be applied, usually because the app was down | |
 
-- **Nothing watches the clock yet.** Something has to call `ApplyStoredBatch` and `EndStoredBatch` when they're due.
+- **`CatalogBatchJob` runs whatever is due at the start of every minute.** It reads that from the database each time, so
+  nothing is lost when the app was down. Overdue batches run in the order they were meant to happen, and ends go before
+  starts at the same moment.
+- **A database error makes later batches wait**, since they may only match once this one is done. After five tries in a
+  row they stop waiting, and the batch keeps being tried.
+- **A failed batch only shows in its status and the log.** Nobody is notified yet.
 - **Each status can only be left once**, so a batch can't be applied twice.
 - **A database error leaves the batch as it was**, so it can be tried again.
 - **Scheduling refuses problems with adds, and only warns about the rest.** A price that doesn't match today may match by

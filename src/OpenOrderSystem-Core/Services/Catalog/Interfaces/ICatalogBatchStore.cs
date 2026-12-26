@@ -5,8 +5,7 @@ using OpenOrderSystem.Core.Services.Catalog.Dto;
 namespace OpenOrderSystem.Core.Services.Catalog.Interfaces;
 
 /// <summary>
-/// Stores catalog batches, with when they start and end. Nothing here watches the clock: something has to call
-/// <see cref="ApplyStoredBatch"/> and <see cref="EndStoredBatch"/> when the time comes.
+/// Stores catalog batches, with when they start and end. <see cref="Jobs.CatalogBatchJob"/> applies and ends them on time.
 /// </summary>
 /// <remarks>Doesn't check permissions. The caller has to.</remarks>
 public interface ICatalogBatchStore
@@ -30,8 +29,16 @@ public interface ICatalogBatchStore
     Task<CatalogBatch?> GetStoredBatchContent(Guid id);
 
     /// <summary>
+    /// Everything that should have started or ended by now, in the order it was meant to happen. When one batch ends as
+    /// another starts, the end comes first.
+    /// </summary>
+    /// <exception cref="Exception">The database couldn't be read.</exception>
+    Task<IReadOnlyList<DueCatalogBatch>> GetDueBatches();
+
+    /// <summary>
     /// Applies a scheduled batch now, whatever its start is, and stores its undo in the same transaction. One that
-    /// doesn't match the catalog becomes <see cref="CatalogBatchStatus.Failed"/>. After a
+    /// doesn't match the catalog becomes <see cref="CatalogBatchStatus.Failed"/>, and one whose end has passed becomes
+    /// <see cref="CatalogBatchStatus.Missed"/>. After a
     /// <see cref="CatalogResultStatus.StorageError"/> it is still scheduled and can be tried again.
     /// </summary>
     Task<CatalogBatchResult> ApplyStoredBatch(Guid id);

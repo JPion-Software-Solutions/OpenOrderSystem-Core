@@ -88,8 +88,36 @@ public partial class CatalogService
         return json is null ? null : ReadStored(json);
     }
 
+    public async Task<IReadOnlyList<DueCatalogBatch>> GetDueBatches()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await using var ctx = await _contextFactory.CreateDbContextAsync();
+        var due = await ctx.CatalogBatches
+            .Where(b => b.Status == CatalogBatchStatus.Scheduled && b.StartUtc <= now || b.Status == CatalogBatchStatus.Applied && b.EndUtc <= now)
+            .Select(b => new { b.Id, b.Name, b.Status, b.StartUtc, b.EndUtc, b.CreatedUtc })
+            .ToListAsync();
+        return due.OrderBy(b => b.Status == CatalogBatchStatus.Applied ? b.EndUtc : b.StartUtc)
+            .ThenBy(b => b.Status == CatalogBatchStatus.Applied ? 0 : 1)
+            .ThenBy(b => b.CreatedUtc)
+            .Select(b => b.Status == CatalogBatchStatus.Applied
+                ? new DueCatalogBatch(b.Id, b.Name, b.EndUtc!.Value, true)
+                : new DueCatalogBatch(b.Id, b.Name, b.StartUtc, false))
+            .ToList();
+    }
+
     public async Task<CatalogBatchResult> ApplyStoredBatch(Guid id)
     {
+        try
+        {
+            // Applying one that's already over would only change prices to change them back.
+            var now = DateTimeOffset.UtcNow;
+            await using var ctx = await _contextFactory.CreateDbContextAsync();
+            if (await ctx.CatalogBatches.Where(b => b.Id == id && b.Status == CatalogBatchStatus.Scheduled && b.EndUtc <= now)
+                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, CatalogBatchStatus.Missed)) > 0)
+                return FailBatch(CatalogResultStatus.Conflict, "Its end has already passed.");
+        }
+        catch (Exception ex) { return FailBatch(CatalogResultStatus.StorageError, ex.Message); }
+
         var result = await RunStoredAsync(id, CatalogBatchStatus.Scheduled, undoing: false);
         // Without problems it wasn't the batch that was refused: it wasn't scheduled, or the database failed.
         if (result.Problems.Count == 0) return result;
