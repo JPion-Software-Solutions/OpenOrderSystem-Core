@@ -23,23 +23,31 @@ public partial class CatalogService
     {
         try
         {
-            if (CatalogBatchValidator.Validate(batch, _tags, undoing) is { Count: > 0 } invalid)
-                return new CatalogBatchResult { Status = CatalogResultStatus.ValidationError, Message = "The batch isn't valid.", Problems = invalid };
-
             await using var ctx = await _contextFactory.CreateDbContextAsync();
             // Serializable, so nothing can change between comparing the previous values and saving the new ones.
             // Anything that returns before the commit rolls everything back.
             await using var transaction = await ctx.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            var run = new BatchRun(this, ctx, batch, undoing);
-            await run.ApplyAsync();
-            if (run.Problems.Count > 0)
-                return new CatalogBatchResult { Status = CatalogResultStatus.Conflict, Message = "The batch doesn't match the catalog.", Problems = run.Problems };
+            var result = await RunBatchAsync(ctx, batch, undoing);
+            if (!result.IsSuccess) return result;
             if (!save) return new CatalogBatchResult();
 
             await transaction.CommitAsync();
-            return new CatalogBatchResult { Skipped = run.Skipped, Undo = undoing ? null : run.BuildUndo(), AddedIds = run.Ids };
+            return result;
         }
-        catch (Exception ex) { return new CatalogBatchResult { Status = CatalogResultStatus.StorageError, Message = ex.Message }; }
+        catch (Exception ex) { return FailBatch(CatalogResultStatus.StorageError, ex.Message); }
+    }
+
+    /// <summary>Validates and runs a batch in the caller's transaction, which the caller only commits on success.</summary>
+    private async Task<CatalogBatchResult> RunBatchAsync(OosDbContext ctx, CatalogBatch batch, bool undoing)
+    {
+        if (CatalogBatchValidator.Validate(batch, _tags, undoing) is { Count: > 0 } invalid)
+            return new CatalogBatchResult { Status = CatalogResultStatus.ValidationError, Message = "The batch isn't valid.", Problems = invalid };
+
+        var run = new BatchRun(this, ctx, batch, undoing);
+        await run.ApplyAsync();
+        return run.Problems.Count > 0
+            ? new CatalogBatchResult { Status = CatalogResultStatus.Conflict, Message = "The batch doesn't match the catalog.", Problems = run.Problems }
+            : new CatalogBatchResult { Skipped = run.Skipped, Undo = undoing ? null : run.BuildUndo(), AddedIds = run.Ids };
     }
 
     /// <summary>

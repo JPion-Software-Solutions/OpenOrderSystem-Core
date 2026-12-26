@@ -73,6 +73,11 @@ public interface ICatalogDataContext
     public DbSet<ProductSnapshot> ProductSnapshots  { get; set; }
 
     /// <summary>
+    /// Batches of catalog changes: waiting, applied and finished ones.
+    /// </summary>
+    public DbSet<StoredCatalogBatch> CatalogBatches { get; set; }
+
+    /// <summary>
     /// Persists all pending changes in the catalog context.
     /// </summary>
     Task<int> SaveChangesAsync();

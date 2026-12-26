@@ -51,6 +51,7 @@ public static class OrderingBuilderExtensions
         bob.Services.TryAddScoped<CatalogService>();
         bob.Services.TryAddScoped<ICatalogManager>(sp => sp.GetRequiredService<CatalogService>());
         bob.Services.TryAddScoped<IReadOnlyCatalog>(sp => sp.GetRequiredService<CatalogService>());
+        bob.Services.TryAddScoped<ICatalogBatchStore>(sp => sp.GetRequiredService<CatalogService>());
 
         return bob;
     }

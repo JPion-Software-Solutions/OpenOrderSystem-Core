@@ -26,6 +26,7 @@ attach to products, media, the groups that organize all of these, and product sn
 | `IReadOnlyCatalog` | Read-only surface. Inject this anywhere that only needs lookups (e.g. the cart service). |
 | `ICatalogManager` | Extends `IReadOnlyCatalog` with mutations. Inject only where writes are needed (admin tooling). |
 | `CatalogService` | The single implementation of both. |
+| `ICatalogBatchStore` | Stores batches of changes with a start and an end (see [Catalog-Batches.md](Catalog-Batches.md)). |
 | `ICatalogDataContext` | The catalog `DbSet`s. `OosDbContext` implements it. |
 
 ## How it works
@@ -62,7 +63,7 @@ attach to products, media, the groups that organize all of these, and product sn
 Registered by `AddOosCatalogServices` (`Services/__BuilderExtensions/OrderingBuilderExtensions.cs`), which
 `AddOosOrderingServices` calls. It stands alone only for boot modes that need product data without ordering.
 It also builds the singleton `ICatalogTagRegistry` by scanning the loaded assemblies, so load plugins first.
-`CatalogService` is scoped, and `ICatalogManager` and `IReadOnlyCatalog` resolve to the same instance.
+`CatalogService` is scoped, and `ICatalogManager`, `IReadOnlyCatalog` and `ICatalogBatchStore` resolve to the same instance.
 
 ## Known issues
 

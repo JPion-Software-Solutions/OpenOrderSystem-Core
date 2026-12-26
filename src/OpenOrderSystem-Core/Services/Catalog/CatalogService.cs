@@ -11,7 +11,7 @@ using OpenOrderSystem.Core.Services.Catalog.Tags;
 
 namespace OpenOrderSystem.Core.Services.Catalog;
 
-public partial class CatalogService : ICatalogManager
+public partial class CatalogService : ICatalogManager, ICatalogBatchStore
 {
     private readonly IDbContextFactory<OosDbContext> _contextFactory;
     private readonly ICatalogTagRegistry _tags;

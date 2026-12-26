@@ -1,7 +1,7 @@
 # Catalog Batches
 
-A batch is a JSON file of catalog changes that are applied together, all or nothing, and can be undone. Batches can't be
-stored or scheduled yet, and there are no screens for them.
+A batch is a JSON file of catalog changes that are applied together, all or nothing, and can be undone. Batches can be
+stored with a start and an end, but nothing applies them on time yet, and there are no screens for them.
 
 **Source:** `Services/Catalog/Batches/` and `Services/Catalog/CatalogService.Batches.cs`  
 **Example:** [catalog-batch-example.json](catalog-batch-example.json) (a test keeps it valid)
@@ -42,7 +42,7 @@ batch is applied.
 `ValidationError` means the batch itself is wrong. `Conflict` means it doesn't match the catalog, and `Problems` lists
 every reason found. Nothing is saved in either case.
 
-- **The caller has to keep `Undo`.** It isn't stored anywhere.
+- **The caller has to keep `Undo`**, unless the batch is stored (see below).
 - **None of these check permissions.** The caller has to.
 - **An undo skips single fields, not whole entries.** A price changed since the batch was applied stays, and the item's
   other fields go back.
@@ -50,6 +50,35 @@ every reason found. Nothing is saved in either case.
 - **Undoing an add archives it.** An archived variant keeps its SKU.
 - **An undo has its own rules** (it can archive in an update), so pass it to `UndoBatch`, not `ApplyBatch`.
 - **Each product whose content changed gets one snapshot**, including products that use a changed option.
+
+## Storing batches
+
+`ICatalogBatchStore` keeps batches in the `CatalogBatches` table (`StoredCatalogBatch`). `CatalogService` implements it.
+
+| Method | What it does |
+|---|---|
+| `ScheduleBatch(schedule)` | Checks a batch and stores it with its name, start, optional end and author |
+| `ApplyStoredBatch(id)` | Applies it now, and stores its undo in the same transaction |
+| `EndStoredBatch(id)` | Undoes it now |
+| `CancelStoredBatch(id)` | Calls it off if it's waiting, or undoes it if it's applied |
+| `GetStoredBatches(statuses)` / `GetStoredBatchContent(id)` | The list, and one batch's changes |
+
+| Status | Meaning | Next |
+|---|---|---|
+| `Scheduled` | Waiting for its start | `Applied`, `Failed` or `Canceled` |
+| `Applied` | Its changes are in the catalog | `Ended` |
+| `Failed` | It didn't match the catalog, so nothing changed. The reasons are kept. | |
+| `Ended` | It was undone. What the undo left alone is kept. | |
+| `Canceled` | Called off before it was applied | |
+
+- **Nothing watches the clock yet.** Something has to call `ApplyStoredBatch` and `EndStoredBatch` when they're due.
+- **Each status can only be left once**, so a batch can't be applied twice.
+- **A database error leaves the batch as it was**, so it can be tried again.
+- **Scheduling refuses problems with adds, and only warns about the rest.** A price that doesn't match today may match by
+  the time the batch starts.
+- **Two batches that both end can't change the same variant's price at the same time.** Each undo would put back a price
+  the other one set. A price change without an end isn't checked, so a sale running over it can fail or skip.
+- **A stored batch can't be edited.** Cancel it and schedule a new one.
 
 ## Fields
 

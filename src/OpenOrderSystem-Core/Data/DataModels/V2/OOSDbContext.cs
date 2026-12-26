@@ -103,6 +103,11 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
     /// </summary>
     public DbSet<ProductSnapshot> ProductSnapshots  { get; set; }
 
+    /// <summary>
+    /// Batches of catalog changes: waiting, applied and finished ones.
+    /// </summary>
+    public DbSet<StoredCatalogBatch> CatalogBatches { get; set; }
+
     // -----------------------------
     // Devices (V2)
     // -----------------------------
@@ -277,6 +282,14 @@ public class OosDbContext : IdentityDbContext<OosUser>, IConfigurationStoreConte
         modelBuilder.Entity<Product>()
             .HasIndex(p => p.ArchivedUtc)
             .HasDatabaseName("IX_Product_ArchivedUtc");
+
+        // Finds what is due: scheduled batches by start, and applied ones by end.
+        modelBuilder.Entity<StoredCatalogBatch>()
+            .HasIndex(b => new { b.Status, b.StartUtc })
+            .HasDatabaseName("IX_CatalogBatch_Status_StartUtc");
+        modelBuilder.Entity<StoredCatalogBatch>()
+            .HasIndex(b => new { b.Status, b.EndUtc })
+            .HasDatabaseName("IX_CatalogBatch_Status_EndUtc");
 
         ConfigureTags<Product, ProductTag>(modelBuilder);
         ConfigureTags<Variant, VariantTag>(modelBuilder);
