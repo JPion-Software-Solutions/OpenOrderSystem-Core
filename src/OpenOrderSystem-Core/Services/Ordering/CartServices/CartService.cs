@@ -287,6 +287,9 @@ public class CartService : ICartService
             selected.Add(ToDraftOption(link, OptionSelectionState.Added, request.Quantity));
         }
 
+        if (await OverLimitReasonAsync(line.ProductName, links, selected) is { } overLimit)
+            return CartLookupResult.Rejected(lookup.Cart!, overLimit);
+
         line.SelectedOptions = selected;
 
         _logger.LogDebug("Cart '{CartId}' — set {Count} option(s) on line '{LineId}'.", cartId, selected.Count, lineId);
@@ -316,6 +319,26 @@ public class CartService : ICartService
         _logger.LogDebug("Cart '{CartId}' — metadata updated.", cartId);
 
         return await SaveDraftAsync(lookup.Cart!, draft);
+    }
+
+    /// <summary>
+    /// Says which option group has more on the line than it allows, or returns null. What a product comes with is always
+    /// fine, even if that is over the limit; only adding to it isn't.
+    /// </summary>
+    private async Task<string?> OverLimitReasonAsync(string productName, Dictionary<Guid, CatalogProductOptionDto> links, List<CartDraftOption> selected)
+    {
+        var chosen = selected.Where(o => o.SelectionState != OptionSelectionState.Removed)
+            .GroupBy(o => links[o.OptionId].Option?.GroupId)
+            .Where(g => g.Key is not null && g.Any(o => o.SelectionState == OptionSelectionState.Added))
+            .ToDictionary(g => g.Key!.Value, g => g.Count());
+        if (chosen.Count == 0) return null;
+
+        var groups = await _catalog.ListGroups(CatalogGroupType.Option);
+        // Without the limits there is no telling whether the choice is allowed.
+        if (!groups.IsSuccess) return "The options couldn't be checked. Please try again.";
+
+        var over = groups.Results.FirstOrDefault(g => g.MaxSelections is { } max && chosen.GetValueOrDefault(g.Id!.Value) > max);
+        return over is null ? null : $"{productName} can have up to {over.MaxSelections} from {over.Name}. Remove one to add another.";
     }
 
     /// <summary>

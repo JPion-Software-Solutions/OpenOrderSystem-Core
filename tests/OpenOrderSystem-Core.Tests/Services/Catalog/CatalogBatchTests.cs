@@ -258,6 +258,16 @@ public sealed class CatalogBatchTests
         Assert.Equal(["add[0].variants[0]"], Problems($"'add':[{{'type':'product','values':{{{Name}}},'variants':[{{{productId},{values}}}]}}]"));
     }
 
+    [Theory]
+    [InlineData("'add':[{'type':'optionGroup','values':{'Name':{'new':'Bread'},'MaxSelections':{'new':null}}}]")]
+    [InlineData("'add':[{'type':'optionGroup','values':{'Name':{'new':'Bread'},'MaxSelections':{'new':0}}}]", "add[0].values.MaxSelections.new")]
+    [InlineData("'add':[{'type':'optionGroup','values':{'Name':{'new':'Bread'}},'status':{'Hidden':{'new':'permanent'}}}]", "add[0].status")]
+    [InlineData("'add':[{'type':'optionGroup','values':{'Name':{'new':'Bread'}},'metadata':{'a':{'new':1}}}]", "add[0].metadata")]
+    [InlineData("'add':[{'type':'category','key':'c','values':{'Name':{'new':'C'}}},{'type':'option','relations':{'GroupKey':'c'},'values':{'Name':{'new':'Bun'}}}]", "add[1].relations.GroupKey")]
+    [InlineData("'remove':[{'type':'optionGroup','id':'7f8f4c1e-6d0b-4c37-9f42-0a3c5b1d2e01'}]", "remove[0]")]
+    public void Option_groups_only_allow_what_they_support(string sections, params string[] paths) =>
+        Assert.Equal(paths, Problems(sections));
+
     [Fact]
     public void New_categories_cant_be_inside_each_other()
     {

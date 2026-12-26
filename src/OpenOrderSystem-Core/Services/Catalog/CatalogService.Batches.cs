@@ -66,6 +66,7 @@ public partial class CatalogService
         private Dictionary<Guid, Product> _products = [];
         private Dictionary<Guid, Variant> _variants = [];
         private Dictionary<Guid, Option> _options = [];
+        private Dictionary<Guid, OptionGroup> _optionGroups = [];
         private Dictionary<(Guid Product, Guid Option), ProductOption> _links = [];
         private readonly Dictionary<(EntryType, string Field), HashSet<Guid>> _references = [];
 
@@ -77,6 +78,7 @@ public partial class CatalogService
         private readonly Dictionary<Product, string> _placedProducts = [];
         private readonly List<(Guid ProductId, string Path)> _editedProducts = [];
         private readonly Dictionary<ProductGroup, string> _archivedCategories = [];
+        private readonly Dictionary<OptionGroup, string> _removedOptionGroups = [];
 
         private readonly HashSet<Guid> _snapshotProducts = [];
         private readonly HashSet<Guid> _changedOptions = [];
@@ -100,6 +102,7 @@ public partial class CatalogService
             CheckPlacement();
             foreach (var (i, entry) in Removes.Index()) Remove(entry, $"remove[{i}]");
             await CheckArchivedCategoriesAsync();
+            await RemoveOptionGroupsAsync();
             await CheckSkusAsync();
             if (Problems.Count > 0) return;
             await SaveAsync();
@@ -141,6 +144,9 @@ public partial class CatalogService
             var optionIds = Targets(EntryType.Option).Concat(linkedOptionIds).Distinct().ToList();
             _options = await ctx.Options.Where(o => optionIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id);
 
+            var optionGroupIds = Targets(EntryType.OptionGroup);
+            _optionGroups = await ctx.OptionGroups.Where(g => optionGroupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id);
+
             var linkedProductIds = all.Where(e => e is { ProductId: not null, OptionId: not null }).Select(e => e.ProductId!.Value).Distinct().ToList();
             _links = await ctx.ProductOptions.Where(l => linkedProductIds.Contains(l.ProductId) && linkedOptionIds.Contains(l.OptionId))
                 .ToDictionaryAsync(l => (l.ProductId, l.OptionId));
@@ -172,6 +178,13 @@ public partial class CatalogService
                     _categories[id] = category;
                     SetNew(category, entry, EntryType.Category, path);
                     _placedCategories[category] = path;
+                    break;
+
+                case EntryType.OptionGroup:
+                    var optionGroup = new OptionGroup { Id = id };
+                    ctx.OptionGroups.Add(optionGroup);
+                    foreach (var (name, change) in entry.Values ?? [])
+                        CatalogBatchFields.Set(optionGroup, name, CatalogBatchFields.Read(CatalogBatchFields.For(EntryType.OptionGroup)[name].Kind, change.New));
                     break;
 
                 case EntryType.Option:
@@ -289,6 +302,18 @@ public partial class CatalogService
                 return;
             }
 
+            if (type == EntryType.OptionGroup)
+            {
+                if (!_optionGroups.TryGetValue(entry.Id!.Value, out var optionGroup))
+                {
+                    Problem(path, "This doesn't exist.");
+                    return;
+                }
+                UpdateValues(optionGroup, entry, type, undo, path);
+                Record(undo);
+                return;
+            }
+
             if (Find(type, entry.Id!.Value) is not { } entity)
             {
                 Problem(path, "This doesn't exist.");
@@ -376,8 +401,8 @@ public partial class CatalogService
                 else CatalogBatchFields.Set(entity, name, value);
             }
 
-            // A category's blank description reads as none.
-            object? Blank(object? value) => entity is ProductGroup && value is "" ? null : value;
+            // A group's blank description reads as none.
+            object? Blank(object? value) => entity is ProductGroup or OptionGroup && value is "" ? null : value;
         }
 
         private void UpdateStatuses(ICatalogEntry entity, CatalogBatchEntry entry, CatalogBatchEntry undo, string path)
@@ -465,6 +490,13 @@ public partial class CatalogService
                     Values = CatalogBatchFields.For(EntryType.ProductOption).Keys
                         .ToDictionary(f => f, f => new CatalogBatchChange { New = CatalogBatchFields.Write(CatalogBatchFields.Get(link, f)) })
                 });
+                return;
+            }
+
+            if (entry.Type == EntryType.OptionGroup)
+            {
+                // Only an undo gets here. If the group is gone already, that's what it wanted.
+                if (_optionGroups.TryGetValue(entry.Id!.Value, out var optionGroup)) _removedOptionGroups[optionGroup] = path;
                 return;
             }
 
@@ -587,6 +619,31 @@ public partial class CatalogService
                     again = true;
                 }
             } while (again);
+        }
+
+        /// <summary>
+        /// Deletes the option groups an undo takes back, except those that have been put to other use since. Options in
+        /// the trash don't keep a group, but have to let go of it.
+        /// </summary>
+        private async Task RemoveOptionGroupsAsync()
+        {
+            foreach (var (group, path) in _removedOptionGroups)
+            {
+                // Options this undo has moved are tracked, so they come back with the group they have now.
+                var members = (await ctx.Options.Where(o => o.GroupId == group.Id).ToListAsync())
+                    .Concat(_options.Values).Distinct().Where(o => o.GroupId == group.Id).ToList();
+                if (members.Any(o => o.ArchivedUtc is null) || await ctx.OptionGroups.AnyAsync(g => g.ParentId == group.Id))
+                {
+                    Problem(path, $"'{group.Name}' still has options or groups in it.");
+                    continue;
+                }
+                foreach (var option in members)
+                {
+                    option.GroupId = null;
+                    _changedOptions.Add(option.Id);
+                }
+                ctx.OptionGroups.Remove(group);
+            }
         }
 
         /// <summary>Checks that every new SKU is free, or is being given up by another variant in the batch.</summary>

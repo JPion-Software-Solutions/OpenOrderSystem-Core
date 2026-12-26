@@ -37,7 +37,10 @@ public enum CatalogBatchEntryType
     ProductOption,
 
     /// <summary>A product group.</summary>
-    Category
+    Category,
+
+    /// <summary>Can be added and updated, but not removed, since there is no trash for it.</summary>
+    OptionGroup
 }
 
 /// <summary>One thing a batch updates, adds or removes.</summary>
@@ -105,7 +108,7 @@ public sealed record CatalogBatchChange
 /// <summary>The names used in <see cref="CatalogBatchEntry.Relations"/>.</summary>
 public static class CatalogBatchRelations
 {
-    /// <summary>A product's category.</summary>
+    /// <summary>A product's category, or an option's group.</summary>
     public const string GroupKey = "GroupKey";
 
     /// <summary>A category's parent.</summary>

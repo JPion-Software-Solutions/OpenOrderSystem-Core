@@ -48,6 +48,11 @@ internal static class CatalogBatchFields
         {
             ["Name"] = Name, ["Description"] = Text, ["ParentId"] = Id,
             ["SortPriority"] = new(CatalogBatchFieldKind.Integer, Clearable: false), [IsArchived] = Archived
+        },
+        [EntryType.OptionGroup] = new()
+        {
+            ["Name"] = Name, ["Description"] = Text, ["SortPriority"] = new(CatalogBatchFieldKind.Integer, Clearable: false),
+            ["MaxSelections"] = new(CatalogBatchFieldKind.Integer, Min: 1)
         }
     };
 
@@ -117,10 +122,14 @@ internal static class CatalogBatchFields
         (ProductOption l, "DefaultState") => l.DefaultState,
         (ProductOption l, "PriceDeltaOverride") => l.PriceDeltaOverride,
         (ProductGroup g, "Name") => g.Name,
-        // Categories store "no description" as blank.
+        // Groups store "no description" as blank.
         (ProductGroup g, "Description") => g.Description.Length == 0 ? null : g.Description,
         (ProductGroup g, "ParentId") => g.ParentId,
         (ProductGroup g, "SortPriority") => g.SortPriority,
+        (OptionGroup g, "Name") => g.Name,
+        (OptionGroup g, "Description") => g.Description.Length == 0 ? null : g.Description,
+        (OptionGroup g, "SortPriority") => g.SortPriority,
+        (OptionGroup g, "MaxSelections") => g.MaxSelections,
         _ => throw new ArgumentOutOfRangeException(nameof(field), field, null)
     };
 
@@ -151,6 +160,10 @@ internal static class CatalogBatchFields
             case (ProductGroup g, "Description"): g.Description = (string?)value ?? string.Empty; break;
             case (ProductGroup g, "ParentId"): g.ParentId = (Guid?)value; break;
             case (ProductGroup g, "SortPriority"): g.SortPriority = (int)value!; break;
+            case (OptionGroup g, "Name"): g.Name = (string)value!; break;
+            case (OptionGroup g, "Description"): g.Description = (string?)value ?? string.Empty; break;
+            case (OptionGroup g, "SortPriority"): g.SortPriority = (int)value!; break;
+            case (OptionGroup g, "MaxSelections"): g.MaxSelections = (int?)value; break;
             default: throw new ArgumentOutOfRangeException(nameof(field), field, null);
         }
     }

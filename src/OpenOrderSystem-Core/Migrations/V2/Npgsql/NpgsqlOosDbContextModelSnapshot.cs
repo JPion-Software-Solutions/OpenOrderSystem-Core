@@ -411,6 +411,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("MaxSelections")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");

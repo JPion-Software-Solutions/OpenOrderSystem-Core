@@ -29,6 +29,8 @@ batch is applied.
   as not set.
 - **`IsArchived` can only go from true to false**, which restores something. Use a remove to archive it.
 - **A tag that is no longer declared can be removed**, but not added or changed.
+- **An option group can be added and updated, but not removed.** It has no trash to go to. Undoing an add deletes it,
+  unless other options have been put in it since.
 - **Variants and option links are only nested in a new product.** For an existing product they are entries of their own.
 
 ## Applying and undoing
@@ -47,7 +49,7 @@ every reason found. Nothing is saved in either case.
 - **An undo skips single fields, not whole entries.** A price changed since the batch was applied stays, and the item's
   other fields go back.
 - **An undo also changes items in the trash.** Otherwise one deleted during a sale would come back at the sale price.
-- **Undoing an add archives it.** An archived variant keeps its SKU.
+- **Undoing an add archives it**, except option groups, which are deleted. An archived variant keeps its SKU.
 - **An undo has its own rules** (it can archive in an update), so pass it to `UndoBatch`, not `ApplyBatch`.
 - **Each product whose content changed gets one snapshot**, including products that use a changed option.
 
@@ -93,8 +95,9 @@ every reason found. Nothing is saved in either case.
 |---|---|---|
 | `product` | `Name`\*, `Description`, `Keywords`, `CoverMediaId`, `AlbumId`, `GroupId`, `IsArchived` | `GroupKey` |
 | `variant` | `Name`\*, `Price`\*, `StrikePrice`, `Cost`, `Sku`, `Barcode`, `GroupId`, `IsArchived` | `ProductKey` (adds) |
-| `option` | `Name`\*, `PriceDelta`, `GroupId`, `IsArchived` | |
+| `option` | `Name`\*, `PriceDelta`, `GroupId`, `IsArchived` | `GroupKey` |
 | `productOption` | `DefaultState`, `PriceDeltaOverride` | `ProductKey`, `OptionKey` (adds) |
 | `category` | `Name`\*, `Description`, `ParentId`, `SortPriority`, `IsArchived` | `ParentKey` |
+| `optionGroup` | `Name`\*, `Description`, `SortPriority`, `MaxSelections` | |
 
 \* Required on an add.

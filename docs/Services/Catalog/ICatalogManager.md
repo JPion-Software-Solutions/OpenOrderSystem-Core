@@ -97,7 +97,7 @@ override) is done through `UpdateProduct`'s `Options` collection, not here.
 | Method | Behavior |
 |---|---|
 | `AddGroup(CatalogGroupDto, groupType)` | `Name` is required. `Description` defaults to empty, `SortPriority` to `0`. Returns the new group. |
-| `UpdateGroup(CatalogGroupDto, groupType, clear)` | `Id` is required. Partial update of name, description, parent and sort priority. Clear `Parent` to move it to the top level. A parent that doesn't exist, is archived, or is inside the group is a `ValidationError`. |
+| `UpdateGroup(CatalogGroupDto, groupType, clear)` | `Id` is required. Partial update of name, description, parent, sort priority and, for option groups, `MaxSelections`. Clear `Parent` to move it to the top level, and `MaxSelections` to remove the limit. A parent that doesn't exist, is archived, or is inside the group is a `ValidationError`. |
 | `DeleteGroup(CatalogGroupDto, groupType)` / `DeleteGroup(Guid, groupType)` | Hard delete of an option, media or variant group. `ValidationError` for product groups, which are archived. If the group still has members or child groups, the database is expected to reject the delete (optional FKs with no cascade) and you get `StorageError`. Empty the group first. |
 | `ArchiveProductGroup(Guid)` / `RestoreProductGroup(Guid)` | `Conflict` when archiving a group with active products or child groups, or restoring one whose parent is archived. A restored group comes back hidden. |
 

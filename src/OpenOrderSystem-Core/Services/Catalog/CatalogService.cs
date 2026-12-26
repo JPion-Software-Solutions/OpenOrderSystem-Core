@@ -665,6 +665,8 @@ public partial class CatalogService : ICatalogManager, ICatalogBatchStore
 
             if (ValidateStatus(group.Status, statusAllowed: groupType == CatalogGroupType.Product, stockAllowed: false) is { } statusError)
                 return FailGroup(statusError.Status, statusError.Message, groupType);
+            if (ValidateMaxSelections(group, groupType) is { } maxError)
+                return FailGroup(maxError.Status, maxError.Message, groupType);
 
             CatalogGroupDto dto;
             switch (groupType)
@@ -677,6 +679,7 @@ public partial class CatalogService : ICatalogManager, ICatalogBatchStore
                     break;
                 case CatalogGroupType.Option:
                     var optionGroup = NewGroup<OptionGroup, Option>(group);
+                    optionGroup.MaxSelections = group.MaxSelections;
                     ctx.OptionGroups.Add(optionGroup);
                     dto = ToGroupDto(optionGroup);
                     break;
@@ -703,8 +706,13 @@ public partial class CatalogService : ICatalogManager, ICatalogBatchStore
     {
         if (group.Id is null)
             return Fail(CatalogResultStatus.ValidationError, "Group.Id is required for update.");
-        if (ValidateClear(clear, (CatalogClearFields.Parent, group.ParentId.HasValue)) is { } clearError)
+        (CatalogClearFields, bool)[] clearable = groupType == CatalogGroupType.Option
+            ? [(CatalogClearFields.Parent, group.ParentId.HasValue), (CatalogClearFields.MaxSelections, group.MaxSelections.HasValue)]
+            : [(CatalogClearFields.Parent, group.ParentId.HasValue)];
+        if (ValidateClear(clear, clearable) is { } clearError)
             return clearError;
+        if (ValidateMaxSelections(group, groupType) is { } maxError)
+            return maxError;
         try
         {
             await using var ctx = await _contextFactory.CreateDbContextAsync();
@@ -1541,9 +1549,22 @@ public partial class CatalogService : ICatalogManager, ICatalogBatchStore
         if (dto.Name        is not null)              entity.Name         = dto.Name;
         if (dto.Description is not null)              entity.Description  = dto.Description;
         if (dto.SortPriority.HasValue)                entity.SortPriority = dto.SortPriority.Value;
+        if (entity is OptionGroup options)
+        {
+            if (clear.HasFlag(CatalogClearFields.MaxSelections)) options.MaxSelections = null;
+            if (dto.MaxSelections.HasValue)                      options.MaxSelections = dto.MaxSelections;
+        }
 
         return Ok();
     }
+
+    private static CatalogResult? ValidateMaxSelections(CatalogGroupDto group, CatalogGroupType type) => group.MaxSelections switch
+    {
+        null                                       => null,
+        _ when type != CatalogGroupType.Option     => Fail(CatalogResultStatus.ValidationError, "Only option groups limit how many can be chosen."),
+        < 1                                        => Fail(CatalogResultStatus.ValidationError, "MaxSelections must be 1 or more. Leave it empty for no limit."),
+        _                                          => null
+    };
 
     private static async Task<CatalogResult> RemoveGroup<TGroup>(DbSet<TGroup> set, OosDbContext ctx, Guid id)
         where TGroup : class
@@ -1644,7 +1665,7 @@ public partial class CatalogService : ICatalogManager, ICatalogBatchStore
         new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, ToStatusDto(g), g.ArchivedUtc);
 
     private static CatalogGroupDto ToGroupDto(OptionGroup g) =>
-        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority);
+        new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority, MaxSelections: g.MaxSelections);
 
     private static CatalogGroupDto ToGroupDto(MediaGroup g) =>
         new(g.Id, g.ParentId, g.Name, g.Description, g.SortPriority);

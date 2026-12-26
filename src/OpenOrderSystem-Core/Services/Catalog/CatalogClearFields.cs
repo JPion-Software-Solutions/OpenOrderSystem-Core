@@ -33,4 +33,7 @@ public enum CatalogClearFields
 
     /// <summary>Media.</summary>
     OriginalFileName = 1 << 6,
+
+    /// <summary>Option groups: allows any number of the options.</summary>
+    MaxSelections = 1 << 7,
 }

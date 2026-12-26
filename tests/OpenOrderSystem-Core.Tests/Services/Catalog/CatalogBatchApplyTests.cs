@@ -54,6 +54,8 @@ public sealed class CatalogBatchApplyTests : CatalogTestBase
         var products = await db.Products.AsNoTracking().ToListAsync();
         var rows = (await db.ProductGroups.AsNoTracking().ToListAsync())
             .Select(g => $"{g.Id} {g.Name}|{g.Description}|{g.ParentId}|{g.SortPriority}|{Status(g)}")
+            .Concat((await db.OptionGroups.AsNoTracking().ToListAsync())
+                .Select(g => $"{g.Id} {g.Name}|{g.Description}|{g.ParentId}|{g.SortPriority}|{g.MaxSelections}"))
             .Concat(products
                 .Select(p => $"{p.Id} {p.Name}|{p.Description}|{p.Keywords}|{p.CoverMediaId}|{p.AlbumId}|{p.GroupId}|{p.MetadataJson}|{Status(p)}|{TagsOf(p.Tags)}"))
             .Concat((await db.Variants.AsNoTracking().ToListAsync())
@@ -63,6 +65,61 @@ public sealed class CatalogBatchApplyTests : CatalogTestBase
             .Concat((await db.ProductOptions.AsNoTracking().ToListAsync())
                 .Select(l => $"{l.ProductId}+{l.OptionId} {l.DefaultState}|{l.PriceDeltaOverride:0.00}"));
         return string.Join("\n", rows.Order(StringComparer.Ordinal));
+    }
+
+    private const string Bread = "{'type':'optionGroup','key':'bread','values':{'Name':{'new':'Bread'},'SortPriority':{'new':10},'MaxSelections':{'new':1}}}";
+
+    [Fact]
+    public async Task An_option_group_is_added_filled_and_undone()
+    {
+        var bun = await AddOption("Bun");
+        var before = await Dump();
+
+        var applied = await Apply($"'update':[{{'type':'option','id':'{bun}','relations':{{'GroupKey':'bread'}}}}],'add':[{Bread}]");
+
+        var group = Assert.Single(Ok(await Catalog.ListGroups(CatalogGroupType.Option)).Results);
+        Assert.Equal(("Bread", 10, 1), (group.Name, group.SortPriority, group.MaxSelections));
+        Assert.Equal(group.Id, (await Row<Option>(bun)).GroupId);
+        Assert.Empty(await Undo(applied));
+        Assert.Equal(before, await Dump());
+    }
+
+    [Fact]
+    public async Task An_option_group_can_be_updated_and_put_back()
+    {
+        var id = Ok(await Catalog.AddGroup(NewGroup("Bread") with { MaxSelections = 1 }, CatalogGroupType.Option)).Results.Single().Id;
+        var before = await Dump();
+
+        await Refused($"'update':[{{'type':'optionGroup','id':'{id}','values':{{'MaxSelections':{{'previous':2,'new':3}}}}}}]", "update[0].values.MaxSelections");
+        var applied = await Apply($"'update':[{{'type':'optionGroup','id':'{id}','values':{{'MaxSelections':{{'previous':1,'new':null}},'Description':{{'previous':null,'new':'Pick any'}}}}}}]");
+
+        Assert.Null(Ok(await Catalog.ListGroups(CatalogGroupType.Option)).Results.Single().MaxSelections);
+        Assert.Empty(await Undo(applied));
+        Assert.Equal(before, await Dump());
+    }
+
+    [Fact]
+    public async Task Undoing_keeps_an_option_group_that_got_other_options()
+    {
+        var applied = await Apply($"'add':[{Bread}]");
+        var other = Ok(await Catalog.AddOption(new CatalogOptionDto(null, applied.AddedIds["bread"], "Rye", 0m))).Results.Single().Id!.Value;
+
+        Assert.Equal("remove[0]", Assert.Single(await Undo(applied)).Path);
+
+        Assert.Equal(applied.AddedIds["bread"], (await Row<Option>(other)).GroupId);
+    }
+
+    [Fact]
+    public async Task Undoing_removes_an_option_group_whose_own_options_go_to_the_trash()
+    {
+        var applied = await Apply($"'add':[{{'type':'option','key':'rye','relations':{{'GroupKey':'bread'}},'values':{{'Name':{{'new':'Rye'}}}}}},{Bread}]");
+
+        Assert.Empty(await Undo(applied));
+
+        Assert.Empty(Ok(await Catalog.ListGroups(CatalogGroupType.Option)).Results);
+        var rye = await Row<Option>(applied.AddedIds["rye"]);
+        Assert.NotNull(rye.ArchivedUtc);
+        Assert.Null(rye.GroupId);
     }
 
     private async Task<T> Row<T>(Guid id) where T : class, ICatalogEntry

@@ -58,8 +58,11 @@ These are metadata only; the service never touches files on disk.
 
 ## `CatalogGroupDto`
 
-`Id, ParentId, Name, Description, SortPriority, Status, ArchivedUtc`. The same shape is used for every group type; `Status` and
+`Id, ParentId, Name, Description, SortPriority, Status, ArchivedUtc, MaxSelections`. The same shape is used for every group type; `Status` and
 `ArchivedUtc` are only set for product groups. `Status` is used on add and ignored on update; use `SetProductGroupStatus`.
+
+`MaxSelections` is only for option groups: how many of the group's own options can be on one item, 1 or more. `null`
+means any number. The [cart](../Ordering/CartServices/ICartService.md) enforces it.
 
 ## `CatalogStatusDto`
 

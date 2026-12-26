@@ -89,6 +89,7 @@ public static class CatalogBatchValidator
 
             if (action == Action.Remove)
             {
+                if (type == EntryType.OptionGroup && !undoing) Problem(path, "A batch can't remove an option group.");
                 if (entry.Values is not null || entry.Relations is not null || entry.Status is not null || entry.Tags is not null
                     || entry.Metadata is not null || entry.Variants is not null || entry.Options is not null)
                     Problem(path, "A remove can't change anything else.");
@@ -199,6 +200,7 @@ public static class CatalogBatchValidator
                 (EntryType Target, string? Field)? relation = (name, type) switch
                 {
                     (CatalogBatchRelations.GroupKey, EntryType.Product) => (EntryType.Category, "GroupId"),
+                    (CatalogBatchRelations.GroupKey, EntryType.Option) => (EntryType.OptionGroup, "GroupId"),
                     (CatalogBatchRelations.ParentKey, EntryType.Category) => (EntryType.Category, "ParentId"),
                     (CatalogBatchRelations.ProductKey, EntryType.Variant or EntryType.ProductOption) when action == Action.Add => (EntryType.Product, null),
                     (CatalogBatchRelations.OptionKey, EntryType.ProductOption) when action == Action.Add => (EntryType.Option, null),
@@ -262,6 +264,7 @@ public static class CatalogBatchValidator
                     if (name == "Sku" && !_skus.Add(text)) Problem($"{at}.new", $"The SKU '{text}' is used more than once in this batch.");
                     break;
                 case CatalogBatchFieldKind.Money when value.GetDecimal() < field.Min:
+                case CatalogBatchFieldKind.Integer when value.GetInt32() < field.Min:
                     Problem($"{at}.new", $"This must be {field.Min} or more.");
                     break;
                 // Prices are stored with two, and one that gets rounded when it's saved can't be undone later.
@@ -285,9 +288,9 @@ public static class CatalogBatchValidator
 
         private void CheckStatus(CatalogBatchEntry entry, EntryType type, string path, Action action)
         {
-            if (entry.Status is not null && type == EntryType.ProductOption)
+            if (entry.Status is not null && type is (EntryType.ProductOption or EntryType.OptionGroup))
             {
-                Problem($"{path}.status", "Option links don't have statuses.");
+                Problem($"{path}.status", $"An {Name(type)} doesn't have statuses.");
                 return;
             }
             Changes(entry.Status, $"{path}.status", action, (name, change, at) =>
@@ -366,7 +369,7 @@ public static class CatalogBatchValidator
 
         private void CheckMetadata(CatalogBatchEntry entry, EntryType type, string path, Action action)
         {
-            if (entry.Metadata is not null && type is (EntryType.ProductOption or EntryType.Category))
+            if (entry.Metadata is not null && type is (EntryType.ProductOption or EntryType.Category or EntryType.OptionGroup))
             {
                 Problem($"{path}.metadata", "Only products, variants and options have metadata.");
                 return;
@@ -434,6 +437,11 @@ public static class CatalogBatchValidator
 
         private static Target? ToTarget(Guid? id, string? key) => id is null && key is null ? null : new Target(id, key);
 
-        private static string Name(EntryType type) => type == EntryType.ProductOption ? "option link" : type.ToString().ToLowerInvariant();
+        private static string Name(EntryType type) => type switch
+        {
+            EntryType.ProductOption => "option link",
+            EntryType.OptionGroup   => "option group",
+            _                       => type.ToString().ToLowerInvariant()
+        };
     }
 }

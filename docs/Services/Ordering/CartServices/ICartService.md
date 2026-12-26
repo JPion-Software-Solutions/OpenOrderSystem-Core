@@ -78,6 +78,12 @@ when it is `Removed`; `Included` and `Added` both just mean "I want this".
 Also `Rejected` when: an added option is `OutOfStock`, `Disabled` or `Hidden`; an option appears twice; a
 quantity is negative; or the product has since been archived. Nothing is changed when a call is rejected.
 
+Also `Rejected` when an option is added to a group that would then have more than its `MaxSelections` on the line:
+
+- Included options count until they are removed, so a swap has to remove one and add the other in the same call.
+- Quantities don't count. Extra cheese is one choice.
+- What the product comes with is always allowed, even if that is over the limit.
+
 Option `Quantity` is stored but doesn't affect price. "Extra" currently costs the same as standard.
 
 ## Order-level metadata
