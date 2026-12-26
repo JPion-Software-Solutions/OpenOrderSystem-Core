@@ -124,7 +124,8 @@ public class CartService : ICartService
         if (quantity < 1)
             return CartLookupResult.Rejected(lookup.Cart!, "Quantity must be at least 1.");
 
-        var productResult = await _catalog.FindProduct(productId, ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions);
+        var productResult = await _catalog.FindProduct(productId,
+            ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden);
         var product = productResult.Results.SingleOrDefault();
         var variant = product?.Variants?.FirstOrDefault(v => v.Id == variantId);
 
@@ -137,6 +138,8 @@ public class CartService : ICartService
 
         if (UnavailableReason(product) is { } reason)
             return CartLookupResult.Rejected(lookup.Cart!, reason);
+        if (variant.Flags is { } variantFlags && variantFlags.HasFlag(VariantFlags.Hidden))
+            return CartLookupResult.Rejected(lookup.Cart!, $"{product.Name} ({variant.Name}) is not available.");
 
         var draft = DeserializeDraft(lookup.Cart!);
 
@@ -240,7 +243,7 @@ public class CartService : ICartService
             return CartLookupResult.Rejected(lookup.Cart!, "Option quantity cannot be negative.");
 
         // Selection state and pricing come from the product's option links, never from the request.
-        var productResult = await _catalog.FindProduct(line.ProductId, ProductLocatorFlags.IncludeOptions);
+        var productResult = await _catalog.FindProduct(line.ProductId, ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeHidden);
         var product = productResult.Results.SingleOrDefault();
         if (!productResult.IsSuccess || product is null)
             return CartLookupResult.Rejected(lookup.Cart!, $"{line.ProductName} is no longer available.");
@@ -333,7 +336,7 @@ public class CartService : ICartService
     private static string? UnavailableReason(CatalogProductDto product) => product.Flags switch
     {
         { } f when f.HasFlag(ProductFlags.OutOfStock) => $"{product.Name} is out of stock.",
-        { } f when f.HasFlag(ProductFlags.Hidden)     => $"{product.Name} is not available.",
+        { } f when f.HasFlag(ProductFlags.Hidden) || product.HiddenByGroup == true => $"{product.Name} is not available.",
         _ => null
     };
 

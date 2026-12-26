@@ -7,9 +7,13 @@ never throws (see [Results-Flags-And-Enums.md](Results-Flags-And-Enums.md)).
 
 ## Conventions
 
-- **Archived products are invisible by default.** Every product read excludes archived products unless
-  `ProductLocatorFlags.IncludeArchived` is set; without it they behave as if they don't exist.
-  `FindVariant` never returns variants of archived products.
+- **Hidden and archived items are left out by default**, as if they didn't exist. Product reads include them with
+  `ProductLocatorFlags.IncludeHidden` and `IncludeArchived`, which also apply to the variants and options in the
+  products returned. Variant, option and group reads take a `CatalogVisibility` with the same two choices.
+- **A hidden category hides everything under it**, at any depth, without changing the flags of what's in it.
+  `HiddenByGroup` on a product says that's why it's hidden.
+- **Staff pages need `IncludeHidden`**, above all before an edit: `UpdateProduct` archives or unlinks whatever isn't
+  sent back.
 
 - **Single-item finders** (`FindProduct`, `FindVariant`, `FindOption`, `FindMedia`, `FindGroup`)
   return `Status = NotFound` (so `IsSuccess == false`) and empty `Results` when nothing matches.
@@ -23,8 +27,7 @@ never throws (see [Results-Flags-And-Enums.md](Results-Flags-And-Enums.md)).
 ## Products
 
 All product reads take `ProductLocatorFlags` (default `None`) to choose which related data is
-loaded. Without flags you get only the product's own scalar fields. `CatalogProductGroup` is currently
-always `null` on reads (see the [catalog README](README.md#known-issues)).
+loaded. Without flags you get only the product's own scalar fields and its `CatalogProductGroup`.
 `WithFlags` on the result echoes the flags that were used.
 
 | Method | Behavior |
@@ -44,7 +47,8 @@ always `null` on reads (see the [catalog README](README.md#known-issues)).
 | `IncludeMedia` | `CoverMedia`, `MediaAlbum` |
 | `IncludeMetadata` | `Metadata` |
 | `IncludeSnapshot` | `CurrentSnapshot`, the most recent snapshot, including its `Id` |
-| `IncludeArchived` | Doesn't add a field. Includes archived products in the results (`IsArchived` is always populated) |
+| `IncludeArchived` | Doesn't add a field. Includes archived products, variants and options (`IsArchived` and `ArchivedUtc` tell them apart) |
+| `IncludeHidden` | Doesn't add a field. Includes hidden products, variants and options, and products in hidden categories |
 
 > Ordering uses `FindProduct(id, IncludeSnapshot)` to get the snapshot ID to stamp onto `OrderLine`. See [Product-Snapshots.md](Product-Snapshots.md).
 
@@ -52,7 +56,7 @@ always `null` on reads (see the [catalog README](README.md#known-issues)).
 
 | Method | Behavior |
 |---|---|
-| `FindVariant(Guid id)` | Looks up a single variant by ID. The result includes `ProductId` so you can find its parent product. Returns `NotFound` if the parent product is archived. |
+| `FindVariant(Guid id, visibility)` | Looks up a single variant by ID. The result includes `ProductId` so you can find its parent product. A variant of a hidden or archived product counts as hidden or archived itself. |
 
 There is no variant-by-name or variant-by-group lookup. To list a product's variants, use
 `FindProduct(id, IncludeVariants)`.
@@ -65,10 +69,10 @@ the price an option has on a particular product, read the product with `IncludeO
 
 | Method | Behavior |
 |---|---|
-| `FindOption(Guid id)` | Looks up an option by ID. |
-| `FindOption(string name)` | Looks up an option by exact name, returning the first match. |
-| `FindOptions(Guid groupId)` | Returns the options directly in that group. Child groups are **not** included. |
-| `FindOptions(string groupName)` | Returns the options in every option group with that name. Child groups are not included. |
+| `FindOption(Guid id, visibility)` | Looks up an option by ID. |
+| `FindOption(string name, visibility)` | Looks up an option by exact name, returning the first match. |
+| `FindOptions(Guid groupId, visibility)` | Returns the options directly in that group. Child groups are **not** included. |
+| `FindOptions(string groupName, visibility)` | Returns the options in every option group with that name. Child groups are not included. |
 
 ## Media
 
@@ -81,11 +85,11 @@ the price an option has on a particular product, read the product with `IncludeO
 
 ## Groups
 
-`groupType` selects which group table is searched: `Product`, `Option` or `Media`. Variant groups
-can't be looked up here yet (see the [catalog README](README.md#known-issues)). `GroupType` on the
-result echoes the type you asked for.
+`groupType` selects which group table is searched: `Product`, `Option`, `Media` or
+`Variant`. `GroupType` on the result echoes the type you asked for. Only product groups can be hidden or archived.
 
 | Method | Behavior |
 |---|---|
-| `FindGroup(Guid id, groupType)` | Looks up a single group by ID. |
-| `FindGroups(string name, groupType)` | Returns every group of that type with the exact name. |
+| `FindGroup(Guid id, groupType, visibility)` | Looks up a single group by ID. |
+| `FindGroups(string name, groupType, visibility)` | Returns every group of that type with the exact name. |
+| `ListGroups(groupType, visibility)` | Returns every group of that type as a flat list, ordered by `SortPriority`, then name. |

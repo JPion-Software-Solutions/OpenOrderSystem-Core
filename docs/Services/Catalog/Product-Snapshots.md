@@ -16,7 +16,7 @@ customer's actual selections are frozen onto `OrderLine` from the cart.
 | `ProductId` | The product this captures. |
 | `PreviousSnapshotId` | The snapshot it replaced, forming a per-product history chain. `null` for the first snapshot. |
 | `SchemaVersion` | Shape of `SnapshotJson`. Currently `1`. |
-| `SnapshotJson` | `CatalogProductDto` serialized with variants, media, metadata and option links. `CurrentSnapshot`, `IsArchived`, `Flags` and `FlagStates` inside it are always null. |
+| `SnapshotJson` | `CatalogProductDto` serialized with variants, media, metadata and option links. `CurrentSnapshot`, `IsArchived`, `Flags`, `FlagStates` and `CatalogProductGroup` inside it are always null. Hidden variants and options are included; archived ones aren't. |
 | `SnapshotHash` | SHA-256 (hex) of `SnapshotJson`. |
 | `CreatedUtc` | When the snapshot was written. The latest one by this time is the "current" snapshot. |
 
@@ -29,8 +29,9 @@ A snapshot is staged in the **same save** as the change that caused it, so the t
 | `AddProduct` | Always (the first one) |
 | `UpdateProduct` | Only if the resulting graph hashes differently from the current snapshot |
 | `UpdateVariantGroupPricing` | One per affected product (archived products included), again only if it changed |
+| `ArchiveVariant` / `RestoreVariant` | Yes: archived variants aren't in the snapshot |
 | `ArchiveProduct` / `RestoreProduct` | Never. Archive state is lifecycle, not content |
-| `UpdateProductFlags` | Never. Flags are operational state, not content |
+| `UpdateProductFlags` / `UpdateVariantFlags` / `UpdateProductGroupFlags` | Never. Flags are operational state, not content |
 
 **Deduplication:** if the new JSON hashes the same as the latest snapshot, nothing is written.
 Repeated no-op saves don't grow the history.
@@ -40,7 +41,7 @@ Repeated no-op saves don't grow the history.
 These change data that appears in snapshots but **don't** create a new one, so the current
 snapshot can go stale:
 
-- `UpdateOption` and `DeleteOption` (option name, global price, flags; links removed by cascade)
+- `UpdateOption`, `ArchiveOption` and `RestoreOption`
 - `UpdateMedia` (cover media details)
 - Group changes
 
@@ -60,9 +61,3 @@ open design question.
 
 Ordering never creates snapshots. What happens when a product has no snapshot at order time is an
 open design question. In practice it shouldn't happen, because `AddProduct` always writes one.
-
-## Known issues
-
-- **Cover media and album can be stale in a snapshot.** When `UpdateProduct` changes `CoverMedia`
-  or `MediaAlbum`, only the ID is set. The snapshot is taken before EF updates the loaded media to
-  match, so the snapshot likely records the previous media.

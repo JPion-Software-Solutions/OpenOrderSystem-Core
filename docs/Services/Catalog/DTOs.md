@@ -10,25 +10,28 @@ means "unchanged" or "clear" depends on the method (see
 | Field | Read | Write |
 |---|---|---|
 | `Id` | Product ID | Required for update and delete; ignored on add |
-| `Name`, `Description`, `Keywords` | Always populated | Null = unchanged (update). `Name` is required on add |
-| `Metadata` | With `IncludeMetadata` | Keys are merged into the existing metadata |
+| `Name`, `Description`, `Keywords` | Always populated | Null = unchanged (update); use `clear` to empty one. `Name` is required on add |
+| `Metadata` | With `IncludeMetadata` | Keys are merged into the existing metadata; a JSON `null` removes the key |
 | `Variants` | With `IncludeVariants` | Full-set sync ([rules](Product-Variant-And-Option-Sync.md)) |
 | `Options` | With `IncludeOptions` | Full-set sync of option links ([rules](Product-Variant-And-Option-Sync.md)) |
 | `CoverMedia` | With `IncludeMedia` | Only `.Id` is used |
 | `MediaAlbum` | With `IncludeMedia` (a media group) | Only `.Id` is used |
-| `CatalogProductGroup` | Currently always null ([known issue](README.md#known-issues)) | Only `.Id` is used |
+| `CatalogProductGroup` | Always populated when the product has one | Only `.Id` is used |
 | `CurrentSnapshot` | With `IncludeSnapshot` | Ignored |
 | `IsArchived` | Always populated | Ignored. Use `ArchiveProduct` / `RestoreProduct` |
-| `Flags` | Always populated (`ProductFlags` bitmask, for backend code) | Ignored. Use `UpdateProductFlags` |
+| `ArchivedUtc` | When it was archived, if it is | Ignored |
+| `HiddenByGroup` | Always populated: whether its category, or one above it, is hidden | Ignored |
+| `Flags` | Always populated (`ProductFlags` bitmask, for backend code) | Used on add; ignored on update. Use `UpdateProductFlags` |
 | `FlagStates` | Always populated: every named flag (all except `None`) as `name → bool`, e.g. `{ "OutOfStock": false, "Hidden": false, "IsPromoted": true, … }`. Intended for frontends, so they never decode the bitmask | Ignored |
 
 ## `CatalogVariantDto`
 
-`Id, GroupId, ProductId, Name, Price, StrikePrice, Cost, Sku, Barcode, Metadata`
+`Id, GroupId, ProductId, Name, Price, StrikePrice, Cost, Sku, Barcode, Metadata, Flags, ArchivedUtc`
 
 - `Price` is the selling price. `StrikePrice` is an optional "was" price for display. `Cost` is internal.
 - `Barcode` is a `Variant.BarcodeRecord(BarcodeSymbology Symbology, string Code)`.
 - `GroupId` refers to a variant group (used for bulk pricing).
+- `Flags` is used for a new variant and ignored for an existing one; use `UpdateVariantFlags`. `ArchivedUtc` is read-only.
 - When written through `UpdateProduct`, each entry is **full state** ([rules](Product-Variant-And-Option-Sync.md#rule-3-each-entry-is-full-state)).
 
 ## `CatalogProductOptionDto`
@@ -46,7 +49,7 @@ The link between a product and an option.
 
 ## `CatalogOptionDto`
 
-`Id, GroupId, Name, PriceDelta, Flags`. The option itself. `PriceDelta` is the global default price; products can override it through their links.
+`Id, GroupId, Name, PriceDelta, Flags, Metadata, ArchivedUtc`. The option itself. `PriceDelta` is the global default price; products can override it through their links.
 
 ## `CatalogMediaDto`
 
@@ -55,7 +58,8 @@ These are metadata only; the service never touches files on disk.
 
 ## `CatalogGroupDto`
 
-`Id, ParentId, Name, Description, SortPriority`. The same shape is used for product, option and media groups.
+`Id, ParentId, Name, Description, SortPriority, Flags, ArchivedUtc`. The same shape is used for every group type; `Flags` and
+`ArchivedUtc` are only set for product groups. `Flags` is used on add and ignored on update; use `UpdateProductGroupFlags`.
 
 ## `CatalogProductSnapshotDto`
 

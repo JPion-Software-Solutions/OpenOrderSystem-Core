@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 
 namespace OpenOrderSystem.Core.Services.Catalog.Dto;
@@ -13,4 +14,6 @@ public record CatalogVariantDto(
     decimal? Cost,
     string? Sku,
     Variant.BarcodeRecord? Barcode,
-    IReadOnlyDictionary<string, JsonElement>? Metadata);
+    IReadOnlyDictionary<string, JsonElement>? Metadata,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VariantFlags? Flags = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ArchivedUtc = null);

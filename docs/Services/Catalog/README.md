@@ -35,8 +35,10 @@ attach to products, media, the groups that organize all of these, and product sn
   (see [Results-Flags-And-Enums.md](Results-Flags-And-Enums.md)).
 - **DTOs in, DTOs out.** Callers never see EF entities. All DTO fields are nullable so one record shape
   serves both as a full read result and as a partial update payload.
-- **Products are archived, never deleted.** Archived products are hidden from every read unless
-  `ProductLocatorFlags.IncludeArchived` is set (see [ICatalogManager.md](ICatalogManager.md#archiving-products)).
+- **Products, variants, options and product groups are archived, never deleted.** Archived items are left out of every
+  read unless it asks for them (see [ICatalogManager.md](ICatalogManager.md#archiving-products)).
+- **Hiding is separate and temporary.** Hidden items are also left out of reads by default (see
+  [IReadOnlyCatalog.md](IReadOnlyCatalog.md#conventions)).
 - **Snapshots are catalog-owned.** Product snapshots are written as a side effect of product
   mutations; no other service creates them (see [Product-Snapshots.md](Product-Snapshots.md)).
 
@@ -46,7 +48,7 @@ attach to products, media, the groups that organize all of these, and product sn
 |---|---|
 | `Product` | Name, description, keywords, metadata, cover media, media album, product group, `Flags`, `ArchivedUtc` (indexed; null while active). |
 | `Variant` | Belongs to exactly one product. Holds price, strike price, cost, SKU (unique when set), barcode, metadata, optional variant group, `VariantFlags`, `ArchivedUtc`. |
-| `Option` | Independent of products. Holds a global `PriceDelta`, `OptionFlags` and `ArchivedUtc`. |
+| `Option` | Independent of products. Holds a global `PriceDelta`, `OptionFlags`, metadata and `ArchivedUtc`. |
 | `ProductOption` | Join between a product and an option: `DefaultState` (Optional/Included) and an optional `PriceDeltaOverride`. Composite key `(ProductId, OptionId)`. |
 | `Media` | File metadata (path, MIME type, size, hash, metadata). |
 | `ProductGroup` / `OptionGroup` / `MediaGroup` / `VariantGroup` | Tree-shaped groups (`ParentId`, `SortPriority`), all implementing `IGroupable`. Membership is optional: a member's `GroupId` may be null. Variant groups can span products, which is what bulk pricing uses. Product groups also have `ProductGroupFlags` and `ArchivedUtc`. |
@@ -60,14 +62,5 @@ Registered by `AddOosCatalogServices` (`Services/__BuilderExtensions/OrderingBui
 
 ## Known issues
 
-- **`CatalogProductGroup` is always `null` on product reads.** `BuildProductQuery` never includes
-  `Product.Group` and lazy loading is not enabled, so the group is never mapped. `GroupId` is stored correctly.
-- **Variant groups cannot be managed.** `CatalogGroupType` has no `Variant` member, so variant groups
-  cannot be created, updated, deleted or found through the service. Bulk pricing by variant group works.
-- **Only products can be archived or hidden through the service.** Variants, options and product groups have
-  `ArchivedUtc`, and variants and product groups have a `Hidden` flag, but nothing reads or sets them yet: deletes
-  are still real deletes. (An option's existing `Hidden` flag does work.)
 - **Option and media changes do not re-snapshot.** See [Product-Snapshots.md](Product-Snapshots.md#when-snapshots-are-not-created).
-- **`AddOption`, `AddMedia` and `AddGroup` return no ID.** The caller cannot learn the new identifier.
-- **Partial updates cannot clear values.** In option, media, group and product-level updates, `null`
-  means "unchanged", so nullable fields (e.g. a group's `ParentId`) can never be reset to null.
+- **Bulk pricing can't clear a strike price.** In `UpdateVariantGroupPricing`, null means "unchanged".

@@ -27,7 +27,8 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogProductQueryResult> AddProduct(CatalogProductDto product);
 
     /// <summary>
-    /// Updates an existing product using the supplied DTO. Null product fields are left unchanged.
+    /// Updates an existing product using the supplied DTO. Null product fields are left unchanged;
+    /// use the clear parameter to empty one. A metadata key set to a JSON null is removed.
     /// </summary>
     /// <remarks>
     /// <para><see cref="CatalogProductDto.Variants"/> and <see cref="CatalogProductDto.Options"/> are
@@ -35,7 +36,9 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// as the complete set for the product:</para>
     /// <list type="bullet">
     /// <item><description>Variants with an <see cref="CatalogVariantDto.Id"/> belonging to this product are updated;
-    /// variants without an Id are created; existing variants absent from the set are deleted. An Id that does
+    /// variants without an Id are created; existing variants absent from the set are archived, hidden ones included,
+    /// so load the product with <see cref="ProductLocatorFlags.IncludeHidden"/> before editing it. An archived variant
+    /// in the set is updated and stays archived. An Id that does
     /// not belong to this product fails the whole update.</description></item>
     /// <item><description>Each variant entry is its <b>full state</b>: a <see langword="null"/>
     /// <see cref="CatalogVariantDto.StrikePrice"/>, <see cref="CatalogVariantDto.Cost"/>,
@@ -51,9 +54,10 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// </remarks>
     /// <param name="product">The product data to apply. <see cref="CatalogProductDto.Id"/> must be set
     /// to identify the target record.</param>
+    /// <param name="clear">Fields to reset to empty.</param>
     /// <returns>A <see cref="CatalogProductQueryResult"/> containing the updated product with its variants and
     /// option links, or a failure result.</returns>
-    Task<CatalogProductQueryResult> UpdateProduct(CatalogProductDto product);
+    Task<CatalogProductQueryResult> UpdateProduct(CatalogProductDto product, CatalogClearFields clear = CatalogClearFields.None);
 
     /// <summary>
     /// Archives the product identified by <see cref="CatalogProductDto.Id"/> in the supplied DTO.
@@ -103,6 +107,35 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogProductQueryResult> UpdateProductFlags(Guid productId, ProductFlags set = ProductFlags.None, ProductFlags clear = ProductFlags.None);
 
     // -------------------------
+    // Variants
+    // -------------------------
+
+    /// <summary>
+    /// Archives one variant without sending its product's whole variant list, and snapshots the product. The variant
+    /// keeps its SKU. Archiving an already archived variant succeeds without change.
+    /// </summary>
+    /// <param name="variantId">The unique identifier of the variant to archive.</param>
+    /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the variant, or a failure result.</returns>
+    Task<CatalogVariantQueryResult> ArchiveVariant(Guid variantId);
+
+    /// <summary>
+    /// Restores an archived variant and snapshots its product. Restoring one that is not archived succeeds without change.
+    /// </summary>
+    /// <param name="variantId">The unique identifier of the variant to restore.</param>
+    /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the variant, or a failure result.</returns>
+    Task<CatalogVariantQueryResult> RestoreVariant(Guid variantId);
+
+    /// <summary>
+    /// Sets and/or clears <see cref="VariantFlags"/> bits on a variant. Bits named in neither mask are left as they
+    /// are, and no snapshot is written. This is the only way to change an existing variant's flags.
+    /// </summary>
+    /// <param name="variantId">The unique identifier of the variant.</param>
+    /// <param name="set">Bits to turn on.</param>
+    /// <param name="clear">Bits to turn off. Must not overlap <paramref name="set"/>.</param>
+    /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the variant, or a failure result.</returns>
+    Task<CatalogVariantQueryResult> UpdateVariantFlags(Guid variantId, VariantFlags set = VariantFlags.None, VariantFlags clear = VariantFlags.None);
+
+    // -------------------------
     // Options
     // -------------------------
 
@@ -111,30 +144,32 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// </summary>
     /// <param name="option">The option data to persist. <see cref="CatalogOptionDto.Id"/> is ignored if set;
     /// a new identifier is assigned by the store.</param>
-    /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> AddOption(CatalogOptionDto option);
+    /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the new item with its assigned identifier, or a failure result.</returns>
+    Task<CatalogOptionQueryResult> AddOption(CatalogOptionDto option);
 
     /// <summary>
-    /// Updates an existing option using the supplied DTO. Null fields are left unchanged.
+    /// Updates an existing option using the supplied DTO. Null fields are left unchanged; use the clear parameter to empty one.
     /// </summary>
     /// <param name="option">The option data to apply. <see cref="CatalogOptionDto.Id"/> must be set
     /// to identify the target record.</param>
+    /// <param name="clear">Fields to reset to empty.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> UpdateOption(CatalogOptionDto option);
+    Task<CatalogResult> UpdateOption(CatalogOptionDto option, CatalogClearFields clear = CatalogClearFields.None);
 
     /// <summary>
-    /// Deletes the option identified by <see cref="CatalogOptionDto.Id"/> in the supplied DTO.
+    /// Archives an option: it is left out of reads and products, but its links to products are kept, so restoring it
+    /// puts it back on them. Archiving an already archived option succeeds without change.
     /// </summary>
-    /// <param name="option">DTO whose <see cref="CatalogOptionDto.Id"/> identifies the option to delete.</param>
-    /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> DeleteOption(CatalogOptionDto option);
+    /// <param name="optionId">The unique identifier of the option to archive.</param>
+    /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the option, or a failure result.</returns>
+    Task<CatalogOptionQueryResult> ArchiveOption(Guid optionId);
 
     /// <summary>
-    /// Deletes the option with the specified identifier.
+    /// Restores an archived option. Restoring one that is not archived succeeds without change.
     /// </summary>
-    /// <param name="optionId">The unique identifier of the option to delete.</param>
-    /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> DeleteOption(Guid optionId);
+    /// <param name="optionId">The unique identifier of the option to restore.</param>
+    /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the option, or a failure result.</returns>
+    Task<CatalogOptionQueryResult> RestoreOption(Guid optionId);
 
     // -------------------------
     // Media
@@ -145,16 +180,17 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// </summary>
     /// <param name="media">The media data to persist. <see cref="CatalogMediaDto.Id"/> is ignored if set;
     /// a new identifier is assigned by the store.</param>
-    /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> AddMedia(CatalogMediaDto media);
+    /// <returns>A <see cref="CatalogMediaQueryResult"/> containing the new item with its assigned identifier, or a failure result.</returns>
+    Task<CatalogMediaQueryResult> AddMedia(CatalogMediaDto media);
 
     /// <summary>
-    /// Updates an existing media item using the supplied DTO. Null fields are left unchanged.
+    /// Updates an existing media item using the supplied DTO. Null fields are left unchanged; use the clear parameter to empty one.
     /// </summary>
     /// <param name="media">The media data to apply. <see cref="CatalogMediaDto.Id"/> must be set
     /// to identify the target record.</param>
+    /// <param name="clear">Fields to reset to empty.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> UpdateMedia(CatalogMediaDto media);
+    Task<CatalogResult> UpdateMedia(CatalogMediaDto media, CatalogClearFields clear = CatalogClearFields.None);
 
     /// <summary>
     /// Deletes the media item identified by <see cref="CatalogMediaDto.Id"/> in the supplied DTO.
@@ -180,17 +216,18 @@ public interface ICatalogManager : IReadOnlyCatalog
     /// <param name="group">The group data to persist. <see cref="CatalogGroupDto.Id"/> is ignored if set;
     /// a new identifier is assigned by the store.</param>
     /// <param name="groupType">The catalog entity type this group will organize.</param>
-    /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> AddGroup(CatalogGroupDto group, CatalogGroupType groupType);
+    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the new item with its assigned identifier, or a failure result.</returns>
+    Task<CatalogGroupQueryResult> AddGroup(CatalogGroupDto group, CatalogGroupType groupType);
 
     /// <summary>
-    /// Updates an existing group using the supplied DTO. Null fields are left unchanged.
+    /// Updates an existing group using the supplied DTO. Null fields are left unchanged; use the clear parameter to empty one.
     /// </summary>
     /// <param name="group">The group data to apply. <see cref="CatalogGroupDto.Id"/> must be set
     /// to identify the target record.</param>
     /// <param name="groupType">The catalog entity type of the group being updated.</param>
+    /// <param name="clear">Fields to reset to empty.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
-    Task<CatalogResult> UpdateGroup(CatalogGroupDto group, CatalogGroupType groupType);
+    Task<CatalogResult> UpdateGroup(CatalogGroupDto group, CatalogGroupType groupType, CatalogClearFields clear = CatalogClearFields.None);
 
     /// <summary>
     /// Deletes the group identified by <see cref="CatalogGroupDto.Id"/> in the supplied DTO.
@@ -201,12 +238,39 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogResult> DeleteGroup(CatalogGroupDto group, CatalogGroupType groupType);
 
     /// <summary>
-    /// Deletes the group with the specified identifier.
+    /// Deletes the option, media or variant group with the specified identifier. Product groups can't be deleted;
+    /// use <see cref="ArchiveProductGroup"/>.
     /// </summary>
     /// <param name="groupId">The unique identifier of the group to delete.</param>
     /// <param name="groupType">The catalog entity type of the group being deleted.</param>
     /// <returns>A <see cref="CatalogResult"/> indicating success or failure.</returns>
     Task<CatalogResult> DeleteGroup(Guid groupId, CatalogGroupType groupType);
+
+    /// <summary>
+    /// Archives a product group. Fails with <see cref="CatalogResultStatus.Conflict"/> while it still has active
+    /// products or child groups. Product groups are never deleted.
+    /// </summary>
+    /// <param name="groupId">The unique identifier of the product group to archive.</param>
+    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the group, or a failure result.</returns>
+    Task<CatalogGroupQueryResult> ArchiveProductGroup(Guid groupId);
+
+    /// <summary>
+    /// Restores an archived product group. Fails with <see cref="CatalogResultStatus.Conflict"/> if its parent is
+    /// still archived.
+    /// </summary>
+    /// <param name="groupId">The unique identifier of the product group to restore.</param>
+    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the group, or a failure result.</returns>
+    Task<CatalogGroupQueryResult> RestoreProductGroup(Guid groupId);
+
+    /// <summary>
+    /// Sets and/or clears <see cref="ProductGroupFlags"/> bits on a product group. Hiding a group hides everything
+    /// in it without changing the flags of its products or child groups.
+    /// </summary>
+    /// <param name="groupId">The unique identifier of the product group.</param>
+    /// <param name="set">Bits to turn on.</param>
+    /// <param name="clear">Bits to turn off. Must not overlap <paramref name="set"/>.</param>
+    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the group, or a failure result.</returns>
+    Task<CatalogGroupQueryResult> UpdateProductGroupFlags(Guid groupId, ProductGroupFlags set = ProductGroupFlags.None, ProductGroupFlags clear = ProductGroupFlags.None);
 
     // -------------------------
     // Variant pricing (bulk)

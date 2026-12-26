@@ -1,7 +1,7 @@
 # Product Variant & Option Sync
 
 How `AddProduct` and `UpdateProduct` handle `CatalogProductDto.Variants` and `CatalogProductDto.Options`.
-This is the only way to add, change or remove variants, and the only way to link options to products.
+This is the only way to add or edit variants, and the only way to link options to products.
 
 ## Why it works this way
 
@@ -16,9 +16,12 @@ This is the only way to add, change or remove variants, and the only way to link
 | Value | Meaning |
 |---|---|
 | `null` | Leave this collection exactly as it is. |
-| A list, even an empty one | This is the **complete set**. Anything not in the list is removed. |
+| A list, even an empty one | This is the **complete set**. Variants not in the list are archived; option links not in it are removed. |
 
-An empty `Variants` list deletes every variant, which is allowed: a product with no variants simply
+> ⚠️ **Load the product with `IncludeHidden` before editing it.** Otherwise its hidden variants and option links aren't in
+> the lists you send back, and are archived or removed.
+
+An empty `Variants` list archives every variant, which is allowed: a product with no variants simply
 can't be ordered. An empty `Options` list unlinks every option.
 
 ## Rule 2: Matching
@@ -30,7 +33,8 @@ can't be ordered. An empty `Options` list unlinks every option.
 | `Id` set and belongs to this product | Update that variant |
 | `Id` is null | Create a new variant |
 | `Id` set but not one of this product's variants | `ValidationError`, nothing is saved |
-| Existing variant not in the list | Deleted |
+| Archived variant in the list | Updated, but stays archived; use `RestoreVariant` |
+| Existing variant not in the list | Archived |
 
 **Option links** are matched by `OptionId`:
 
@@ -39,6 +43,7 @@ can't be ordered. An empty `Options` list unlinks every option.
 | Option already linked | Update the link |
 | Option not linked yet | Create the link |
 | Existing link not in the list | Remove the link (the option itself stays) |
+| Existing link to an archived option, not in the list | Kept, so restoring the option puts it back |
 
 ## Rule 3: Each entry is full state
 
@@ -51,6 +56,7 @@ Unlike product-level fields, each entry in these lists replaces the stored recor
 | `Name`, `Price` | `ValidationError` (required) |
 | `StrikePrice`, `Cost`, `Sku`, `Barcode`, `GroupId` | **Cleared** |
 | `Metadata` | **All metadata cleared** (a supplied dictionary replaces the old one entirely, rather than merging) |
+| `Flags` | Used for a new variant, ignored for an existing one |
 | `ProductId` | Fine. If set, it must equal the product being saved |
 
 **Option link entry:**
@@ -79,9 +85,9 @@ Everything below is checked before anything is changed. If any check fails, noth
 | Same variant `Id` twice in the request | `ValidationError` |
 | A variant `GroupId` that does not exist | `ValidationError` |
 | Same `Sku` twice in the request | `Conflict` |
-| `Sku` already used by a variant of another product | `Conflict` |
+| `Sku` already used by a variant of another product, or by an archived one | `Conflict` |
 | Option link with null `OptionId`, a mismatched `ProductId`, or a duplicate `OptionId` | `ValidationError` |
-| An `OptionId` that doesn't exist | `ValidationError` |
+| An `OptionId` that doesn't exist, or a new link to an archived option | `ValidationError` |
 
 `StrikePrice` is not required to be greater than `Price`.
 
@@ -93,7 +99,8 @@ rejected by that index, and the call returns `StorageError`. Do the swap in two 
 
 ```csharp
 var current = (await catalog.FindProduct(id,
-    ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeMetadata))
+    ProductLocatorFlags.IncludeVariants | ProductLocatorFlags.IncludeOptions | ProductLocatorFlags.IncludeMetadata
+    | ProductLocatorFlags.IncludeHidden))
     .Results.Single();
 
 var variants = current.Variants!.ToList();

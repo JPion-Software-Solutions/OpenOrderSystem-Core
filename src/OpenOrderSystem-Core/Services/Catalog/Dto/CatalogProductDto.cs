@@ -1,8 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using OpenOrderSystem.Core.Data.DataModels.V2.Catalog;
 
 namespace OpenOrderSystem.Core.Services.Catalog.Dto;
 
+// Fields added since the first snapshots were written are left out of the JSON when null, so an unchanged product
+// still hashes the same as its existing snapshot. The other catalog DTOs do the same.
 public record CatalogProductDto(
     Guid? Id,
     string? Name,
@@ -17,4 +20,6 @@ public record CatalogProductDto(
     CatalogProductSnapshotDto? CurrentSnapshot = null,
     bool? IsArchived = null,
     ProductFlags? Flags = null,
-    IReadOnlyDictionary<string, bool>? FlagStates = null);
+    IReadOnlyDictionary<string, bool>? FlagStates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ArchivedUtc = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? HiddenByGroup = null);

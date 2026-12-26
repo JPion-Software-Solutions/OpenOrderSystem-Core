@@ -130,7 +130,7 @@ public class OrderPlacementService : IOrderPlacementService
         foreach (var productId in draft.Lines.Select(l => l.ProductId).Distinct())
         {
             var product = (await _catalog.FindProduct(productId,
-                ProductLocatorFlags.IncludeSnapshot | ProductLocatorFlags.IncludeArchived)).Results.SingleOrDefault();
+                ProductLocatorFlags.IncludeSnapshot | ProductLocatorFlags.IncludeArchived | ProductLocatorFlags.IncludeHidden)).Results.SingleOrDefault();
             if (product?.CurrentSnapshot?.Id is not { } snapshotId)
             {
                 _logger.LogError("Cart '{CartId}' — product '{ProductId}' has no snapshot.", cartId, productId);

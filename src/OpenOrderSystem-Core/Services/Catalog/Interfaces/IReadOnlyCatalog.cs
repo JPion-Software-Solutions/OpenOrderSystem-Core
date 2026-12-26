@@ -65,8 +65,9 @@ public interface IReadOnlyCatalog
     /// Retrieves a single variant by its unique identifier.
     /// </summary>
     /// <param name="id">The unique identifier of the variant to retrieve.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogVariantQueryResult"/> containing the matched variant, or an empty result if not found.</returns>
-    Task<CatalogVariantQueryResult> FindVariant(Guid id);
+    Task<CatalogVariantQueryResult> FindVariant(Guid id, CatalogVisibility visibility = CatalogVisibility.None);
 
     // -------------------------
     // Options
@@ -76,29 +77,33 @@ public interface IReadOnlyCatalog
     /// Retrieves a single option by its unique identifier.
     /// </summary>
     /// <param name="id">The unique identifier of the option to retrieve.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the matched option, or an empty result if not found.</returns>
-    Task<CatalogOptionQueryResult> FindOption(Guid id);
+    Task<CatalogOptionQueryResult> FindOption(Guid id, CatalogVisibility visibility = CatalogVisibility.None);
 
     /// <summary>
     /// Retrieves a single option by name (exact match).
     /// </summary>
     /// <param name="name">The option name to search for.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the matched option, or an empty result if not found.</returns>
-    Task<CatalogOptionQueryResult> FindOption(string name);
+    Task<CatalogOptionQueryResult> FindOption(string name, CatalogVisibility visibility = CatalogVisibility.None);
 
     /// <summary>
     /// Retrieves all options belonging to the specified option group.
     /// </summary>
     /// <param name="groupId">The unique identifier of the option group to query.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the matched options.</returns>
-    Task<CatalogOptionQueryResult> FindOptions(Guid groupId);
+    Task<CatalogOptionQueryResult> FindOptions(Guid groupId, CatalogVisibility visibility = CatalogVisibility.None);
 
     /// <summary>
     /// Retrieves all options belonging to the option group(s) matching the specified name.
     /// </summary>
     /// <param name="groupName">The option group name to search for.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogOptionQueryResult"/> containing the matched options.</returns>
-    Task<CatalogOptionQueryResult> FindOptions(string groupName);
+    Task<CatalogOptionQueryResult> FindOptions(string groupName, CatalogVisibility visibility = CatalogVisibility.None);
 
     // -------------------------
     // Media
@@ -141,14 +146,25 @@ public interface IReadOnlyCatalog
     /// </summary>
     /// <param name="id">The unique identifier of the group to retrieve.</param>
     /// <param name="groupType">The catalog entity type this group organizes.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the matched group, or an empty result if not found.</returns>
-    Task<CatalogGroupQueryResult> FindGroup(Guid id, CatalogGroupType groupType);
+    Task<CatalogGroupQueryResult> FindGroup(Guid id, CatalogGroupType groupType, CatalogVisibility visibility = CatalogVisibility.None);
 
     /// <summary>
     /// Retrieves all groups of the specified type whose name matches the search term (exact match).
     /// </summary>
     /// <param name="name">The group name to search for.</param>
     /// <param name="groupType">The catalog entity type to restrict the search to.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
     /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the matched groups.</returns>
-    Task<CatalogGroupQueryResult> FindGroups(string name, CatalogGroupType groupType);
+    Task<CatalogGroupQueryResult> FindGroups(string name, CatalogGroupType groupType, CatalogVisibility visibility = CatalogVisibility.None);
+
+    /// <summary>
+    /// Retrieves every group of the specified type, ordered by <see cref="CatalogGroupDto.SortPriority"/> and then
+    /// name. The list is flat; build the tree from <see cref="CatalogGroupDto.ParentId"/>.
+    /// </summary>
+    /// <param name="groupType">The catalog entity type whose groups to list.</param>
+    /// <param name="visibility">Whether hidden and archived items are returned.</param>
+    /// <returns>A <see cref="CatalogGroupQueryResult"/> containing the groups.</returns>
+    Task<CatalogGroupQueryResult> ListGroups(CatalogGroupType groupType, CatalogVisibility visibility = CatalogVisibility.None);
 }

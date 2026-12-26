@@ -47,7 +47,8 @@ Combine values with `|`.
 | `IncludeMedia` | 1 << 2 | Load `CoverMedia` and `MediaAlbum` |
 | `IncludeMetadata` | 1 << 3 | Include `Metadata` |
 | `IncludeSnapshot` | 1 << 4 | Load the latest snapshot into `CurrentSnapshot` |
-| `IncludeArchived` | 1 << 5 | Include archived products. Without it, they are treated as not found |
+| `IncludeArchived` | 1 << 5 | Include archived products, variants and options |
+| `IncludeHidden` | 1 << 6 | Include hidden products, variants and options, and products in hidden categories |
 | `CollapseParentGroupMembers` | 1 << 10 | Group queries also return products in ancestor groups |
 | `CollapseChildrenGroupMembers` | 1 << 11 | Group queries also return products in all descendant groups |
 
@@ -62,8 +63,25 @@ The collapse flags only affect `FindProducts`.
 | `Product` | `ProductGroups` |
 | `Option` | `OptionGroups` |
 | `Media` | `MediaGroups` |
+| `Variant` | `VariantGroups` |
 
-There is no `Variant` value yet, so variant groups can't be managed through the group methods.
+## `CatalogVisibility`
+
+`Services/Catalog/CatalogVisibility.cs`. A `[Flags]` enum for variant, option and group reads: `None`, `IncludeHidden`,
+`IncludeArchived`.
+
+## `CatalogClearFields`
+
+`Services/Catalog/CatalogClearFields.cs`. A `[Flags]` enum naming the fields an update resets to empty.
+
+| Method | Accepts |
+|---|---|
+| `UpdateProduct` | `Description`, `Keywords`, `CoverMedia`, `MediaAlbum`, `Group` |
+| `UpdateOption` | `Group` |
+| `UpdateMedia` | `Description`, `OriginalFileName`, `Group` |
+| `UpdateGroup` | `Parent` |
+
+Any other field, or one the DTO also sets, is a `ValidationError`.
 
 ## Model enums you will see in DTOs
 
@@ -72,7 +90,7 @@ There is no `Variant` value yet, so variant groups can't be managed through the 
 | `ProductFlags` | `[Flags]`: `OutOfStock`, `Hidden`, `IsHighlighted`, `IsPromoted` (bits 0–3); operator-defined `Custom1–6` (bits 7–12); plugin-reserved `Addon1–6` (bits 15–20). Changed via `UpdateProductFlags` |
 | `ProductOptionDefaultState` | `Optional` (customer may add it), `Included` (part of the product by default; effective delta is 0) |
 | `OptionFlags` | `None`, `OutOfStock` (temporarily unavailable), `Hidden` (hidden from customers, visible to staff), `Disabled` |
-| `VariantFlags` | `[Flags]`: `None`, `Hidden`. Stored only; not in the DTOs or used by the service yet |
-| `ProductGroupFlags` | `[Flags]`: `None`, `Hidden` (hides the group and everything in it). Stored only; not in the DTOs or used by the service yet |
+| `VariantFlags` | `[Flags]`: `None`, `Hidden`. Changed via `UpdateVariantFlags` |
+| `ProductGroupFlags` | `[Flags]`: `None`, `Hidden` (hides the group and everything in it). Changed via `UpdateProductGroupFlags` |
 | `MediaType` | Banded by category: `Image` 100–199, `Audio` 200–299, `Video` 300–399, `File` 400–499 (e.g. `Image_Png = 102`, `File_Pdf = 401`). The `*_STOP` values mark the end of each band. Unknown types are `Unsupported = 0`. Full list in `Data/DataModels/V2/Catalog/Media.cs` |
 | `BarcodeSymbology` | `Unknown`, `UPC`, `Code128`, `EAN8`, `EAN13` |

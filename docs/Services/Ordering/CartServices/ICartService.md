@@ -44,8 +44,8 @@ the full build. Each call adds a **new line**, even if the same variant is alrea
 
 | Result | When |
 |---|---|
-| `NotFound` | Product or variant doesn't exist, or the product is archived |
-| `Rejected` | `quantity` < 1, or the product is `OutOfStock` or `Hidden` |
+| `NotFound` | Product or variant doesn't exist or is archived |
+| `Rejected` | `quantity` < 1, the product is `OutOfStock`, or the product, its category or the variant is `Hidden` |
 
 ### `RemoveItemAsync(cartId, lineId)`
 Removes the line with that `LineId`. `NotFound` if no line matches.

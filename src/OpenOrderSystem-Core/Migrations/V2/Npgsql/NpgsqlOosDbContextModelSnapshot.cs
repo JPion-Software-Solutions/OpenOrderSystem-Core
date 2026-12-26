@@ -376,6 +376,9 @@ namespace OpenOrderSystem.Core.Migrations.V2.Npgsql
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("MetadataJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(40)

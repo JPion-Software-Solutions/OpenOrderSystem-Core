@@ -31,9 +31,16 @@ public enum ProductLocatorFlags
     IncludeSnapshot              = 1 << 4,
 
     /// <summary>
-    /// Include archived products. Without this flag, archived products are treated as not found.
+    /// Include archived products, and archived variants and options in the products returned. Without this flag,
+    /// archived products are treated as not found and archived variants and options are left out.
     /// </summary>
     IncludeArchived              = 1 << 5,
+
+    /// <summary>
+    /// Include hidden products, products in a hidden category, and hidden variants and options in the products
+    /// returned. Without this flag, they are treated as not found or left out.
+    /// </summary>
+    IncludeHidden                = 1 << 6,
 
     /// <summary>
     /// Include all products within the queried group(s) as well as any products in their parent group(s).
