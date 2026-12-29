@@ -19,6 +19,36 @@ public partial class CatalogService
 
     public Task<CatalogBatchResult> UndoBatch(CatalogBatch undo) => RunBatchAsync(undo, undoing: true, save: true);
 
+    public async Task<IReadOnlyDictionary<Guid, string>> GetBatchNames(CatalogBatch batch)
+    {
+        var adds = (batch.Add ?? []).Where(e => e is not null).ToList();
+        var entries = (batch.Update ?? []).Concat(batch.Remove ?? []).Concat(adds)
+            .Concat(adds.SelectMany(a => (a.Variants ?? []).Concat(a.Options ?? []))).Where(e => e is not null);
+        // IDs are unique across types, so there's no need to work out which type each one belongs to.
+        var ids = entries.SelectMany(e => new[] { e.Id, e.ProductId, e.OptionId }.OfType<Guid>()
+                .Concat((e.Values ?? []).Values.Where(c => c is not null).SelectMany(c => new[] { c.Previous, c.New })
+                    .Where(v => v.ValueKind == JsonValueKind.String && v.TryGetGuid(out _)).Select(v => v.GetGuid())))
+            .Distinct().ToList();
+
+        await using var ctx = await _contextFactory.CreateDbContextAsync();
+        var names = new Dictionary<Guid, string>();
+        void Include(Dictionary<Guid, string> found)
+        {
+            foreach (var (id, name) in found) names[id] = name;
+        }
+
+        Include(await ctx.Products.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.Variants.Where(x => ids.Contains(x.Id)).Select(x => new { x.Id, x.Name, Product = x.Product!.Name })
+            .ToDictionaryAsync(x => x.Id, x => $"{x.Product} ({x.Name})"));
+        Include(await ctx.VariantGroups.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.Options.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.OptionGroups.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.ProductGroups.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.Media.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        Include(await ctx.MediaGroups.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name));
+        return names;
+    }
+
     private async Task<CatalogBatchResult> RunBatchAsync(CatalogBatch batch, bool undoing, bool save)
     {
         try

@@ -324,6 +324,13 @@ public interface ICatalogManager : IReadOnlyCatalog
     Task<CatalogBatchResult> CheckBatch(CatalogBatch batch);
 
     /// <summary>
+    /// The names of everything already in the catalog that a batch mentions by ID, for showing the batch to people.
+    /// Variants are named with their product, such as <c>Cheese Pizza (Large)</c>. IDs that don't exist are left out.
+    /// </summary>
+    /// <exception cref="Exception">The database couldn't be read.</exception>
+    Task<IReadOnlyDictionary<Guid, string>> GetBatchNames(CatalogBatch batch);
+
+    /// <summary>
     /// Reverses an applied batch. Anything changed since then is left alone and listed in
     /// <see cref="CatalogBatchResult.Skipped"/>, and the rest is put back.
     /// </summary>

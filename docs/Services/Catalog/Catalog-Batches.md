@@ -1,7 +1,8 @@
 # Catalog Batches
 
 A batch is a JSON file of catalog changes that are applied together, all or nothing, and can be undone. Batches can be
-stored with a start and an end, and a job runs them on time. There are no screens for them yet.
+stored with a start and an end, and a job runs them on time. The dashboard has a dialog to review, apply and schedule
+them, but no catalog page uses it yet.
 
 **Source:** `Services/Catalog/Batches/` and `Services/Catalog/CatalogService.Batches.cs`  
 **Example:** [catalog-batch-example.json](catalog-batch-example.json) (a test keeps it valid)
@@ -33,12 +34,45 @@ batch is applied.
   unless other options have been put in it since.
 - **Variants and option links are only nested in a new product.** For an existing product they are entries of their own.
 
+## Changing the format
+
+The server refuses any version but `CatalogBatch.CurrentVersion`, and that goes for stored batches and undos too. So a
+new version is only for changes that would break them:
+
+- **Additions stay in version 1**: a new entry type, field, relation or status.
+- **Renames, removals and changes of meaning need a new version**, and the server has to keep reading the old one.
+  Making an optional field required counts as a change of meaning.
+
+`CatalogBatchFormatTests` fails when the names or field types in version 1 change. It can't see stricter rules, such as
+a new length limit.
+
+## Building batches in the dashboard
+
+**Source:** `Ui/static/js/dashboard/catalog/`
+
+| File | Role |
+|---|---|
+| `batch-v1.js` | Builds batches. It copies the format's shape, and leaves the rules about fields to the server. |
+| `pending-changes.js` | Keeps the user's batch from page to page. This is the one pages import. |
+| `review-changes.js` | The bar and dialog in `_CatalogAdmin.cshtml` that review, save and discard it |
+
+- **Pages use the `_CatalogAdmin` layout**, which loads the pending changes before the page's own scripts.
+- **`add` returns a key** that other new entries can refer to. Option links don't have one, so they are found by their
+  product and option.
+- **`discard` returns the entries that still refer to a new item**, and keeps the item if there are any.
+
+- **`PreviewBatch` and `SubmitBatch` on `CatalogController`** describe the pending changes and save them. Both need
+  `catalog.manage`.
+- **Changes applied right away aren't stored**, so they have no undo. Scheduled ones do.
+- **Times in the dialog are on the store's clock.**
+
 ## Applying and undoing
 
 | Method on `ICatalogManager` | What it does |
 |---|---|
 | `CheckBatch(batch)` | Does everything `ApplyBatch` does, then rolls back. Use it for previews. |
 | `ApplyBatch(batch)` | Applies the batch in one transaction and returns the batch that undoes it. |
+| `GetBatchNames(batch)` | The names of the catalog items a batch mentions by ID, for showing it to people. |
 | `UndoBatch(undo)` | Puts back what it can, and lists the rest in `Skipped`. |
 
 `ValidationError` means the batch itself is wrong. `Conflict` means it doesn't match the catalog, and `Problems` lists

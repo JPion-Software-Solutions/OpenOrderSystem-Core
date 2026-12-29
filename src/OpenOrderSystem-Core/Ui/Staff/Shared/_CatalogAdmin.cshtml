@@ -1,0 +1,82 @@
+@* The layout for catalog pages whose changes are collected and reviewed together. Pages record them with
+   js/dashboard/catalog/pending-changes.js. The user needs catalog.manage to review them. *@
+@using System.Security.Claims
+@using OpenOrderSystem.Core.Data.DataModels.V2.Catalog
+@using OpenOrderSystem.Core.Ui.Staff.Dashboard.Catalog
+@{
+    Layout = "_DashboardLayout";
+}
+
+@section Scripts {
+    @* Before the page's own scripts, so the pending changes are loaded when those run. *@
+    <script type="module">
+        import pendingChanges from '/js/dashboard/catalog/pending-changes.js';
+        import reviewChanges from '/js/dashboard/catalog/review-changes.js';
+        pendingChanges.init(@Json.Serialize(User.FindFirstValue(ClaimTypes.NameIdentifier)));
+        reviewChanges.init(document.getElementById('review-bar'), document.getElementById('review-dialog'));
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+}
+@section AppendHead {
+    <link rel="stylesheet" href="~/css/dashboard/settings.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard/catalog.css" asp-append-version="true" />
+    @await RenderSectionAsync("AppendHead", required: false)
+}
+@section PrependBody {
+    @await RenderSectionAsync("PrependBody", required: false)
+}
+@section AppendBody {
+    @await RenderSectionAsync("AppendBody", required: false)
+}
+
+@RenderBody()
+
+@if (TempData[CatalogController.SavedMessageKey] is string saved)
+{
+    <p class="form-notice catalog-saved" role="status">@saved</p>
+}
+
+@* Shown while anything is pending. *@
+<div id="review-bar" class="review-bar" hidden>
+    <span data-review-count role="status"></span>
+    <button type="button" class="dialog-button dialog-button-primary" data-review-open>Review changes</button>
+</div>
+
+<dialog id="review-dialog" class="settings-dialog review-dialog" aria-labelledby="review-title">
+    <form asp-controller="Catalog" asp-action="SubmitBatch" method="post" novalidate
+          data-preview-url="@Url.Action("PreviewBatch", "Catalog")">
+        <h2 id="review-title">Review changes</h2>
+        <div class="form-summary" role="alert" data-review-error hidden></div>
+        <ul class="change-summary" data-review-summary tabindex="-1"></ul>
+
+        <fieldset class="review-when">
+            <legend>When</legend>
+            <label><input type="radio" name="Scheduled" value="false" checked /> Apply now</label>
+            <label><input type="radio" name="Scheduled" value="true" /> Schedule</label>
+        </fieldset>
+        <fieldset data-review-schedule hidden disabled>
+            <div class="dialog-fields">
+                <div class="form-field review-name">
+                    <label for="review-name">Name</label>
+                    <input type="text" id="review-name" name="Name" maxlength="@StoredCatalogBatch.MaxNameLength"
+                           placeholder="Holiday prices" autocomplete="off" required />
+                </div>
+                <div class="form-field">
+                    <label for="review-apply-at">Apply at</label>
+                    <input type="datetime-local" id="review-apply-at" name="ApplyAt" required />
+                </div>
+                <div class="form-field">
+                    <label for="review-revert-at">Revert at <span class="form-optional">(optional)</span></label>
+                    <input type="datetime-local" id="review-revert-at" name="RevertAt" />
+                </div>
+            </div>
+            <p class="form-hint">Times are in the store's time zone.</p>
+        </fieldset>
+
+        <div class="dialog-actions">
+            <button type="button" class="text-button review-discard" data-review-discard>Discard all</button>
+            <button type="button" class="dialog-button" data-review-close>Continue editing</button>
+            <button type="submit" class="dialog-button dialog-button-primary" data-review-save>Apply changes</button>
+        </div>
+    </form>
+</dialog>
